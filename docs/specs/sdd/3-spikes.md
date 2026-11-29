@@ -20,8 +20,8 @@ SPMP 5가 "설계 전에 스파이크로 확인한다"고 적은 위험 둘과, 
 | 3 | 고른 디스크에서 하루 동안 etcd WAL fsync 99번째 백분위 | 안 돌림 |
 
 - 1·2단계 조건 (2026-11-30): Ubuntu Server 26.04 LTS, fio 3.41. 시험 디스크는 부팅 디스크와 따로 붙인 30 GiB 두 개(ext4)이고, VM에 다른 workload가 없었다(kubeadm 전). 명령은 `fio --rw=write --ioengine=sync --fdatasync=1 --directory=<mount>/test-data --size=22m --bs=2300 --name=mytest`이고 startup script로 디스크마다 3회 돌려 직렬 포트 1 로그에서 읽었다. 한 회차는 12 ~ 13초다. fdatasync 최댓값은 회차마다 5.7 ~ 208 ms였다. 부하가 있을 때와 더 긴 구간은 안 쟀다.
-- 설계에 반영한 사실: 없음. 디스크 결정은 개발자 답 전이다 (12.2).
-- 남은 선택: 디스크 종류와 크기 (12.2). 둘 다 10 ms를 넘으면 SSD PD를 본다(단가는 SPMP 4에 없다).
+- 설계에 반영한 사실: 부팅 디스크는 Balanced PD 30 GiB다 (12.1, 2026-11-30). 두 디스크가 다 통과했고, Standard PD를 고르지 않은 이유는 12.1에 있다.
+- 남은 선택: 없음. 3단계 결과가 10 ms를 넘으면 SSD PD를 본다(단가는 SPMP 4에 없다). (2026-11-30 변경. 이전에는 "디스크 종류와 크기 (12.2). 둘 다 10 ms를 넘으면 SSD PD를 본다(단가는 SPMP 4에 없다)"였다)
 
 ### 3.2 서울 control plane과 homelab 사이 Tailscale 지연과 MTU
 
