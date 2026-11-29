@@ -1,6 +1,8 @@
 ## 3. 통합 테스트
 
-CI runner 안의 kind cluster에서 Chainsaw로 돈다. 테스트 폴더마다 label `env=kind`가 붙고, 운영 cluster에서도 도는 테스트는 `env=live`도 붙는다 (5절).
+CI runner 안의 kind cluster에서 Chainsaw로 돈다. 테스트마다 label `kind: "true"`가 붙고, 운영 cluster에서도 도는 테스트는 `live: "true"`도 붙는다. 고르는 것은 `--selector kind=true`, `--selector live=true`다 (5절). 아래 표의 `env=kind,live`는 이 두 label을 뜻한다 (2026-11-30 변경. 이전에는 label 하나 `env`에 `kind`와 `live`를 같이 붙인다고 적었는데 label key 하나에는 값이 하나뿐이다)
+
+2026-11-30 진행: `tests/cluster/kind/`와 3.1의 FR-2, 3.2의 FR-8 ~ FR-13, NFR-21 여덟 개를 넣었다(PR #60). 첫 CI 실행에서 8/8 통과, cluster 준비 102초, 작업 전체 2분 19초. chart가 먼저 있어서 실패하는 단계 없이 처음부터 통과했다. FR-7은 `platform/storage/`가 생긴 뒤, 3.3과 3.4는 다음 PR이다.
 
 kind cluster는 `npm run test:cluster:kind`가 CI 작업 한 번에 하나 만든다.
 
