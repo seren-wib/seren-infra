@@ -41,7 +41,7 @@ kind의 노드는 한 runner 안의 container라 사이트가 다른 노드, Tai
 
 Tunnel은 kind에 없다. 테스트는 Gateway `edge`의 Service에 `Host` 헤더를 붙여 cluster 안 시험 Pod에서 보낸다. hostname은 `test-<무작위>.invalid`처럼 실제로 없는 이름을 쓴다.
 
-(2026-11-30 진행: `fr-16`과 `fr-18`을 kind `cluster` job에 넣었다. 두 테스트는 `platform/gateway/gateway.yaml`을 적용하고 지우지 않는다(같은 Gateway를 같이 쓴다). `fr-16`의 `env=live` label은 안 달았다. 운영 cluster의 같은 확인은 STP 8 순서 2의 시험 hostname으로 한다. `fr-18`은 Service port와 Pod port가 같아야 L7 flow가 보인다. `fr-17`은 SDD 3.3 스파이크 전이라 없다. kind 노드에는 `tailscaled`가 없어 `src_valid_mark`로 Gateway 요청이 503이 되던 것(SDD 12.1)은 kind에서 재현되지 않는다. 그 수정은 단위 테스트(2절)와 운영 cluster 측정이 본다)
+(2026-11-30 진행: `fr-16`을 kind `cluster` job에 넣었다. 테스트는 `platform/gateway/gateway.yaml`을 적용하고 지우지 않는다(다른 Gateway 테스트와 같이 쓸 수 있고, 운영 cluster에서 실수로 돌려도 Gateway가 남는다). `fr-18`은 써서 kind에서 돌렸고 실패해 넣지 않았다(PR #67 첫 실행): Gateway를 거친 요청 뒤 `hubble observe --protocol http`가 `l7Flow: false` namespace에서 22건, `true`에서 44건이었다. 꺼도 남는 것은 Gateway Envoy의 요청 기록으로 보인다(추론, 4.3.5). FR-17을 끄는 방법(SDD 3.3)이 정해지기 전에는 위 FR-18 행의 "0건"을 만들 수 없다. `fr-16`의 `env=live` label은 안 달았다. 운영 cluster의 같은 확인은 STP 8 순서 2의 시험 hostname으로 한다. FR-18의 L7 policy는 Pod port를 고르므로 `route.port`는 Service port와 Pod port가 같아야 한다. `fr-17`은 SDD 3.3 스파이크 전이라 없다. kind 노드에는 `tailscaled`가 없어 `src_valid_mark`로 Gateway 요청이 503이 되던 것(SDD 12.1)은 kind에서 재현되지 않는다. 그 수정은 단위 테스트(2절)와 운영 cluster 측정이 본다)
 
 | 테스트 | SRS | 기대 |
 | --- | --- | --- |
