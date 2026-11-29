@@ -74,7 +74,7 @@ skipPhases: [addon/kube-proxy]                # Cilium이 대신한다
 
 #### 4.1.6 PVC와 StorageClass (FR-7)
 
-- StorageClass `local-path`(rancher local-path-provisioner)를 기본 StorageClass로 둔다. 경로는 노드의 storage 전용 disk 아래이고, `storage=local-disk` 노드에만 PV를 만든다(`nodePathMap`과 `allowedTopologies`).
+- StorageClass `local-path`(rancher local-path-provisioner)를 기본 StorageClass로 둔다. 경로는 노드의 storage 전용 disk나 partition 아래이고, `storage=local-disk` 노드에만 PV를 만든다(`nodePathMap`과 `allowedTopologies`). (2026-11-30 변경. 이전에는 "storage 전용 disk 아래"였다. homelab 노드는 partition이고 경로는 `/srv/local-path`다, 12.1)
 - PVC는 StorageClass 이름으로만 요청한다 (DR-8). Longhorn으로 바꿀 때는 StorageClass만 바꾼다 (SPMP 8.1).
 - local-path PV는 노드에 묶여 있어 그 노드가 없어지면 데이터도 없다. 백업은 백업 부품이 맡는다.
 
