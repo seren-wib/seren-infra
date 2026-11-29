@@ -42,7 +42,7 @@ cluster 없이 도는 테스트다. CI의 `unit` 작업(2.1, 2.3 ~ 2.7)과 `mani
 
 ### 2.3 namespace template (`charts/project`)
 
-Vitest가 `helm template charts/project -f <fixture values>`를 돌리고 결과 YAML을 읽는다. fixture values는 기본값만 쓴 것, route가 있는 것, `l7Flow: true`인 것, schema를 어긴 것 넷이다.
+Vitest가 `helm template charts/project -f <fixture values>`를 돌리고 결과 YAML을 읽는다. fixture values는 기본값만 쓴 것, route가 있는 것, `l7Flow: true`인 것, schema를 어긴 것 넷이다. (2026-11-30 진행: 구현 순서 2에서 `tests/unit/charts/project.test.ts`와 fixture 셋(`defaults`, `ingress`(`ingressFrom` 셋과 quota 변경), `broken`)을 넣었다. route가 있는 것과 `l7Flow: true`인 것, FR-16 ~ FR-18 세 행은 HTTPRoute 렌더링과 함께 구현 순서 3에서 넣고 그때까지 `it.todo`다 (SDD 12.1))
 
 | 테스트 | SRS | 기대 |
 | --- | --- | --- |
