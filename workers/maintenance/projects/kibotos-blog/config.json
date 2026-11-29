@@ -1,0 +1,6 @@
+{
+  "localePrefixes": ["/kr/", "/en/"],
+  "defaultLocale": "kr",
+  "nonPagePrefixes": ["/_next/", "/data/", "/og/", "/static/"],
+  "nonPageHeaders": ["RSC"]
+}

@@ -29,6 +29,8 @@
 
 (2026-11-30 변경. "점검 HTML (언어별)" 행(Worker 설정 `locales`, 한·영 두 벌)과 "주소 → 언어 규칙" 행(`pickLocale`, `/en` → `en`)을 "locale prefix 목록과 기본 언어" 행 하나로 바꿨다. 점검 화면은 이 레포가 갖고 모든 프로젝트가 같이 쓴다(SRS 7.1). 블로그는 이 두 Worker 설정 행을 `dist/maintenance/config.json` 하나로 내고, 운영자가 이 레포에 PR로 넣는다(kibotos-blog SDD 12.1))
 
+점검 Worker 설정 키 넷(`localePrefixes`, `defaultLocale`, `nonPagePrefixes`, `nonPageHeaders`)은 모든 프로젝트가 같은 이름으로 낸다. 파일은 `workers/maintenance/projects/<project>/config.json` 하나이고, 이 네 키 말고 다른 키가 있으면 Worker 빌드가 실패한다 (FR-21, 12.1). (2026-11-30 추가)
+
 #### 4.9.2 cluster → 프로젝트
 
 | 값 | 내용 |

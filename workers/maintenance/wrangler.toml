@@ -1,0 +1,13 @@
+# Shared maintenance Worker (SDD 4.4). No routes here: the operator attaches `<hostname>/*`
+# per project with the dashboard or CLI, so hostnames stay out of this public repo (DR-2).
+# PROJECT_BY_HOST is passed at deploy time from a GitHub Actions secret (SDD 10).
+name = "seren-maintenance"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = false
+preview_urls = false
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = false

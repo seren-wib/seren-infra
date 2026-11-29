@@ -7,7 +7,7 @@ kibotos-blog SDD 4.12(301a0e7)를 공용으로 바꾼 것이다. 대비 hostname
 | 책임 | 여러 프로젝트 hostname의 요청을 origin으로 그대로 넘기고, origin에 닿지 못한 응답만 점검 응답(503)으로 바꾼다. 점검 화면은 모든 프로젝트가 같이 쓴다 |
 | 제공 인터페이스 | Cloudflare Worker 하나. route는 프로젝트마다 `<hostname>/*`. 프로젝트 설정 `workers/maintenance/projects/<project>/config.json`, 점검 화면 `workers/maintenance/pages/`. 순수 함수 `handle`, `isOriginDown`, `isPageRequest`, `pickLocale`, `maintenanceResponse`. FR-21 ~ FR-26, FR-50, FR-52, FR-53 |
 | 의존 | 방문자 경로(Tunnel 뒤 origin), workload contract(프로젝트의 화면 아닌 경로 규칙, locale prefix 목록) |
-| 구현 모듈 | `workers/maintenance/src/index.ts`(얇은 껍데기), `handle.ts`(순수 함수), `projects.ts`(빌드 때 묶는 프로젝트 설정과 점검 화면), `wrangler.toml`(route 없음), `.github/workflows/worker-deploy.yml` |
+| 구현 모듈 | `workers/maintenance/src/index.ts`(얇은 껍데기), `handle.ts`(순수 함수), `projects.ts`(프로젝트 설정 검사와 hostname 대응), `bundle.ts`(빌드 때 묶는 프로젝트 설정과 점검 화면), `wrangler.toml`(route 없음, Worker 이름 `seren-maintenance`), `.github/workflows/worker-deploy.yml` (2026-11-30 구현하며 `bundle.ts`를 나눴다. 이전에는 `projects.ts`가 묶는 일도 맡았다) |
 
 #### 4.4.1 구성
 
@@ -29,8 +29,8 @@ workers/maintenance/pages/   # 모든 프로젝트가 같이 쓰는 점검 화�
 
 (2026-11-30 변경. 이전에는 프로젝트 설정이 `config.ts`였고 `locales: { kr: "./kr.html", en: "./en.html" }`로 프로젝트마다 점검 HTML을 갖고, 언어 규칙이 `pickLocale: [{ prefix: "/en", locale: "en" }]`였다. 점검 화면은 이 레포가 정하고 모든 프로젝트가 같이 쓴다(SRS 7.1). 설정 키는 kibotos-blog가 내는 `dist/maintenance/config.json`(kibotos-blog SDD 4.12의 `MaintenanceRules`)과 같은 이름이라, 블로그가 낸 파일을 고치지 않고 넣는다. 12.1)
 
-- hostname → 프로젝트 대응은 레포에 두지 않는다 (DR-2). Worker 환경 변수 `PROJECT_BY_HOST`(JSON)를 GitHub Actions secret에서 배포 때 넣는다 (10절).
-- prefix `/<언어>/`의 언어는 slash 사이 글자다(`/en/` → `en`). `projects.ts`는 빌드 때 프로젝트마다 `localePrefixes`의 언어와 `defaultLocale`이 `pages/`에 HTML로 있는지 보고, 없으면 빌드가 실패한다 (FR-53).
+- hostname → 프로젝트 대응은 레포에 두지 않는다 (DR-2). `PROJECT_BY_HOST`(JSON)를 GitHub Actions secret에서 배포 때 Worker secret으로 넣는다(`wrangler deploy --secrets-file`). 일반 환경 변수(`--var`)는 대시보드에 평문으로 보여 쓰지 않는다 (10절, 2026-11-30 구현하며 정함. 이전에는 "Worker 환경 변수").
+- prefix `/<언어>/`의 언어는 slash 사이 글자다(`/en/` → `en`). `bundle.ts`가 `projects/*/config.json`과 `pages/*.html`을 import하고, `projects.ts`의 `buildProjects`가 Worker 모듈을 읽을 때 프로젝트마다 키가 네 개인지, prefix가 `/<언어>/` 모양인지, `localePrefixes`의 언어와 `defaultLocale`이 `pages/`에 HTML로 있는지 본다. 어긋나면 단위 테스트(STP 2.1)와 Worker 업로드가 실패한다 (FR-21, FR-53). 프로젝트를 더할 때는 `bundle.ts`에 import 한 줄을 더하고, 빠뜨리면 STP 2.1 `FR-53 every project config in the repo builds`가 실패한다 (2026-11-30 구현하며 바꿈. 이전에는 "`projects.ts`는 빌드 때 ... 본다").
 - `index.ts`는 맨 먼저 `ctx.passThroughOnException()`을 부르고 `handle(request, fetch, config)`를 돌린다.
 - 배포: `workers/` 변경이 `main`에 들어오면 GitHub Actions가 `wrangler deploy`를 돌린다. route는 `wrangler.toml`에 없고 운영자가 프로젝트를 더할 때 CLI로 붙인다. 되돌리기는 `wrangler rollback`이다 (12.1).
 - route 실패 처리는 Fail open이다(하루 한도를 넘으면 Worker를 건너뛴다).
@@ -56,7 +56,7 @@ workers/maintenance/pages/   # 모든 프로젝트가 같이 쓰는 점검 화�
 
 - `pickLocale(path, config)`: 경로가 `localePrefixes` 중 하나로 시작하면 그 언어, 아니면 `defaultLocale`이다 (FR-53). `/en`처럼 끝 slash가 없는 경로는 prefix에 맞지 않아 기본 언어다.
 - `maintenanceResponse`: 화면 요청이면 `pickLocale`이 고른 언어의 `pages/` HTML, 아니면 빈 본문 `text/plain`이다.
-- 응답 시간 (NFR-19): Worker는 `pages/`의 HTML을 빌드 때 묶어 두고 그대로 내므로 점검 응답에 드는 시간은 대부분 origin 실패 응답이 Worker에 오기까지다. Tunnel connector가 없을 때의 530은 바로 온다(kibotos-blog 스파이크에서 cache에 없는 주소의 점검 응답 0.44 ~ 1.03초). origin이 연결을 받고 응답하지 않으면 Cloudflare가 100초 뒤 524를 주므로 NFR-19의 5초를 넘는다. `fetch`에 timeout을 둘지는 12.2 미결이다. (2026-11-30 추가)
+- 응답 시간 (NFR-19): Worker는 `pages/`의 HTML을 빌드 때 묶어 두고 그대로 내므로 점검 응답에 드는 시간은 대부분 origin 실패 응답이 Worker에 오기까지다. Tunnel connector가 없을 때의 530은 바로 온다(kibotos-blog 스파이크에서 cache에 없는 주소의 점검 응답 0.44 ~ 1.03초). origin이 연결을 받고 응답하지 않으면 Cloudflare가 100초 뒤 524를 주고 그때 점검 응답이 나간다(524는 `isOriginDown` 목록에 있다). 이 경우는 NFR-19 밖이고 `fetch`에 timeout을 두지 않는다 (SRS 7.1). (2026-11-30 추가. 같은 날 변경: 이전에는 "NFR-19의 5초를 넘는다. `fetch`에 timeout을 둘지는 12.2 미결이다"였다)
 - 헤더: 상태 503, `Retry-After: 60`, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`.
 - `Retry-After`는 60초다. kibotos-blog의 두 값(스파이크 60, SDD 600) 중 짧은 쪽을 고른다. 이 cluster에서 origin이 못 받는 흔한 경우는 rollout이나 노드 장애이고 NFR-8의 목표가 60초라, 크롤러가 10분 뒤에야 다시 오게 할 이유가 없다. (협의 결정. 12.2를 닫는다)
 - HTML 파일의 원본은 이 레포 `workers/maintenance/pages/`이고, 문구는 SRS FR-52, 모양은 7.1을 따른다 (2026-11-30 변경. 처음에는 "HTML 내용(문구, 모양)은 프로젝트가 준다"였고, 같은 날 "원본은 `workers/maintenance/projects/<project>/`이고 문구와 모양은 그 프로젝트 SRS의 규칙을 따른다"로 바꿨다가, 점검 화면을 이 레포가 정하기로 해(SRS 7.1) 다시 바꿨다). Worker는 HTML을 바꾸지 않는다. HTML은 외부 파일(script, CSS, 글꼴, 그림)을 부르지 않아야 한다(contract). `npm run check:maintenance-html`(`tools/maintenance-html/`)이 `workers/maintenance/pages/`의 HTML에서 `src`, `href`, CSS `url()`, `@import`가 `data:`, `#` 조각, 빈 주소 말고 다른 곳을 가리키면 실패한다 (2026-11-30 변경. 이전에는 대상이 `workers/maintenance/projects/*/`였고 빈 주소가 허용 목록에 없었다). CI `unit` 작업과 `worker-deploy.yml`의 `wrangler deploy` 앞에서 돈다 (FR-50, 2026-11-30 추가).
