@@ -1,0 +1,17 @@
+# kind cluster for STP 3: control plane 1, worker 3. No default CNI and no kube-proxy,
+# like the operating cluster (Cilium with kube-proxy replacement).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+networking:
+  disableDefaultCNI: true
+  kubeProxyMode: none
+  podSubnet: 10.32.0.0/12
+  serviceSubnet: 10.96.0.0/12
+nodes:
+  - role: control-plane
+  - role: worker
+    labels: { provider: homelab, storage: local-disk }
+  - role: worker
+    labels: { provider: homelab, storage: local-disk }
+  - role: worker
+    labels: { provider: homelab, storage: local-disk }

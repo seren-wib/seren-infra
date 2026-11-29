@@ -1,0 +1,4 @@
+# Only what differs in kind, on top of bootstrap/cilium/values.yaml (STP 1.2).
+# k8sServiceHost stays auto: kind's cluster-info points at the control plane container.
+operator:
+  replicas: 1
