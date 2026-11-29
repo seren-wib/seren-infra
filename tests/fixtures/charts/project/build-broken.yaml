@@ -1,0 +1,5 @@
+# A build block with a key the schema does not know. Rendering must fail (STP 2.3, NFR-26).
+namespace: test-build-broken
+build:
+  enabled: true
+  podSecurity: baseline

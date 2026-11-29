@@ -17,6 +17,7 @@
 | `rclone-drive` (ns `backup`, key `rclone.conf`) | 시크릿. OAuth client ID·secret과 refresh token, 범위 `drive.file` | 레포 SOPS `platform/backup-content/rclone.sops.yaml`. client는 백업 전용 Google Cloud 프로젝트 (12.1) | cluster |
 | `argocd-image-updater-git` (ns `argocd`) | 시크릿. 이 레포 쓰기 deploy key | 레포 SOPS. GitHub 레포 설정의 deploy key와 branch protection bypass 목록 (GitOps) | cluster |
 | `ghcr-pull` (프로젝트 ns, private image일 때만) | 시크릿. dockerconfigjson | 레포 SOPS `projects/<project>/manifests/` | cluster |
+| `ghcr-push` (빌드 ns `<project>-build`, key `.dockerconfigjson`) | 시크릿. 그 프로젝트 image package에 push하는 GitHub token, 범위 `write:packages`만. 빌드 Pod의 `image` container에만 mount한다 (2026-11-30 추가, kibotos-blog SDD 10.1) | 레포 SOPS `projects/<project>/manifests/build/`. 원본은 운영자 암호 관리자 | cluster |
 | `CLOUDFLARE_API_TOKEN` | 시크릿. Worker 배포와 zone 읽기 권한 | GitHub Actions secret | CI |
 | `CLOUDFLARE_ACCOUNT_ID` | 계정 ID. 비밀은 아니지만 레포에 넣지 않음 (DR-2) | GitHub Actions secret | CI |
 | `CLOUDFLARE_ZONE_ID` | zone ID (DR-2). 4.3.6의 대상 zone이 여럿이면 쉼표로 나열한다 (2026-11-30 추가) | GitHub Actions secret | CI |

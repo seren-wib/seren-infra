@@ -1,0 +1,119 @@
+# Pods in a build namespace (label seren-infra/build=true, made by charts/project) (NFR-26, SDD 4.2.6).
+# Pod Security enforces privileged there, because BuildKit rootless needs seccomp Unconfined and
+# baseline already refuses that. This policy puts the restricted rules (NFR-20) back, adds a volume
+# allowlist and pins the Pods to the content node. Only the container named `image` may differ, in
+# four fields: seccomp Unconfined, AppArmor Unconfined or Localhost rootlesskit, allowPrivilegeEscalation,
+# and adding SETUID and SETGID (newuidmap). Spike 3.4 measures which of them BuildKit needs.
+# The root Application syncs this folder; wave -1 puts the policy in before the ApplicationSets.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: build-namespace-pods
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      # Security fields of a Pod cannot change after it is created, so CREATE is enough.
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["UPDATE"]
+        resources: ["pods/ephemeralcontainers"]
+  variables:
+    - name: containers
+      expression: >-
+        object.spec.containers +
+        (has(object.spec.initContainers) ? object.spec.initContainers : [])
+  validations:
+    - expression: "!has(object.spec.ephemeralContainers) || size(object.spec.ephemeralContainers) == 0"
+      message: no ephemeral containers in a build namespace
+    - expression: >-
+        !(has(object.spec.hostNetwork) && object.spec.hostNetwork) &&
+        !(has(object.spec.hostPID) && object.spec.hostPID) &&
+        !(has(object.spec.hostIPC) && object.spec.hostIPC)
+      message: hostNetwork, hostPID and hostIPC must be off
+    - expression: >-
+        !has(object.spec.volumes) || object.spec.volumes.all(v,
+          has(v.configMap) || has(v.csi) || has(v.downwardAPI) || has(v.emptyDir) ||
+          has(v.ephemeral) || has(v.persistentVolumeClaim) || has(v.projected) || has(v.secret))
+      message: volumes are limited to the restricted list (no hostPath, nfs, iscsi and the like, DR-8)
+    - expression: "!has(object.spec.nodeName) || object.spec.nodeName == ''"
+      message: nodeName is set by the scheduler, not by the manifest (DR-7)
+    - expression: "has(object.spec.nodeSelector) && 'content' in object.spec.nodeSelector"
+      message: build Pods select the content node with nodeSelector content (DR-7)
+    - expression: >-
+        !has(object.spec.tolerations) || object.spec.tolerations.all(t,
+          has(t.key) && t.key != '' && !t.key.startsWith('node-role.kubernetes.io/'))
+      message: no tolerations for control plane taints or for every taint
+    - expression: "has(object.spec.automountServiceAccountToken) && object.spec.automountServiceAccountToken == false"
+      message: automountServiceAccountToken must be false (NFR-22)
+    - expression: >-
+        has(object.spec.securityContext) && has(object.spec.securityContext.runAsNonRoot) &&
+        object.spec.securityContext.runAsNonRoot == true &&
+        !(has(object.spec.securityContext.runAsUser) && object.spec.securityContext.runAsUser == 0)
+      message: the pod must set runAsNonRoot true and no runAsUser 0
+    - expression: >-
+        has(object.spec.securityContext) && has(object.spec.securityContext.seccompProfile) &&
+        object.spec.securityContext.seccompProfile.type in ["RuntimeDefault", "Localhost"]
+      message: the pod seccompProfile must be RuntimeDefault or Localhost
+    - expression: >-
+        !has(object.spec.securityContext) || !has(object.spec.securityContext.appArmorProfile) ||
+        object.spec.securityContext.appArmorProfile.type == "RuntimeDefault"
+      message: the pod appArmorProfile may only be RuntimeDefault
+    - expression: "!has(object.spec.securityContext) || !has(object.spec.securityContext.sysctls) || size(object.spec.securityContext.sysctls) == 0"
+      message: no sysctls
+    - expression: >-
+        variables.containers.all(c, !has(c.ports) || c.ports.all(p, !has(p.hostPort) || p.hostPort == 0))
+      message: no hostPort
+    - expression: >-
+        variables.containers.all(c, has(c.securityContext) &&
+          !(has(c.securityContext.privileged) && c.securityContext.privileged) &&
+          !(has(c.securityContext.runAsNonRoot) && !c.securityContext.runAsNonRoot) &&
+          !(has(c.securityContext.runAsUser) && c.securityContext.runAsUser == 0) &&
+          (!has(c.securityContext.procMount) || c.securityContext.procMount == "Default") &&
+          has(c.securityContext.capabilities) && has(c.securityContext.capabilities.drop) &&
+          "ALL" in c.securityContext.capabilities.drop)
+      message: every container drops ALL capabilities and is not privileged or root
+    - expression: >-
+        variables.containers.all(c,
+          !has(c.securityContext.capabilities.add) || size(c.securityContext.capabilities.add) == 0 ||
+          (c.name == "image" && c.securityContext.capabilities.add.all(a, a in ["SETUID", "SETGID"])))
+      message: only the image container may add capabilities, and only SETUID and SETGID
+    - expression: >-
+        variables.containers.all(c, c.name == "image" ||
+          (has(c.securityContext.allowPrivilegeEscalation) && c.securityContext.allowPrivilegeEscalation == false))
+      message: allowPrivilegeEscalation must be false outside the image container
+    - expression: >-
+        variables.containers.all(c,
+          !has(c.securityContext.seccompProfile) ||
+          c.securityContext.seccompProfile.type in ["RuntimeDefault", "Localhost"] ||
+          (c.name == "image" && c.securityContext.seccompProfile.type == "Unconfined"))
+      message: seccomp Unconfined is allowed only on the image container
+    - expression: >-
+        variables.containers.all(c,
+          !has(c.securityContext.appArmorProfile) ||
+          c.securityContext.appArmorProfile.type == "RuntimeDefault" ||
+          (c.name == "image" && (c.securityContext.appArmorProfile.type == "Unconfined" ||
+            (c.securityContext.appArmorProfile.type == "Localhost" &&
+             has(c.securityContext.appArmorProfile.localhostProfile) &&
+             c.securityContext.appArmorProfile.localhostProfile == "rootlesskit"))))
+      message: AppArmor Unconfined or Localhost rootlesskit is allowed only on the image container
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: build-namespace-pods
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  policyName: build-namespace-pods
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        seren-infra/build: "true"

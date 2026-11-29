@@ -1,0 +1,47 @@
+{{- if and .Values.build .Values.build.enabled }}
+{{- $ns := printf "%s-build" .Values.namespace }}
+# Build namespace next to the project namespace (NFR-26, SDD 4.2.6). An image builder that needs
+# seccomp and AppArmor Unconfined (BuildKit rootless) cannot pass Pod Security baseline, so enforce is
+# privileged here and the ValidatingAdmissionPolicy build-namespace-pods (platform/policy) narrows it
+# back to restricted plus that one exception. Values cannot change these labels.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $ns }}
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+    seren-infra/build: "true"
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: default
+  namespace: {{ $ns }}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: build
+  namespace: {{ $ns }}
+spec:
+  hard:
+    {{- toYaml .Values.build.quota | nindent 4 }}
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: build
+  namespace: {{ $ns }}
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        {{- toYaml .Values.limitRange.defaultRequest | nindent 8 }}
+      default:
+        {{- toYaml .Values.limitRange.default | nindent 8 }}
+---
+{{ include "project.egressPolicies" (dict "ns" $ns "egressTo" .Values.build.egressTo) }}
+{{- end }}

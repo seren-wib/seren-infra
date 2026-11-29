@@ -15,7 +15,7 @@ CI는 GitHub Actions의 GitHub 호스팅 runner다. 레포 파일과 runner 안 
 1. `secrets`: gitleaks (NFR-3), `npm run check:addresses` (NFR-3, DR-2), `npm run check:workflows` (NFR-5). `check:addresses`의 hostname 검사는 GitHub Actions secret `HOSTNAME_DENYLIST`를 읽는다. fork PR에는 secret이 없어 그 부분만 건너뛰고 `main` push에서 다시 본다 (2026-11-30 추가). gitleaks는 PR에서 그 PR의 커밋 범위를, `main` push에서 전체 이력을 본다. checkout은 `fetch-depth: 0`이다.
 2. `sops`: `npm run check:sops` (NFR-4, DR-3)와 age 비밀 키 검사 (FR-30). 둘 다 `tools/sops-check/`의 한 명령이다 (2026-11-30 변경. 이전에는 키 검사를 따로 적었다)
 3. `cidr`: `npm run check:cidr` (NFR-13).
-4. `manifests`: `npm run check:manifests`와 `npm run test:policy` (FR-35, DR-4, DR-6 ~ DR-10).
+4. `manifests`: `npm run check:manifests`와 `npm run test:policy` (FR-35, DR-4, DR-6 ~ DR-10, NFR-26). (2026-11-30 진행: 지금은 `kyverno test tests/policy/`만 돈다. Kyverno CLI v1.20.0을 release 파일 SHA-256으로 확인하고 받는다. `check:manifests`는 아직 없다)
 5. `unit`: `npm test`, `npm run test:rules`, `npm run check:maintenance-html` (FR-50, 2026-11-30 추가), `npm run check:test-names`, `npm run check:trace`.
 6. `cluster`: `npm run test:cluster:kind` (3절). 실패하면 Chainsaw 보고서와 `kubectl get events -A`를 artifact로 올린다. kind v0.33.0, node image `kindest/node:v1.36.4`(digest 고정), kubectl v1.36.7, Chainsaw v0.2.15는 sha256을 확인해 받는다 (2026-11-30 추가)
 7. `zone`: `npm run check:zone` (FR-19). 매일 한 번(schedule), `cloudflare/`를 바꾼 `main` push와 같은 레포 브랜치의 PR에서 돈다. GitHub Actions secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ZONE_ID`를 쓰는 유일한 검사 작업이다. fork에서 온 PR에는 secret이 없어 돌지 않는다.
