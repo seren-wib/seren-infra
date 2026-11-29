@@ -17,7 +17,7 @@
 | `ingressFrom` | 문자열 목록 | `gateway`, `monitoring`, 다른 namespace 이름만 | FR-9 |
 | `egressTo` | 객체 목록 | CIDR이나 FQDN. 노드 IP 금지 | FR-10, DR-4 |
 | `route.service`, `route.port` | 문자열, 숫자 | `route`가 있으면 필수 | FR-16 |
-| `route.hostnamesFile` | 경로 | 이름이 `.sops.yaml`로 끝난다. 평문 hostname 칸은 schema에 없다 | DR-2 |
+| `route.hostnamesFile` | 경로 | 이름이 `.sops.yaml`로 끝난다. 내용은 `hostnames`만 암호화한 HTTPRoute 하나다 (4.3.4) (2026-11-30 변경. 이전에는 파일 내용을 적지 않았다). 평문 hostname 칸은 schema에 없다 | DR-2 |
 | `route.accessLog`, `route.l7Flow` | 불리언 | 기본 false | FR-17, FR-18 |
 | `uptimeCheck.path` | 문자열 | `/`로 시작. `route`가 있으면 필수 | (SPMP 8.1의 uptime check 결정) |
 | `image.name`, `image.tagPattern` | 문자열 | `latest`와 맞는 패턴 금지 | DR-9, FR-31 |
@@ -37,7 +37,7 @@
 | 파일 | 암호화하는 칸 | 요구사항 |
 | --- | --- | --- |
 | `kind: Secret`인 `*.sops.yaml` | `data`, `stringData` | DR-3, NFR-4 |
-| hostname이 든 `*.sops.yaml`(HTTPRoute 일부, Tunnel 설정, Velero bucket 위치) | `hostnames`, `config.yaml`, `bucket` (`encrypted_regex`) | DR-2 |
+| hostname이 든 `*.sops.yaml`(HTTPRoute, Tunnel 설정, Velero bucket 위치) | `hostnames`, `config.yaml`, `bucket` (`encrypted_regex`) | DR-2 |
 
 - 평문으로 남는 Secret 이름과 key 이름 목록은 10절에 있다. 이름에 hostname이나 계정 정보를 넣지 않는다.
 

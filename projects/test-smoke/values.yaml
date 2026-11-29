@@ -1,0 +1,17 @@
+# Test project for end-to-end checks and rehearsals (STP 5, 8). charts/project reads this file.
+namespace: test-smoke
+quota:
+  requests.cpu: 500m
+  requests.memory: 512Mi
+  limits.memory: 1Gi
+  pods: "6"
+ingressFrom:
+  - gateway
+route:
+  service: web
+  port: 8080
+  hostnamesFile: route-hostnames.sops.yaml
+  accessLog: false
+  l7Flow: false
+uptimeCheck:
+  path: /

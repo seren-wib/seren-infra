@@ -42,7 +42,7 @@ cluster 없이 도는 테스트다. CI의 `unit` 작업(2.1, 2.3 ~ 2.7)과 `mani
 
 ### 2.3 namespace template (`charts/project`)
 
-Vitest가 `helm template charts/project -f <fixture values>`를 돌리고 결과 YAML을 읽는다. fixture values는 기본값만 쓴 것, route가 있는 것, `l7Flow: true`인 것, schema를 어긴 것 넷이다. (2026-11-30 진행: 구현 순서 2에서 `tests/unit/charts/project.test.ts`와 fixture 셋(`defaults`, `ingress`(`ingressFrom` 셋과 quota 변경), `broken`)을 넣었다. route가 있는 것과 `l7Flow: true`인 것, FR-16 ~ FR-18 세 행은 HTTPRoute 렌더링과 함께 구현 순서 3에서 넣고 그때까지 `it.todo`다 (SDD 12.1))
+Vitest가 `helm template charts/project -f <fixture values>`를 돌리고 결과 YAML을 읽는다. fixture values는 기본값만 쓴 것, route가 있는 것, `l7Flow: true`인 것, schema를 어긴 것 넷이다. (2026-11-30 진행: 구현 순서 2에서 `tests/unit/charts/project.test.ts`와 fixture 셋(`defaults`, `ingress`(`ingressFrom` 셋과 quota 변경), `broken`)을 넣었다. route가 있는 것과 `l7Flow: true`인 것, FR-16 ~ FR-18 세 행은 HTTPRoute 렌더링과 함께 구현 순서 3에서 넣고 그때까지 `it.todo`다 (SDD 12.1)) (2026-11-30 진행: 구현 순서 3에서 fixture `route`, `l7flow`와 FR-16, FR-18 행을 넣었다. FR-17만 `it.todo`다)
 
 | 테스트 | SRS | 기대 |
 | --- | --- | --- |
@@ -52,8 +52,12 @@ Vitest가 `helm template charts/project -f <fixture values>`를 돌리고 결과
 | `FR-10 the dns policy allows only kube-dns on port 53` | FR-10 | 허용 대상이 `kube-system`의 `k8s-app: kube-dns`뿐이고 포트가 53 UDP, 53 TCP뿐이다 |
 | `FR-11 the limit range carries the default requests and memory limit` | FR-11 | `defaultRequest`가 CPU 100m, memory 128Mi, `default`가 memory 256Mi이고 CPU limit이 없다 |
 | `FR-12 the resource quota carries the chart defaults` | FR-12 | ResourceQuota의 `hard`가 SDD 4.2.1의 기본값과 같고, values로 바꾸면 그 값이다 |
-| `FR-16 renders an HTTPRoute on Gateway edge from the route values` | FR-16 | HTTPRoute의 `parentRefs`가 ns `gateway`의 `edge`이고 backend가 `route.service`와 `route.port`다. `hostnames`는 SOPS 파일에서 오고 렌더링 결과에 평문 값이 없다 |
-| `FR-18 renders an L7 policy only when l7Flow is on` | FR-18 | 기본 values에는 L7 규칙이 있는 CiliumNetworkPolicy가 0개, `l7Flow: true`면 1개다 |
+| `FR-16 leaves the HTTPRoute to the encrypted file next to the values` | FR-16 | route가 있는 values의 렌더링 결과에 HTTPRoute가 0개다 (2026-11-30 변경. 이전에는 `FR-16 renders an HTTPRoute on Gateway edge from the route values`였고 chart가 HTTPRoute를 그렸다, SDD 12.1) |
+| `FR-16 the HTTPRoute matches the route values and attaches to Gateway edge` | FR-16 | `tests/unit/platform/gateway.test.ts`. `test-smoke`의 HTTPRoute 파일의 `parentRefs`가 ns `gateway`의 `edge`이고 backend가 `route.service`와 `route.port`이며 `ingressFrom`에 `gateway`가 있다 (2026-11-30 추가) |
+| `DR-2 FR-16 the HTTPRoute hostnames are encrypted and KSOPS decrypts the file` | DR-2, FR-16 | 그 파일에 `sops` metadata가 있고 `hostnames` 값이 모두 `ENC[`로 시작하며, `manifests/`의 KSOPS generator가 그 파일을 가리킨다 (2026-11-30 추가) |
+| `FR-16 declares one Gateway edge with one HTTP listener open to every namespace` | FR-16 | `platform/gateway/`에 Gateway `edge` 하나, class `cilium`, listener HTTP 80, `allowedRoutes.namespaces.from: All` (2026-11-30 추가) |
+| `NFR-21 the test workload runs two replicas under the restricted pod security level` | NFR-21 | `test-smoke` Deployment가 replica 2이고 restricted level의 securityContext와 버전 tag image를 쓴다 (2026-11-30 추가) |
+| `FR-18 renders an L7 policy only when l7Flow is on` | FR-18 | 기본 values, `ingressFrom`만 있는 values, route values에는 L7 규칙이 있는 CiliumNetworkPolicy가 0개, `l7Flow: true`면 1개이고 `reserved:ingress`에서 `route.port`로 오는 HTTP 규칙이다 |
 | `NFR-21 labels the namespace with pod security restricted` | NFR-21 | Namespace에 `pod-security.kubernetes.io/enforce`, `warn`, `audit` label이 모두 `restricted`다 (2026-11-30 추가) |
 | `NFR-22 NFR-23 renders a default service account without a token and no role bindings` | NFR-22, NFR-23 | `default` ServiceAccount가 `automountServiceAccountToken: false`이고, 렌더링 결과에 Role, RoleBinding이 0개다 (2026-11-30 추가) |
 | `FR-17 renders no access log setting unless accessLog is on` | FR-17 | 기본 values에서 route에 요청 기록을 켜는 설정이 없다. 켜는 방법이 SDD 3.3에서 정해지면 그 설정의 모양으로 기대를 적는다 |

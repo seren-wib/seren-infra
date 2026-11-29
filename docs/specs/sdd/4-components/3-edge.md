@@ -41,7 +41,7 @@
 
 #### 4.3.4 HTTPRoute (FR-16)
 
-- 경로: 프로젝트의 `values.yaml`의 `route` 부분을 `charts/project`가 HTTPRoute로 렌더링한다.
+- 경로: HTTPRoute는 `projects/<project>/route-hostnames.sops.yaml` 파일 하나이고 `hostnames` 칸만 SOPS로 암호화한다. 프로젝트의 `manifests/` kustomization이 KSOPS generator로 그 파일을 풀어 적용한다. `values.yaml`의 `route`는 그 HTTPRoute의 backend Service와 port, `accessLog`, `l7Flow`를 적는다. (2026-11-30 변경. 이전에는 "`route` 부분을 `charts/project`가 HTTPRoute로 렌더링한다"였다. 12.1)
 
 ```yaml
 route:

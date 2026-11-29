@@ -118,9 +118,24 @@ describe("charts/project", () => {
     }
   });
 
-  // The route rows wait for implementation order 3 (Gateway): how the chart takes hostnames
-  // from the SOPS file is decided there (SDD 4.3.4).
-  it.todo("FR-16 renders an HTTPRoute on Gateway edge from the route values");
-  it.todo("FR-18 renders an L7 policy only when l7Flow is on");
+  it("FR-16 leaves the HTTPRoute to the encrypted file next to the values", () => {
+    expect(ofKind(render("route"), "HTTPRoute")).toHaveLength(0);
+  });
+
+  it("FR-18 renders an L7 policy only when l7Flow is on", () => {
+    const l7 = (docs: Doc[]) =>
+      ofKind(docs, "CiliumNetworkPolicy").filter((d) =>
+        (d.spec.ingress ?? []).some((rule: any) => rule.toPorts?.some((p: any) => p.rules?.http)),
+      );
+    for (const values of ["defaults", "ingress", "route"]) expect(l7(render(values))).toHaveLength(0);
+    const [policy, ...rest] = l7(render("l7flow"));
+    expect(rest).toHaveLength(0);
+    expect(policy.metadata.namespace).toBe("test-l7");
+    expect(policy.spec.ingress).toEqual([
+      { fromEntities: ["ingress"], toPorts: [{ ports: [{ port: "8080", protocol: "TCP" }], rules: { http: [{}] } }] },
+    ]);
+  });
+
+  // FR-17 waits for SDD 3.3: how Cilium turns request records off per route is not known yet.
   it.todo("FR-17 renders no access log setting unless accessLog is on");
 });

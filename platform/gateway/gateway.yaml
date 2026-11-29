@@ -1,0 +1,16 @@
+# The one Gateway of the cluster (SDD 4.3.1, FR-16). GatewayClass cilium comes from the Cilium chart.
+# TLS ends at the Cloudflare edge and cloudflared opens the connection from inside, so HTTP only.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: edge
+  namespace: gateway
+spec:
+  gatewayClassName: cilium
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: All

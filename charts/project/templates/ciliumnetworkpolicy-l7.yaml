@@ -1,0 +1,20 @@
+{{- if and .Values.route .Values.route.l7Flow }}
+# Hubble records HTTP requests only for Pods under a policy with an L7 rule (SDD 4.3.5, FR-18).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-from-gateway-l7
+  namespace: {{ .Values.namespace }}
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: {{ .Values.route.port | quote }}
+              protocol: TCP
+          rules:
+            http:
+              - {}
+{{- end }}
