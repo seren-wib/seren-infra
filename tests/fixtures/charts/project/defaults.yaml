@@ -1,0 +1,2 @@
+# Only the required value; every other value comes from the chart defaults (STP 2.3).
+namespace: test-defaults
