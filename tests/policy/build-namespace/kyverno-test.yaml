@@ -1,4 +1,4 @@
-# NFR-26 build namespace pods keep the restricted rules except four fields on the image container (STP 2.2).
+# NFR-26 build namespace pods keep the restricted rules except three fields on the image container (STP 2.2).
 apiVersion: cli.kyverno.io/v1alpha1
 kind: Test
 metadata:
@@ -13,12 +13,17 @@ results:
     kind: Pod
     resources:
       - keeps-the-rules
-      - image-apparmor-unconfined
+      - push-container-mounts-the-secret
       - image-adds-setuid-setgid
     result: pass
   - policy: build-namespace-pods
     kind: Pod
     resources:
+      - image-apparmor-unconfined
+      - image-mounts-a-secret
+      - image-mounts-a-projected-secret
+      - image-env-from-a-secret
+      - image-env-from-all-of-a-secret
       - privileged-container
       - escalation-outside-image
       - escalation-unset-outside-image
