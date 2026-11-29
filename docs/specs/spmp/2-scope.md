@@ -10,7 +10,7 @@
 - AWS EC2 worker node: AWS 크레딧으로 EC2 instance도 worker node로 붙일 수 있게 한다. 붙이는 방식은 Google Cloud worker VM과 같다(kubeadm join, Tailscale, node label로 provider 구분). instance 크기, region, 시점은 8.2
 - 네트워크: CNI Cilium(MTU 명시), Pod·Service CIDR은 집 LAN, WSL·Docker, Tailscale 대역과 겹치지 않는 규칙으로 고른다. manifest에는 노드 IP를 쓰지 않는다
 - 방문자 경로: Cloudflare Tunnel → cluster 안 `cloudflared` Deployment(replica 2 이상) → Gateway API 또는 ingress controller → Service
-- 점검 화면: 서버가 응답하지 않을 때 Cloudflare Worker가 점검 화면을 내는 공용 Worker. 프로젝트별 경로 패턴과 점검 HTML은 설정으로 받는다
+- 점검 화면: 서버가 응답하지 않을 때 Cloudflare Worker가 점검 화면을 내는 공용 Worker. 점검 화면(문구, 언어 선택, 응답)은 이 레포가 정하고 모든 프로젝트가 같이 쓰며, 프로젝트별 화면 아닌 경로 규칙과 locale prefix 목록은 설정으로 받는다 (2026-11-30 변경. 이전에는 "프로젝트별 경로 패턴과 점검 HTML은 설정으로 받는다"였다. SRS 7.1)
 - Cloudflare zone 기본 설정: 공용 기본값을 이 레포가 정하고, 각 프로젝트는 contract에 필수 값을 적는다
 - GitOps: Argo CD(ApplicationSet으로 프로젝트마다 Application), Argo CD Image Updater가 image tag를 이 레포에 write-back
 - Secret: SOPS + age. Secret과 key 이름은 평문이라 민감 정보를 넣지 않는다

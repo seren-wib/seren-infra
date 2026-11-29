@@ -50,7 +50,7 @@ tools/
 
 | 외부 서비스 | 가짜로 두는 방법 | 요구사항 |
 | --- | --- | --- |
-| Cloudflare edge와 origin | 점검 Worker의 `handle`에 가짜 `fetch`를 넣는다. Worker runtime은 띄우지 않는다. FR-26의 예외 뒤 origin 응답은 8절 순서 4의 `wrangler dev`에서 본다 (2026-11-30 추가) | FR-21 ~ FR-26 |
+| Cloudflare edge와 origin | 점검 Worker의 `handle`에 가짜 `fetch`를 넣는다. Worker runtime은 띄우지 않는다. FR-26의 예외 뒤 origin 응답은 8절 순서 4의 `wrangler dev`에서 본다 (2026-11-30 추가) | FR-21 ~ FR-26, FR-52, FR-53 (2026-11-30 FR-52, FR-53 추가) |
 | Cloudflare API (zone 설정) | `tests/fixtures/cloudflare/`의 응답 JSON을 가짜 HTTP client로 돌려준다 | FR-19 |
 | Cloudflare Tunnel | kind에서는 Tunnel 없이 Gateway Service에 `Host` 헤더를 붙여 직접 보낸다. Tunnel이 낀 경로는 5절과 8절 | FR-14 ~ FR-16 |
 | GitHub (Argo CD가 읽는 레포) | kind 안에 Gitea를 띄우고 PR의 작업 트리를 push한다. ApplicationSet은 `repoURL`만 Gitea 주소로 바꿔 적용한다 | FR-27 ~ FR-30, FR-34 |

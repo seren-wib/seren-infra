@@ -7,6 +7,6 @@ Google Docs: https://docs.google.com/document/d/1x8F_uqiihAdnw7PwWtxT0Q7ILgoKpci
 | 파일 | 내용 | ID |
 | --- | --- | --- |
 | [1-routine.md](1-routine.md) | 정기 작업 | FR-7, FR-41, NFR-9, NFR-12, NFR-15, NFR-16 |
-| [2-change-requests.md](2-change-requests.md) | 변경 요청 | DR-2, FR-5, FR-6, FR-19, FR-24, FR-50, NFR-3 |
+| [2-change-requests.md](2-change-requests.md) | 변경 요청 | DR-2, FR-5, FR-6, FR-19, FR-24, FR-50, FR-52, FR-53, NFR-3 |
 | [3-operations.md](3-operations.md) | 운영 절차 | FR-22, FR-32, FR-34, FR-41, FR-46, FR-51, NFR-1, NFR-2, NFR-8, NFR-9, NFR-12, NFR-17, UC-9 |
 | [4-breach-response.md](4-breach-response.md) | 개인정보 유출 사고 대응 | DR-2, FR-17, FR-18, FR-22 |

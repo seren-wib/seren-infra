@@ -20,13 +20,14 @@
 | 환경 변수와 Secret 이름 | `projects/<project>/manifests/*.sops.yaml` | Secret 이름과 key 이름은 평문(DR-3) | 블로그 SDD가 정함 |
 | image 이름과 tag 규칙 | `image.name`, `image.tagPattern` | GHCR 경로, 정규식 | `<코드 sha7>-<콘텐츠 hash7>` (12.1) |
 | hostname | `route.hostnamesFile` | SOPS 파일 | 레포 밖 |
-| 화면이 아닌 경로 패턴 | Worker 설정 `nonPagePrefixes`, `nonPageHeaders` | 경로 prefix 목록, 헤더 이름 | `/_next/`, `/data/`, `/og/`, `/static/`, 헤더 `RSC` |
-| 점검 HTML (언어별) | Worker 설정 `locales` | 외부 파일을 부르지 않는 HTML 하나. 파일 원본은 이 레포이고 프로젝트는 문구 규칙을 준다 (SRS 7.1, 2026-11-30 추가) | 한·영 두 벌 |
-| 주소 → 언어 규칙 | Worker 설정 `pickLocale`, `defaultLocale` | prefix → 언어 | `/en` → `en`, 나머지 `kr` |
+| 화면이 아닌 경로 규칙 | Worker 설정 `nonPagePrefixes`, `nonPageHeaders` | 경로 prefix 목록, 헤더 이름 | `/_next/`, `/data/`, `/og/`, `/static/`, 헤더 `RSC` (kibotos-blog FR-286) |
+| locale prefix 목록과 기본 언어 | Worker 설정 `localePrefixes`, `defaultLocale` | `/<언어>/` 목록, 언어 이름. 언어마다 `workers/maintenance/pages/`에 점검 화면이 있어야 한다 (FR-53) | `/kr/`, `/en/`, 기본 `kr` (kibotos-blog FR-285) |
 | 백업 대상 폴더, 검사 규칙, 주기 | `backup.path`, `backup.check`, `backup.schedule` | 노드 경로, 스크립트 이름, cron | 콘텐츠 폴더, 백업 부품의 검사 규칙, 하루 한 번 |
 | 마지막 성공 시각 metric과 기준 | `alerts.lastSuccess[]` | metric 이름, 기준 시간 | `content_backup_last_success_timestamp_seconds`, 26시간 |
 | access log·L7 flow | `route.accessLog`, `route.l7Flow` | true/false, 기본 false | false (블로그 DR-12) |
 | Cache Rule·Redirect | 이 레포에 없음 | 프로젝트가 Cloudflare에 직접 둔다 | 블로그 SDD가 정함 |
+
+(2026-11-30 변경. "점검 HTML (언어별)" 행(Worker 설정 `locales`, 한·영 두 벌)과 "주소 → 언어 규칙" 행(`pickLocale`, `/en` → `en`)을 "locale prefix 목록과 기본 언어" 행 하나로 바꿨다. 점검 화면은 이 레포가 갖고 모든 프로젝트가 같이 쓴다(SRS 7.1). 블로그는 이 두 Worker 설정 행을 `dist/maintenance/config.json` 하나로 내고, 운영자가 이 레포에 PR로 넣는다(kibotos-blog SDD 12.1))
 
 #### 4.9.2 cluster → 프로젝트
 

@@ -1,29 +1,36 @@
-### 4.4 점검 Worker (FR-21 ~ FR-26, FR-50)
+### 4.4 점검 Worker (FR-21 ~ FR-26, FR-50, FR-52, FR-53, NFR-19)
 
 kibotos-blog SDD 4.12(301a0e7)를 공용으로 바꾼 것이다. 대비 hostname 경로(`fallbackRequest`, `restoreLocation`, WAF 규칙)는 버렸다 (12.1).
 
 | 항목 | 내용 |
 | --- | --- |
-| 책임 | 여러 프로젝트 hostname의 요청을 origin으로 그대로 넘기고, origin에 닿지 못한 응답만 그 프로젝트의 점검 응답(503)으로 바꾼다 |
-| 제공 인터페이스 | Cloudflare Worker 하나. route는 프로젝트마다 `<hostname>/*`. 프로젝트 설정 `workers/maintenance/projects/<project>/`. 순수 함수 `handle`, `isOriginDown`, `isPageRequest`, `pickLocale`, `maintenanceResponse`. FR-21 ~ FR-26, FR-50 |
-| 의존 | 방문자 경로(Tunnel 뒤 origin), workload contract(프로젝트의 경로 패턴, 점검 HTML, 언어 규칙) |
-| 구현 모듈 | `workers/maintenance/src/index.ts`(얇은 껍데기), `handle.ts`(순수 함수), `projects.ts`(빌드 때 묶는 프로젝트 설정), `wrangler.toml`(route 없음), `.github/workflows/worker-deploy.yml` |
+| 책임 | 여러 프로젝트 hostname의 요청을 origin으로 그대로 넘기고, origin에 닿지 못한 응답만 점검 응답(503)으로 바꾼다. 점검 화면은 모든 프로젝트가 같이 쓴다 |
+| 제공 인터페이스 | Cloudflare Worker 하나. route는 프로젝트마다 `<hostname>/*`. 프로젝트 설정 `workers/maintenance/projects/<project>/config.json`, 점검 화면 `workers/maintenance/pages/`. 순수 함수 `handle`, `isOriginDown`, `isPageRequest`, `pickLocale`, `maintenanceResponse`. FR-21 ~ FR-26, FR-50, FR-52, FR-53 |
+| 의존 | 방문자 경로(Tunnel 뒤 origin), workload contract(프로젝트의 화면 아닌 경로 규칙, locale prefix 목록) |
+| 구현 모듈 | `workers/maintenance/src/index.ts`(얇은 껍데기), `handle.ts`(순수 함수), `projects.ts`(빌드 때 묶는 프로젝트 설정과 점검 화면), `wrangler.toml`(route 없음), `.github/workflows/worker-deploy.yml` |
 
 #### 4.4.1 구성
 
-```ts
-// workers/maintenance/projects/<project>/config.ts (프로젝트마다)
-export default {
-  project: "kibotos-blog",
-  nonPagePrefixes: ["/_next/", "/data/", "/og/", "/static/"],  // FR-24, contract 값
-  nonPageHeaders: ["RSC"],                                      // 이 헤더가 있으면 화면 아님
-  locales: { kr: "./kr.html", en: "./en.html" },               // 언어별 점검 HTML (프로젝트가 준다)
-  pickLocale: [{ prefix: "/en", locale: "en" }],                // 첫 맞는 규칙, 없으면 defaultLocale
-  defaultLocale: "kr",
-};
+```json
+// workers/maintenance/projects/kibotos-blog/config.json (프로젝트마다. 프로젝트가 낸 파일을 그대로 넣는다. 주석은 여기 설명용이고 실제 파일에는 없다)
+{
+  "localePrefixes": ["/kr/", "/en/"],                         // FR-53, kibotos-blog FR-285
+  "defaultLocale": "kr",
+  "nonPagePrefixes": ["/_next/", "/data/", "/og/", "/static/"],  // FR-24, kibotos-blog FR-286
+  "nonPageHeaders": ["RSC"]                                   // 이 헤더가 있으면 화면 아님
+}
 ```
 
+```
+workers/maintenance/pages/   # 모든 프로젝트가 같이 쓰는 점검 화면 (FR-52, 7.1)
+  kr.html
+  en.html
+```
+
+(2026-11-30 변경. 이전에는 프로젝트 설정이 `config.ts`였고 `locales: { kr: "./kr.html", en: "./en.html" }`로 프로젝트마다 점검 HTML을 갖고, 언어 규칙이 `pickLocale: [{ prefix: "/en", locale: "en" }]`였다. 점검 화면은 이 레포가 정하고 모든 프로젝트가 같이 쓴다(SRS 7.1). 설정 키는 kibotos-blog가 내는 `dist/maintenance/config.json`(kibotos-blog SDD 4.12의 `MaintenanceRules`)과 같은 이름이라, 블로그가 낸 파일을 고치지 않고 넣는다. 12.1)
+
 - hostname → 프로젝트 대응은 레포에 두지 않는다 (DR-2). Worker 환경 변수 `PROJECT_BY_HOST`(JSON)를 GitHub Actions secret에서 배포 때 넣는다 (10절).
+- prefix `/<언어>/`의 언어는 slash 사이 글자다(`/en/` → `en`). `projects.ts`는 빌드 때 프로젝트마다 `localePrefixes`의 언어와 `defaultLocale`이 `pages/`에 HTML로 있는지 보고, 없으면 빌드가 실패한다 (FR-53).
 - `index.ts`는 맨 먼저 `ctx.passThroughOnException()`을 부르고 `handle(request, fetch, config)`를 돌린다.
 - 배포: `workers/` 변경이 `main`에 들어오면 GitHub Actions가 `wrangler deploy`를 돌린다. route는 `wrangler.toml`에 없고 운영자가 프로젝트를 더할 때 CLI로 붙인다. 되돌리기는 `wrangler rollback`이다 (12.1).
 - route 실패 처리는 Fail open이다(하루 한도를 넘으면 Worker를 건너뛴다).
@@ -45,16 +52,17 @@ export default {
 - 오류: Worker가 던지면 `passThroughOnException` 때문에 origin 응답이 나간다 (FR-26).
 - hostname이 `PROJECT_BY_HOST`에 없으면 origin 응답을 그대로 준다(점검 응답을 내지 않는다).
 
-#### 4.4.3 점검 응답 (FR-21, FR-22, FR-23, FR-24)
+#### 4.4.3 점검 응답 (FR-21, FR-22, FR-23, FR-24, FR-52, FR-53)
 
-- `maintenanceResponse`: 화면 요청이면 `pickLocale`이 고른 언어의 HTML, 아니면 빈 본문 `text/plain`이다.
+- `pickLocale(path, config)`: 경로가 `localePrefixes` 중 하나로 시작하면 그 언어, 아니면 `defaultLocale`이다 (FR-53). `/en`처럼 끝 slash가 없는 경로는 prefix에 맞지 않아 기본 언어다.
+- `maintenanceResponse`: 화면 요청이면 `pickLocale`이 고른 언어의 `pages/` HTML, 아니면 빈 본문 `text/plain`이다.
 - 헤더: 상태 503, `Retry-After: 60`, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`.
 - `Retry-After`는 60초다. kibotos-blog의 두 값(스파이크 60, SDD 600) 중 짧은 쪽을 고른다. 이 cluster에서 origin이 못 받는 흔한 경우는 rollout이나 노드 장애이고 NFR-8의 목표가 60초라, 크롤러가 10분 뒤에야 다시 오게 할 이유가 없다. (협의 결정. 12.2를 닫는다)
-- HTML 파일의 원본은 이 레포 `workers/maintenance/projects/<project>/`이고, 문구와 모양은 그 프로젝트 SRS의 규칙을 따른다 (SRS 7.1) (2026-11-30 변경. 이전에는 "HTML 내용(문구, 모양)은 프로젝트가 준다"였다). Worker는 HTML을 바꾸지 않는다. HTML은 외부 파일(script, CSS, 글꼴, 그림)을 부르지 않아야 한다(contract). `npm run check:maintenance-html`(`tools/maintenance-html/`)이 `workers/maintenance/projects/*/`의 HTML에서 `src`, `href`, CSS `url()`, `@import`가 `data:`나 `#` 조각 말고 다른 곳을 가리키면 실패한다. CI `unit` 작업과 `worker-deploy.yml`의 `wrangler deploy` 앞에서 돈다 (FR-50, 2026-11-30 추가).
+- HTML 파일의 원본은 이 레포 `workers/maintenance/pages/`이고, 문구는 SRS FR-52, 모양은 7.1을 따른다 (2026-11-30 변경. 처음에는 "HTML 내용(문구, 모양)은 프로젝트가 준다"였고, 같은 날 "원본은 `workers/maintenance/projects/<project>/`이고 문구와 모양은 그 프로젝트 SRS의 규칙을 따른다"로 바꿨다가, 점검 화면을 이 레포가 정하기로 해(SRS 7.1) 다시 바꿨다). Worker는 HTML을 바꾸지 않는다. HTML은 외부 파일(script, CSS, 글꼴, 그림)을 부르지 않아야 한다(contract). `npm run check:maintenance-html`(`tools/maintenance-html/`)이 `workers/maintenance/pages/`의 HTML에서 `src`, `href`, CSS `url()`, `@import`가 `data:`, `#` 조각, 빈 주소 말고 다른 곳을 가리키면 실패한다 (2026-11-30 변경. 이전에는 대상이 `workers/maintenance/projects/*/`였고 빈 주소가 허용 목록에 없었다). CI `unit` 작업과 `worker-deploy.yml`의 `wrangler deploy` 앞에서 돈다 (FR-50, 2026-11-30 추가).
 
 #### 4.4.4 단위 테스트 자리
 
-`handle`은 `fetch`를 인자로 받아 가짜 응답으로 돌린다. FR-22 ~ FR-25의 검증이 이 단위 테스트다. FR-26은 단위 테스트가 `passThroughOnException`을 부르는 순서를 보고, 예외 뒤 origin 응답이 나가는지는 `wrangler dev`에서 본다 (2026-11-30 변경. 이전에는 "FR-22 ~ FR-26의 검증이 전부 이 단위 테스트다"였다. SRS FR-26 검증이 바뀌었다). kibotos-blog STP 2.7의 FR 행 7개 중 블로그에 남는 kibotos-blog FR-235(점검 HTML 내용)를 뺀 6개를 새 FR ID로 옮기는 것은 STP 몫이다.
+`handle`은 `fetch`를 인자로 받아 가짜 응답으로 돌린다. FR-22 ~ FR-25, FR-52, FR-53의 검증이 이 단위 테스트다 (2026-11-30 FR-52, FR-53 추가). FR-26은 단위 테스트가 `passThroughOnException`을 부르는 순서를 보고, 예외 뒤 origin 응답이 나가는지는 `wrangler dev`에서 본다 (2026-11-30 변경. 이전에는 "FR-22 ~ FR-26의 검증이 전부 이 단위 테스트다"였다. SRS FR-26 검증이 바뀌었다). kibotos-blog STP 2.7의 FR 행 7개 중 블로그에 남는 kibotos-blog FR-235(점검 HTML 내용)를 뺀 6개를 새 FR ID로 옮기는 것은 STP 몫이다. (2026-11-30 변경. kibotos-blog FR-235도 이 레포로 와 FR-50이 받았고, 화면 내용은 FR-52 테스트가 본다)
 
 #### 4.4.5 시퀀스
 

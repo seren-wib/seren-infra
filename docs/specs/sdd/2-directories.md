@@ -26,7 +26,8 @@ seren-infra/
       route-hostnames.sops.yaml  # HTTPRoute hostname. SOPS로 암호화 (DR-2)
       manifests/          #   그 프로젝트의 Deployment, Service 같은 workload manifest
   workers/
-    maintenance/          # 공용 점검 Worker 코드와 프로젝트 설정 (FR-21 ~ FR-26, FR-50)
+    maintenance/          # 공용 점검 Worker 코드와 프로젝트 설정 (FR-21 ~ FR-26, FR-50, FR-53)
+      pages/              #   모든 프로젝트가 같이 쓰는 점검 화면 HTML, 언어마다 하나 (FR-52, 2026-11-30 추가)
   cloudflare/
     zone.yaml             # zone 기본값 선언 파일 (FR-19)
   tools/                  # 검사 스크립트: zone 차이, CIDR 겹침, manifest 정책, 주소·hostname, 점검 HTML (FR-19, FR-35, FR-50, NFR-3, NFR-13)
