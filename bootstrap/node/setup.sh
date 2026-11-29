@@ -172,6 +172,28 @@ UNIT
   systemctl enable --now seren-src-valid-mark.service
 }
 
+# Cilium puts the sender's identity in the packet mark, and the VXLAN packet that carries it keeps the
+# mark. reserved:ingress is identity 8, which gives 0x80000: Tailscale's bypass mark. Its rules send that
+# mark to the main table, so the Gateway proxy's packets to a Pod on another node left through the
+# physical NIC and were lost. VXLAN between nodes belongs on the tailnet, so look up table 52 first (SDD 12.1).
+configure_vxlan_route() {
+  mkdir -p "$ROOT/etc/systemd/system"
+  cat > "$ROOT/etc/systemd/system/seren-vxlan-route.service" <<'UNIT'
+[Unit]
+Description=Route Cilium VXLAN over the tailnet whatever its packet mark (Cilium Gateway with Tailscale)
+After=tailscaled.service
+
+[Service]
+ExecStart=/bin/sh -c 'while :; do ip rule show priority 5190 | grep -q "dport 8472" || { ip rule add priority 5190 ipproto udp dport 8472 lookup 52 && echo "added the VXLAN rule"; }; sleep 5; done'
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+  systemctl daemon-reload
+  systemctl enable --now seren-vxlan-route.service
+}
+
 main() {
   [ "$(id -u)" = 0 ] || die "run as root"
   grep -q '^ID=ubuntu' /etc/os-release || die "Ubuntu only (SIP 1.1)"
@@ -206,6 +228,7 @@ main() {
   ss -Htln "sport = :22" | grep -q "${address}:22" || die "sshd is not listening on ${address}:22"
   log "ufw"; configure_ufw "$POD_CIDR"
   log "src_valid_mark"; configure_src_valid_mark
+  log "VXLAN route"; configure_vxlan_route
   log "done. Node IP ${address}"
 }
 
