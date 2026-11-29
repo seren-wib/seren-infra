@@ -11,7 +11,8 @@ ingressFrom:
   - gateway
 egressTo: []
 # The build Job and blog-build-poll run in kibotos-blog-build (NFR-26, SDD 4.2.6). Quota is an
-# estimate (SDD 12.2): homelab-01 has 8 CPU and about 17 GiB allocatable.
+# estimate (SDD 12.2): homelab-01 has 8 CPU and about 17 GiB allocatable. The Docker Hub names were
+# measured in spike 3.4 (blobs redirect to production.cloudfront.docker.com).
 build:
   enabled: true
   quota:
@@ -26,4 +27,4 @@ build:
     - fqdn: registry.npmjs.org
     - fqdn: registry-1.docker.io
     - fqdn: auth.docker.io
-    - fqdn: production.cloudflare.docker.com
+    - fqdn: production.cloudfront.docker.com

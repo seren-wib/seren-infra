@@ -1,0 +1,30 @@
+# The blog content folder on the content node (SDD 4.9.2, kibotos-blog FR-282). Only the blog build Job
+# reads it, through the claim blog-content in kibotos-blog-build (a PV binds one claim, SDD 4.2.6).
+# The content backup CronJob reads the same folder by hostPath (platform/backup-content/).
+# Retain: deleting the claim keeps the folder, which is the only copy besides the Drive backup.
+# Capacity is a label for binding; a local volume does not enforce it.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: kibotos-blog-content
+spec:
+  capacity:
+    storage: 20Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadOnlyMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  claimRef:
+    namespace: kibotos-blog-build
+    name: blog-content
+  local:
+    path: /srv/local-path/content/kibotos-blog
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: content
+              operator: In
+              values:
+                - kibotos-blog

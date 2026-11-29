@@ -2,8 +2,8 @@
 # Pod Security enforces privileged there, because BuildKit rootless needs seccomp Unconfined and
 # baseline already refuses that. This policy puts the restricted rules (NFR-20) back, adds a volume
 # allowlist and pins the Pods to the content node. Only the container named `image` may differ, in
-# four fields: seccomp Unconfined, AppArmor Unconfined or Localhost rootlesskit, allowPrivilegeEscalation,
-# and adding SETUID and SETGID (newuidmap). Spike 3.4 measures which of them BuildKit needs.
+# three fields that spike 3.4 showed BuildKit rootless needs: seccomp Unconfined, allowPrivilegeEscalation,
+# and adding SETUID and SETGID (newuidmap). It may also use the AppArmor profile rootlesskit and gets no Secret.
 # The root Application syncs this folder; wave -1 puts the policy in before the ApplicationSets.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
@@ -98,11 +98,20 @@ spec:
         variables.containers.all(c,
           !has(c.securityContext.appArmorProfile) ||
           c.securityContext.appArmorProfile.type == "RuntimeDefault" ||
-          (c.name == "image" && (c.securityContext.appArmorProfile.type == "Unconfined" ||
-            (c.securityContext.appArmorProfile.type == "Localhost" &&
-             has(c.securityContext.appArmorProfile.localhostProfile) &&
-             c.securityContext.appArmorProfile.localhostProfile == "rootlesskit"))))
-      message: AppArmor Unconfined or Localhost rootlesskit is allowed only on the image container
+          (c.name == "image" && c.securityContext.appArmorProfile.type == "Localhost" &&
+           has(c.securityContext.appArmorProfile.localhostProfile) &&
+           c.securityContext.appArmorProfile.localhostProfile == "rootlesskit"))
+      message: AppArmor Localhost rootlesskit is allowed only on the image container, Unconfined nowhere
+    # The registry token goes to a separate push container; BuildKit runs code from the build (spike 3.4).
+    - expression: >-
+        object.spec.containers.all(c, c.name != "image" ||
+          ((!has(c.env) || c.env.all(e, !has(e.valueFrom) || !has(e.valueFrom.secretKeyRef))) &&
+           (!has(c.envFrom) || c.envFrom.all(e, !has(e.secretRef))) &&
+           (!has(c.volumeMounts) || !has(object.spec.volumes) || c.volumeMounts.all(m,
+             object.spec.volumes.all(v, v.name != m.name ||
+               (!has(v.secret) && (!has(v.projected) || !has(v.projected.sources) ||
+                 v.projected.sources.all(src, !has(src.secret)))))))))
+      message: the image container gets no Secret, by env or by volume
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding

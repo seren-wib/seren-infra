@@ -59,20 +59,22 @@ SPMP 5가 "설계 전에 스파이크로 확인한다"고 적은 위험 둘과, 
 
 ### 3.4 콘텐츠 노드에서 BuildKit rootless (2026-11-30 추가)
 
-- 질문: 콘텐츠 노드(homelab-01, Ubuntu 26.04, `kernel.apparmor_restrict_unprivileged_userns = 1`)의 빌드 namespace에서 BuildKit rootless가 블로그 Dockerfile을 빌드하려면 NFR-26의 예외 네 칸 중 무엇이 필요한가. 빌드 Pod가 실제로 연결하는 대상은 어디인가.
-- 결론: **아직 돌리지 않았다.**
-- 방법: `platform/argocd/build-namespace-pods.yaml`과 빌드 namespace가 cluster에 들어간 뒤, `moby/buildkit` rootless image로 COPY만 있는 시험 Dockerfile을 push 없이 빌드한다. 모든 변형은 `capabilities.drop: [ALL]`이다. 실패하면 오류 문구로 seccomp, AppArmor, capability 중 어디서 막혔는지 가른다. 각 Pod의 Hubble flow로 나가는 대상을 센다.
+- 질문: 콘텐츠 노드(homelab-01, Ubuntu 26.04, `kernel.apparmor_restrict_unprivileged_userns = 1`)의 빌드 namespace에서 BuildKit rootless가 Dockerfile을 빌드하려면 NFR-26의 예외 중 무엇이 필요한가. 빌드 Pod가 실제로 연결하는 대상은 어디인가.
+- 결론: **seccomp `Unconfined`, `allowPrivilegeEscalation`(기본값 true), `capabilities.add: [SETUID, SETGID]` 셋이 다 필요하다. AppArmor는 `Unconfined` 없이 노드의 profile `rootlesskit`(`Localhost`)으로 된다. RUN 단계에서 client 쪽 registry 인증 파일은 이 방법으로는 읽히지 않았다. Docker Hub blob은 `production.cloudfront.docker.com`에서 온다.** (2026-11-30 돌림)
+- 방법: 빌드 namespace `kibotos-blog-build`에 `moby/buildkit:v0.35.1-rootless`(digest 고정) Pod를 변형마다 하나씩 띄워 `buildctl-daemonless.sh build --output type=oci,dest=<tar>`로 시험 Dockerfile(`FROM busybox:1.37` digest 고정, COPY 하나, RUN 하나)을 push 없이 빌드했다. `BUILDKITD_FLAGS=--oci-worker-no-process-sandbox`, Pod는 `runAsUser: 1000`, `capabilities.drop: [ALL]`, `nodeSelector: content=kibotos-blog`. RUN 단계는 `/proc/*/root/home/user/.docker/config.json`에서 가짜 인증 값(실제 token 아님)을 찾았다. 나가는 대상은 BuildKit 오류의 URL로 봤다. 시험 Pod와 시험용 CiliumNetworkPolicy(`production.cloudfront.docker.com` 허용)는 끝난 뒤 지웠다.
 - 결과:
 
 | 단계 | 확인 | 결과 |
 | --- | --- | --- |
-| 1 | seccomp·AppArmor `Unconfined`, `add: [SETUID, SETGID]`, `allowPrivilegeEscalation` 기본값으로 빌드 성공 | 안 돌림 |
-| 2 | 1에서 AppArmor를 `Localhost` `rootlesskit`으로 | 안 돌림 |
-| 3 | 2에서 `add`를 빼고 | 안 돌림 |
-| 4 | 2에서 `allowPrivilegeEscalation: false`로 | 안 돌림 |
-| 5 | 2에서 seccomp를 노드에 둔 `Localhost` profile로 (되면 `baseline` 후보, 12.2) | 안 돌림 |
-| 6 | RUN 단계에서 buildkitd의 registry 인증 파일이 읽히는지 (가짜 token) | 안 돌림 |
-| 7 | 빌드 Pod가 연결한 FQDN 목록 | 안 돌림 |
+| 1 | seccomp·AppArmor `Unconfined`, `add: [SETUID, SETGID]`, `allowPrivilegeEscalation` 기본값 | 성공. 빌드 9초, OCI tar 2221568 bytes |
+| 2 | 1에서 AppArmor를 `Localhost` `rootlesskit`으로 | 성공. 빌드 4초, 2221568 bytes |
+| 3 | 2에서 `add`를 빼고 | 실패: `newuidmap ... fork/exec /usr/bin/newuidmap: operation not permitted` |
+| 4 | 2에서 `allowPrivilegeEscalation: false`로 | 실패: `newuidmap: Could not set caps` |
+| 5 | 2에서 seccomp를 노드에 둔 `Localhost` profile로 | 안 돌림. 노드에 profile이 없다 (12.2) |
+| 5a | 2에서 seccomp를 `RuntimeDefault`로 | 실패: `[rootlesskit:parent] failed to start the child: fork/exec /proc/self/exe: operation not permitted` |
+| 6 | RUN 단계에서 가짜 인증 값이 읽히는지 | 1, 2 모두 안 읽힘. buildkitd 쪽 메모리나 다른 경로는 안 봤다 |
+| 7 | 빌드 Pod가 연결한 대상 | `registry-1.docker.io`(manifest), `production.cloudfront.docker.com`(blob). 처음 넣은 `production.cloudflare.docker.com`은 틀린 이름이었다. 빌드 namespace의 FQDN 정책에서 `example.org`는 5초 timeout, Docker Hub는 401(연결됨) |
 
-- 설계에 반영한 사실: 없음.
-- 남은 선택: 성공한 가장 좁은 조합으로 `build-namespace-pods`의 예외와 NFR-26을 줄인다 (12.2). 5가 되면 빌드 namespace를 `baseline` enforce로 올린다. 6이 읽히면 push를 다른 container로 뺀다 (12.2).
+- 처음 돌렸을 때(07:48 KST) 빌드 namespace와 `kibotos-blog`의 Pod에서 kube-dns 조회가 전부 timeout이었고, 07:51에 같은 시험이 됐다. 정책 없는 `default`에서는 그 사이에도 됐다. 같은 시각에 다른 세션이 homelab-01의 `net.ipv4.conf.all.src_valid_mark`(Cilium proxy 응답이 drop되는 원인)를 바꿔 가며 시험했다고 들었다. 관련이 있는지는 확인하지 않았다(추론).
+- 설계에 반영한 사실: `build-namespace-pods`에서 AppArmor `Unconfined`를 뺐다. `image` container의 예외는 세 칸이다. push token은 BuildKit container에 주지 않는다(kibotos-blog Lead 결정). 블로그 `build.egressTo`의 Docker Hub blob 이름을 고쳤다 (12.1).
+- 남은 선택: seccomp `Localhost` profile로 빌드 namespace를 `baseline`에 둘 수 있는지 (12.2).
