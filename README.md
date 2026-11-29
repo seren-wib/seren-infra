@@ -120,4 +120,4 @@ Reports of wrong facts in the documents (a version, a free-tier limit, a command
 
 ## License
 
-No license has been chosen yet.
+All rights reserved. This repository is public so the setup can be read; no license is granted to reuse it.

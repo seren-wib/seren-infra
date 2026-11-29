@@ -1,6 +1,8 @@
 # Copy to .github/workflows/docs-sync.yml in the project repo.
 # Builds each stage document from docs/specs/ and, once Google is set up, overwrites the same Google Doc so its link never changes.
 # Auth is keyless: GitHub OIDC -> Google Workload Identity Federation -> service account docs-sync (no repo secret).
+# The provider and service account come from repository variables GCP_WORKLOAD_IDENTITY_PROVIDER and
+# GCP_DOCS_SYNC_SERVICE_ACCOUNT, so no project number or project ID is committed.
 # Until .github/google-docs.json exists, it only builds and keeps the HTML as an artifact.
 name: docs-sync
 
@@ -63,8 +65,15 @@ jobs:
 
       - name: Check Google setup
         id: setup
+        env:
+          WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          SERVICE_ACCOUNT: ${{ vars.GCP_DOCS_SYNC_SERVICE_ACCOUNT }}
         run: |
           if [ -f .github/google-docs.json ]; then
+            if [ -z "$WIF_PROVIDER" ] || [ -z "$SERVICE_ACCOUNT" ]; then
+              echo "Repository variables GCP_WORKLOAD_IDENTITY_PROVIDER and GCP_DOCS_SYNC_SERVICE_ACCOUNT must be set." >&2
+              exit 1
+            fi
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "Google sync not set up yet: built only."
@@ -75,8 +84,8 @@ jobs:
         id: auth
         uses: google-github-actions/auth@v2
         with:
-          workload_identity_provider: projects/1015980947829/locations/global/workloadIdentityPools/github/providers/github-actions
-          service_account: docs-sync@project-docs-sync-515005.iam.gserviceaccount.com
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DOCS_SYNC_SERVICE_ACCOUNT }}
           token_format: access_token
           access_token_scopes: https://www.googleapis.com/auth/drive
 
