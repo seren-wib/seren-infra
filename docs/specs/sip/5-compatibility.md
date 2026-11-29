@@ -5,7 +5,7 @@
 | 날짜 | 환경 | 확인 | 결과 |
 | --- | --- | --- | --- |
 | control plane VM을 만든 직후 | Google Cloud 서울 | Ubuntu Server 26.04 LTS image가 Compute Engine 공개 image에 있고, 고른 Kubernetes minor의 kubeadm, kubelet, containerd 패키지가 그 OS에 설치된다 (1.1) | 일부. image는 있다(2026-11-30, 그 image로 VM을 만들었다). 패키지 설치는 안 잼 |
-| 2026-11-30 | control plane VM | 디스크 종류마다 `fio` fdatasync 99번째 백분위가 10 ms 미만인지 (SDD 3.1, SDD 12.2) | 통과. Balanced PD 2.21 ~ 2.28 ms, Standard PD 2.38 ~ 2.47 ms, 3회씩 6회 모두 10 ms 미만 (SDD 3.1) |
+| control plane VM을 만든 직후 | control plane VM | 디스크 종류마다 `fio` fdatasync 99번째 백분위가 10 ms 미만인지 (SDD 3.1, SDD 12.2) | 통과 (2026-11-30). Balanced PD 2.21 ~ 2.28 ms, Standard PD 2.38 ~ 2.47 ms, 3회씩 6회 모두 10 ms 미만 (SDD 3.1) |
 | cluster 구축 뒤 | 모든 노드 | 노드 kernel이 고른 Cilium 버전의 요구(eBPF, kube-proxy 대체)를 채우고 `cilium status`가 오류 없다 | 안 잼 |
 | cluster 구축 뒤 | homelab ↔ control plane | Tailscale 경로 MTU와 Cilium MTU 1230에서 큰 packet이 조각나지 않는다. 직접 연결인지 DERP relay인지 (SDD 3.2, NFR-14) | 안 잼 |
 | cluster 구축 뒤 | homelab | 각 사이트 LAN 대역이 Pod CIDR `10.32.0.0/12`, Service CIDR `10.96.0.0/12`와 겹치지 않는다 (NFR-13, SDD 12.2) | 안 잼 |

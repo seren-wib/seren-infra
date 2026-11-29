@@ -18,7 +18,7 @@
 | etcd가 디스크 지연에 민감하다 | fsync가 느리면 leader 선출이 흔들리고 apiserver 응답이 늦어진다 | 설계 전에 스파이크로 확인한다: 고른 디스크 종류에서 fsync 지연을 재고 etcd 권장값과 비교한다 |
 | control plane(서울)과 homelab 사이가 Tailscale overlay다 | 지연이나 MTU가 맞지 않으면 노드가 NotReady가 되거나 Pod 사이 통신에서 패킷이 잘린다 | 설계 전에 스파이크로 확인한다: VM을 만든 뒤 `tailscale ping`으로 왕복 지연을 재고, Cilium MTU(안 1230 = Tailscale 1280 − VXLAN 50)로 큰 패킷이 통과하는지 본다 |
 | Google Cloud 체험 크레딧이 2027-02-28에 끝난다 | 체험 계정을 유료로 올리지 않으면 리소스가 멈춘다고 알고 있다(문서는 확인 전). control plane이 멈추면 cluster를 다룰 수 없다 | control plane은 크레딧이 끝난 뒤에도 계속 둔다 (8.1). 개발자가 늦어도 2027-02-13까지 billing account를 유료 계정으로 올린다 |
-| Google Cloud 지출이 무료 몫(달마다 10달러)을 넘는다 | control plane만으로 월 약 38.93달러(4.1 추정)라 무료 몫을 넘는 추가 지출이 생긴다 | 추가 지출은 개발자가 받아들였다 (8.1). 예산 알림을 무료 몫 10달러와 4.1의 월 추정액에 걸어, 추정을 넘으면 원인(트래픽, 디스크)을 본다 |
+| Google Cloud 지출이 무료 몫(달마다 10달러)을 넘는다 | control plane만으로 월 약 38.93달러(4.1 추정)라 무료 몫을 넘는 추가 지출이 생긴다 | 추가 지출은 개발자가 받아들였다 (8.1). 예산 알림을 4.1의 월 추정액에 걸어(budget 하나, 50%, 90%, 100%. SDD 12.1), 추정을 넘으면 원인(트래픽, 디스크)을 본다. (2026-11-30 변경. 이전에는 "예산 알림을 무료 몫 10달러와 4.1의 월 추정액에 걸어"였다. budget을 만들며 하나로 정했다) |
 | control plane에서 나가는 트래픽 양을 모른다 | 서울 → 한국 GiB당 0.19달러라 apiserver watch나 metric 수집이 많으면 비용이 예상보다 커진다 | cluster를 띄우고 1주 뒤 청구 보고서로 양을 잰다. 크면 metric 수집 경로를 SDD에서 다시 본다 |
 | homelab worker가 한 대뿐인 동안 | 그 노드가 꺼지면 workload와 Prometheus가 같이 멈춰 alert도 나가지 않는다 | 방문자에게는 점검 화면이 나간다. cluster 밖 Google Cloud Monitoring uptime check가 메일로 알린다 (2026-11-30 변경. 이전에는 미결이었다, 8.1) |
 | 첫 homelab 노드(노트북) 배터리가 설계 용량의 43% | 정전 때 금방 꺼진다 | 꺼지면 점검 화면이 나간다. 배터리 교체는 운영자가 따로 판단한다 |
