@@ -16,6 +16,7 @@ Google Cloud 단가는 2026-11-29에 Google Cloud SKU 목록(https://cloud.googl
 | Cloud Storage bucket (Velero) | GiB당 월 0.023달러 | Standard Storage Seoul. 쓰기·목록 작업(Class A)은 월 5,000건까지 무료, 그 뒤 1,000건당 0.005달러. 읽기 작업(Class B)은 월 50,000건까지 무료, 그 뒤 1,000건당 0.0004달러. 백업 크기는 안 쟀다 |
 | 시험용 e2-micro VM (kibotos-blog) | 안 잼 | kibotos-blog Google Cloud 프로젝트와 함께 2026-11-29에 지웠다. 띄워 둔 동안의 하루 청구액은 2026-11-30 이후 청구 보고서에서 본다 |
 | Tailscale | 0원 | Personal 플랜: 사용자 6명, 사용자 기기 무제한, tag를 단 리소스(서버, subnet router 같은 것) 50개 포함, 넘으면 하나에 달마다 1달러 (https://tailscale.com/pricing, 2026-11-29 읽음). cluster 노드는 서버라 tag 리소스로 센다. 같은 페이지에 tag 리소스 한도는 아직 강제하지 않는다고 적혀 있다 |
+| Google Cloud Monitoring uptime check와 메일 alert | 확인 전 | (2026-11-30 추가) 가격 페이지를 읽지 못했다. 확인한 것은 uptime check 하나에 checker가 최소 셋이라는 것뿐이다(Google Cloud 문서 "uptime-checks"). 구현 순서 4 전에 무료 한도와 확인 간격을 확인한다 |
 | Cloudflare Tunnel, zone 설정 | 0원 | 무료 플랜. kibotos-blog 스파이크에서 무료 플랜으로 돌렸다 |
 | Cloudflare Workers (점검 화면) | 무료 플랜을 목표로 한다 | 무료 한도는 하루 요청 10만 건이고 zone 전체 합이다(블로그 + Stairno). 하루 요청 수는 안 쟀다. 하루 요청 수를 7일 재서 한도의 절반을 넘으면 다시 정한다 (5.2) |
 | GitHub (레포, Actions, GHCR) | 0원 | public 레포와 public package |

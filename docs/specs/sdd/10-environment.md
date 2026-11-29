@@ -10,7 +10,7 @@
 | `.sops.yaml` age 공개 키 | 설정 (비밀 아님) | 레포 | 레포 |
 | `cloudflared-tunnel` (ns `cloudflared`, key `credentials.json`, `config.yaml`) | 시크릿. Tunnel 자격 증명과 ingress 규칙 | 레포 SOPS `platform/cloudflared/tunnel.sops.yaml` (FR-15, FR-20) | cluster |
 | `route-hostnames` (프로젝트마다) | 설정. HTTPRoute hostname | 레포 SOPS `projects/<project>/route-hostnames.sops.yaml` (DR-2) | cluster |
-| `alertmanager-receiver` (ns `monitoring`) | 시크릿. SMTP 서버·계정·앱 비밀번호, 받는 메일 주소, heartbeat URL | 레포 SOPS `platform/monitoring/alertmanager.sops.yaml` | cluster |
+| `alertmanager-receiver` (ns `monitoring`) | 시크릿. SMTP 서버·계정·앱 비밀번호, 받는 메일 주소 | 레포 SOPS `platform/monitoring/alertmanager.sops.yaml` | cluster |
 | `grafana-admin` (ns `monitoring`, key `admin-password`) | 시크릿 | 레포 SOPS | cluster |
 | `velero-gcs` (ns `velero`, key `cloud`) | 시크릿. bucket 하나에 쓰기만 되는 service account key | 레포 SOPS `platform/velero/gcs.sops.yaml`. bucket 이름도 같은 파일 | cluster |
 | `velero-repo-credentials` (ns `velero`) | 시크릿. Kopia repository 암호 | 레포 SOPS | cluster |
@@ -26,3 +26,4 @@
 | kubeconfig (운영자) | 시크릿. cluster-admin 인증서 | 운영자 노트북. 레포에 없음 | 운영자 |
 | Tailscale auth key | 시크릿. 노드를 tailnet에 붙임, `tag:k8s-node` | tailnet 관리 화면에서 그때 만듦(일회용). 저장하지 않음 | bootstrap |
 | Google Cloud와 AWS budget alert | 설정 (NFR-16) | 각 콘솔 | 레포 밖 |
+| uptime check와 alert policy, 메일 notification channel | 설정. 대상 hostname과 받는 주소가 들어감 | control plane과 같은 Google Cloud 프로젝트 콘솔 | 레포 밖 |

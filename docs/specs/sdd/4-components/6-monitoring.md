@@ -40,7 +40,6 @@ kube-prometheus-stack 하나로 Prometheus Operator, Prometheus, Alertmanager, n
 | `LastSuccessTooOld` | `time() - <metric> > <contract 기준>` | 0 | FR-41 |
 | `JobFailed` | `kube_job_failed{condition="true"} > 0` (platform과 프로젝트 namespace) | 0 | FR-46 |
 | `ArgoAppUnhealthy` | Application health가 `Degraded`이거나 sync 실패 | 15분 | FR-28 |
-| `Watchdog` | 늘 참 | | cluster 밖 확인 (아래 monitoring이 멈춘 것 알기) |
 
 - 숫자는 Claude Opus 5.5가 내고 개발자가 동의했다(협의 결정). kube-prometheus-stack 기본 rule(노드 NotReady 15분 같은 것)보다 짧게 잡은 것은 노드가 한두 대라 노드 하나가 곧 서비스 전부이기 때문이다. 첫 한 달 alert 수를 보고 고친다 (12.2).
 - `LastSuccessTooOld`의 metric 이름과 기준은 workload contract에서 받는다. 콘텐츠 백업은 `content_backup_last_success_timestamp_seconds`, 기준 26시간이다(하루 한 번 + 2시간 여유, 백업).
@@ -50,10 +49,12 @@ kube-prometheus-stack 하나로 Prometheus Operator, Prometheus, Alertmanager, n
 - Alertmanager `group_wait` 30초, `group_interval` 5분, `repeat_interval` 12시간. NFR-11(조건 뒤 5분 안)은 `group_wait`와 전송 시간이 받는다.
 - 수신 채널은 메일이다(`email_configs`, 개발자 결정, 12.1). SMTP 서버, 계정, 앱 비밀번호, 받는 주소는 SOPS 파일 `alertmanager.sops.yaml`에 둔다. 받는 주소는 개인정보라 평문으로 두지 않는다.
 
-#### 4.6.5 monitoring이 멈춘 것 알기
+#### 4.6.5 homelab이 멈춘 것 알기
 
-- homelab이 한 대인 동안 그 노드가 멈추면 Prometheus와 Alertmanager도 같이 멈춰 alert가 나가지 않는다 (SPMP 8.2).
-- 안: Alertmanager가 늘 울리는 `Watchdog` alert를 1분마다 cluster 밖 heartbeat 서비스(healthchecks.io 무료 플랜 같은 것)에 보낸다. heartbeat가 끊기면 그 서비스가 운영자에게 메일을 보낸다. (Claude Opus 5.5 제안, 협의 전. 12.2)
+- homelab이 한 대인 동안 그 노드가 멈추면 Prometheus와 Alertmanager도 같이 멈춰 alert가 나가지 않는다.
+- cluster 밖에서 Google Cloud Monitoring uptime check가 프로젝트의 공개 주소를 확인한다. 대상은 프로젝트마다 edge cache에 남지 않는 경로 하나다(contract의 readiness 경로처럼 `Cache-Control: no-store`인 것). homelab이 멈추면 점검 Worker가 503을 주므로 check가 실패한다. 실패하면 alert policy가 운영자 메일로 알린다. (개발자 결정, 12.1)
+- 설정 자리: control plane과 같은 Google Cloud 프로젝트의 콘솔이다. 대상 hostname이 들어가므로 레포에 두지 않는다. checker는 최소 셋이다(Google Cloud 문서). 확인 간격과 무료 한도는 확인 전이다 (SPMP 4).
+- 못 잡는 것: 사이트는 응답하는데 Alertmanager만 멈춘 경우. 받아들였다 (SPMP 8.1). monitoring 이중화는 미룬 것이다 (SPMP 2.2.2).
 
 #### 4.6.6 dashboard (FR-42)
 
@@ -69,15 +70,13 @@ sequenceDiagram
   participant P as Prometheus
   participant AM as Alertmanager
   participant CH as 메일 (SMTP)
-  participant HB as heartbeat 서비스
   participant O as 운영자
   P->>N: scrape (30초)
   Note over P: 조건이 기준 시간 동안 참
   P->>AM: alert firing
   AM->>CH: group_wait 30초 뒤 전송
   CH-->>O: 메일
-  loop 1분마다
-    AM->>HB: Watchdog ping
-  end
-  Note over HB: ping이 끊기면 운영자에게 메일
+  participant UC as Cloud Monitoring uptime check
+  UC->>N: 공개 주소 확인 (Cloudflare, Tunnel 경유)
+  Note over UC: 실패하면 운영자에게 메일 (homelab이 멈춰 Prometheus도 멈춘 경우)
 ```

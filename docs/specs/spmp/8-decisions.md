@@ -23,6 +23,8 @@
 - 2026-11-29: 단계 문서는 SPMP → SRS → SDD + STP → SIP·SMP 순서로, 앞 문서가 개발자 확인을 받고 머지된 뒤 다음 문서를 쓴다. 차수는 두지 않는다. 요구사항 ID는 `DR-1`, `FR-1`, `NFR-1`, `UC-1`부터 이 레포 번호로 매기고, kibotos-blog에서 옮긴 요구사항은 새 번호를 받고 "(2026-11-29 kibotos-blog FR-238에서 옮김)" 같은 한 줄을 남긴다. 버린 것: kibotos-blog 번호를 그대로 쓰기 (두 레포 번호가 섞여 어느 레포의 ID인지 매번 밝혀야 한다). 이유: 유지보수성. (개발자 결정)
 - 2026-11-29: 단계 문서의 작성은 겹치고 머지는 단계 순서로 한다. SPMP를 쓰는 동안 SRS와 SDD 1(아키텍처)·12(설계 근거)를 같이 쓰고, 머지는 SPMP → SRS → SDD 1·12 순서다. SDD 나머지, STP, SIP, SMP는 SRS가 머지된 뒤에 쓴다. 같은 날 위 결정의 "앞 문서가 머지된 뒤 다음 문서를 쓴다" 부분을 바꾼다. 버린 것: 앞 문서가 머지될 때까지 기다렸다가 쓰기 (개발자가 동시에 쓰기를 원했다). 앞 문서의 범위가 바뀌면 뒤 문서 쪽이 따라 고친다. (개발자 결정)
 
+- 2026-11-30: monitoring 이중화는 미룬다(2.2.2). 지금은 Prometheus와 Alertmanager를 homelab worker node 한 대에 두고, 그 노드가 멈춘 것은 cluster 밖 Google Cloud Monitoring uptime check가 공개 주소를 확인해 메일로 알린다. 버린 것: Google Cloud worker VM(RAM 2 GB)을 띄워 Prometheus를 옮기기 (월 약 22달러 추정이 늘고, 그 VM이 멈추면 같은 사각지대가 VM 쪽으로 옮겨 갈 뿐이다), cluster 밖 heartbeat 서비스 (서비스와 계정이 하나 는다). 받아들인 단점: 사이트는 응답하는데 Alertmanager만 멈춘 경우는 알지 못한다. 다시 볼 신호: worker node가 2대 이상이 될 때(그때 Prometheus·Alertmanager replica를 노드에 나눈다). 이유: 비용, 유지보수성. (개발자 결정, 개발자 원문 "업타임 체크만 더하자 구글 설정으로", "이것도 범위 밖으로 넣어줘". 같은 날 개발자가 "이거같은 경우는 생각있는건데"라고 해 미룬 것으로 적는다)
+
 ### 8.2 미결
 
 - 마감: 정하지 않는다. 지금 안 정하는 이유: 구현 세션 수를 아직 모른다. 다시 정하는 신호: 구현 순서 1(3절)이 끝나 세션 수의 실제 값이 나왔을 때.
@@ -34,4 +36,4 @@
 - control plane 다중화와 failover: 하지 않는다. 지금 안 정하는 이유: control plane을 3대로 늘리면 Google Cloud 비용이 세 배가 되고, 이미 떠 있는 Pod는 control plane 없이도 응답한다. 다시 정하는 신호: homelab 노드가 한 대 더 생기거나, 점검 화면이 나간 시간이 한 달에 24시간을 넘을 때. 늘릴 때는 etcd를 1 → 3 → 5로 같은 region 안에서 늘린다. (kibotos-blog SPMP 8.2:79의 신호를 이어받음)
 - overlay 단계 2(on-premises 사설 LAN + site-to-site VPN): 지금 안 정하는 이유: Tailscale 무료 한도 안에 있다. 다시 정하는 신호: cluster 노드가 Tailscale Personal 플랜의 tag 리소스 50개를 넘거나(4.1), 개발자가 개인사업자를 내고 공간을 빌렸을 때. 전환은 새 cluster로 옮기는 방식(Argo CD, Velero, Tunnel hostname 단위 blue/green)을 안으로 둔다. (개발자 결정)
 - `cloudflared` replica 사이 부하 분산: 같은 Tunnel의 connector 둘 중 한 곳으로 요청이 몰린다(kibotos-blog SDD 3.4, 1,000건 중 1,000건). cluster 안에서는 Service가 Pod 사이를 나누지만 `cloudflared` 자체는 나뉘지 않는다. 지금 안 정하는 이유: 블로그는 cache가 대부분을 받아 `cloudflared` 하나로 충분하다. 다시 정하는 신호: Stairno처럼 cache되지 않는 서버 프로젝트가 들어와 `cloudflared` Pod의 CPU가 limit에 닿을 때. (kibotos-blog SPMP 8.1:57에서 옮김)
-- cluster 밖 uptime check: homelab이 한 대인 동안 그 노드와 Prometheus가 같이 멈추면 alert가 나가지 않는다. 지금 안 정하는 이유: 어떤 외부 서비스로 할지, 무료로 되는지 안 봤다. 다시 정하는 신호: SDD의 monitoring 설계(alert 경로를 정할 때). (Claude Opus 5.5 제안, 협의 전)
+- (2026-11-30 닫음. Google Cloud Monitoring uptime check로 정했다, 8.1) cluster 밖 uptime check: homelab이 한 대인 동안 그 노드와 Prometheus가 같이 멈추면 alert가 나가지 않는다. 지금 안 정하는 이유: 어떤 외부 서비스로 할지, 무료로 되는지 안 봤다. 다시 정하는 신호: SDD의 monitoring 설계(alert 경로를 정할 때). (Claude Opus 5.5 제안, 협의 전)
