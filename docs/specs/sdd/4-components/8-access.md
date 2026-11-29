@@ -18,13 +18,15 @@ Tailscale ACL의 모양이다. tag 이름만 쓰고 주소와 기기 이름은 �
     // 노드끼리: kubelet, etcd 없음(stacked, control plane 하나), Cilium VXLAN 8472/udp, Hubble, NodePort 없음
     { "action": "accept", "src": ["tag:k8s-node"], "dst": ["tag:k8s-node:*"] },
     // 운영자 기기 → 노드: kube-apiserver, SSH
-    { "action": "accept", "src": ["autogroup:admin"], "dst": ["tag:k8s-node:6443,22"] }
+    { "action": "accept", "src": ["autogroup:owner", "autogroup:admin"], "dst": ["tag:k8s-node:6443,22"] }
   ]
 }
 ```
 
 - 노드끼리는 모든 포트를 연다. Cilium VXLAN, kubelet 10250, Hubble, metric 포트가 노드 사이를 오가고, 바깥에서는 Tailscale 자체가 막는다. 포트를 하나씩 좁히는 것은 노드가 늘 때 다시 본다.
-- 운영자 기기는 tailnet 관리자 계정의 기기다. 다른 사람 기기가 tailnet에 들어오면 `autogroup:admin` 대신 운영자 tag를 둔다.
+- 운영자 기기는 tailnet Owner와 Admin 계정의 기기다. 다른 사람 기기가 tailnet에 들어오면 `autogroup:owner`, `autogroup:admin` 대신 운영자 tag를 둔다. (2026-11-30 변경. 이전에는 `src`가 `autogroup:admin` 하나였고 "운영자 기기는 tailnet 관리자 계정의 기기다"였다. 이유는 12.1)
+- 위 모양은 cluster 몫이다. 실제 정책 파일에 있는 다른 기기의 규칙(ACL, Tailscale SSH)은 이 모양 밖이고 이 규칙을 넣으며 지우지 않는다.
+- 실제 정책 파일의 `tests` 절이 운영자 → 노드 6443·22 허용과 10250 차단, 노드 → 노드 10250 허용, 노드에서 cluster 밖 서버 기기로 나가는 22 차단, 원래 있던 운영자 접속의 유지를 검사한다. 하나라도 실패하면 Tailscale이 저장을 거부한다.
 
 #### 4.8.2 kubectl (FR-48)
 
