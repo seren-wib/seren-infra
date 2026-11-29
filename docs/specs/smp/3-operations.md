@@ -20,6 +20,7 @@ alert는 메일로 오고(SDD 4.6.4), homelab이 통째로 멈춘 것은 cluster
 | `ControlPlaneMemoryHigh` | 메일 (NFR-12, 80% 30분) | 2절의 "control plane machine type 바꾸기" |
 | `LastSuccessTooOld` (콘텐츠 백업) | 메일. 26시간 넘게 성공이 없다 (FR-41) | `kubectl -n backup logs job/<마지막 Job>`. 폴더 검사에서 멈췄으면 콘텐츠 폴더를 본다(FR-46, Drive는 그대로다). `invalid_grant`면 token이 끊긴 것이라 SMP 1.3의 `rclone-drive`. 고친 뒤 `kubectl create job --from=cronjob/content-backup`으로 한 번 돌린다 |
 | Velero 백업 `PartiallyFailed`이거나 26시간 넘게 성공 없음 | 메일 (SDD 4.7.2) | `velero backup describe <이름> --details`, `velero backup logs`. 인증 오류면 SMP 1.3의 `velero-gcs` |
+| `PodUnschedulable` (2026-11-30 추가) | 메일. Pod가 15분 넘게 배치되지 못함 | `kubectl -n <ns> describe pod`의 `FailedScheduling` 이유를 본다. 자원 부족(`Insufficient cpu`, `Insufficient memory`, `Too many pods`)이고 requests를 낮출 수 없으면 cloud worker를 붙인다 (SDD 12.1, SIP 3.11). 다른 이유면 그 원인을 고친다 |
 | `JobFailed` | 메일 | 그 Job의 로그. 프로젝트 Job이면 그 프로젝트에 넘긴다 |
 | uptime check 실패 메일인데 cluster 안 alert가 없음 | homelab이 멈췄거나, 프로젝트만 응답하지 않거나, Alertmanager가 멈춤 | 시험 hostname과 그 프로젝트 주소를 `curl`해 어느 쪽인지 가른다. Alertmanager만 멈춘 경우는 이 check가 못 잡는다는 것을 받아들였다 (SDD 4.6.5) |
 
@@ -74,6 +75,13 @@ control plane과 모든 worker를 잃었거나 overlay 단계 2로 옮길 때다
 2. Drive `current/`를 그 자리로 받는다(`rclone copy`). 지워진 파일이 필요하면 `changed/<날짜>/`에서 그 파일만 받는다.
 3. 블로그 콘텐츠 검사를 돌리고 파일 수를 옮겨 둔 폴더와 견준다. 콘텐츠가 어떤 상태여야 하는지는 블로그 SMP가 정한다.
 
-#### kubeadm join 값 다시 받기
+#### kubeadm join 값 만들기
 
-bootstrap token은 24시간 유효하고 저장하지 않는다. 노드를 붙일 때마다 control plane에서 `kubeadm token create --print-join-command`로 받는다 (SDD 4.1.3).
+(2026-11-30 변경. 이전에는 제목이 "kubeadm join 값 다시 받기"이고 "bootstrap token은 24시간 유효하고 저장하지 않는다. 노드를 붙일 때마다 control plane에서 `kubeadm token create --print-join-command`로 받는다"였다. VM에 admin kubeconfig가 없어 그 명령이 안 된다, SIP 3.4의 4, 3.5의 3)
+
+노드를 붙일 때마다 만들고, join이 끝나면 지운다. 값은 저장하지 않고 커밋하지 않는다 (SDD 10).
+
+1. 운영자 노트북의 kubectl로 `kube-system`에 Secret `bootstrap-token-<token id>`를 만든다. `type`은 `bootstrap.kubernetes.io/token`이고 `stringData`는 `token-id`(소문자와 숫자 6자), `token-secret`(같은 글자 16자, 난수로 만든다), `expiration`(지금부터 1시간, RFC 3339 UTC), `usage-bootstrap-authentication: "true"`, `usage-bootstrap-signing: "true"`, `auth-extra-groups: system:bootstrappers:kubeadm:default-node-token`이다. manifest는 파일로 남기지 않고 `kubectl apply -f -`에 바로 넣는다. join의 token은 `<token id>.<token secret>`이다.
+2. CA hash는 control plane에서 `sudo openssl x509 -pubkey -noout -in /etc/kubernetes/pki/ca.crt | openssl pkey -pubin -outform DER | openssl dgst -sha256`로 구하고 앞에 `sha256:`을 붙인다.
+3. 새 노드에서 `bootstrap/kubeadm/join.yaml`을 채워 join한다 (SIP 3.5의 3).
+4. 채운 파일을 지우고 `kubectl -n kube-system delete secret bootstrap-token-<token id>`.

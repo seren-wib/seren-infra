@@ -40,6 +40,7 @@ kube-prometheus-stack 하나로 Prometheus Operator, Prometheus, Alertmanager, n
 | `LastSuccessTooOld` | `time() - <metric> > <contract 기준>` | 0 | FR-41 |
 | `JobFailed` | `kube_job_failed{condition="true"} > 0` (platform과 프로젝트 namespace) | 0 | FR-46 |
 | `ArgoAppUnhealthy` | Application health가 `Degraded`이거나 sync 실패 | 15분 | FR-28 (적용이 실패한 것을 알린다. 이 alert에 딱 맞는 FR은 SRS에 없다) |
+| `PodUnschedulable` (2026-11-30 추가) | `kube_pod_status_unschedulable == 1` | 15분 | FR-37 (cloud worker를 붙일지 보는 신호, 12.1) |
 
 - 숫자는 Claude Opus 5.5가 내고 개발자가 동의했다(협의 결정). kube-prometheus-stack 기본 rule(노드 NotReady 15분 같은 것)보다 짧게 잡은 것은 노드가 한두 대라 노드 하나가 곧 서비스 전부이기 때문이다. 첫 한 달 alert 수를 보고 고친다 (12.2).
 - `LastSuccessTooOld`의 metric 이름과 기준은 workload contract에서 받는다. 콘텐츠 백업은 `content_backup_last_success_timestamp_seconds`, 기준 26시간이다(하루 한 번 + 2시간 여유, 백업).

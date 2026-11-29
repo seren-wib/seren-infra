@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: velero-gcs
+    namespace: velero
+type: Opaque
+stringData:
+    cloud: ENC[AES256_GCM,data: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,iv:BF3X9M2+I3hE4RNVxlKzXWEqIIAejAMiUY3ozE1z6+c=,tag:/IbJtATnGtl3SdRqNGi5pg==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBKU3JaTUpIT3krR3Z3cWRZ
+            UmRIaFljRVFQWlhnVUZ3VldtOWdQNnk0T1c0Ci9DUVJpN1BHNW9yY00wZi9QaHdE
+            Qi9pdHgxaDRkWU9mTVN0a1VlZFlmcncKLS0tIFlWZ21vcitsR0t6NWVZeUtGMFRX
+            ZlJYb3ZXMmdpMyt4dUlIcXhqTjNxbU0KkMOnqYgAQwVLBj+XNFkuHppZyfRKC0Nr
+            FkqO7MoJ/4CRDjZA2/4J+fDnZu8MszymK/yKjnaOX6c8cxFCj6jpag==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1eju393d50uh4sfqp4904hkgfyjf5gdw596fdv29tx8x6q8cxyufs4y24a8
+    encrypted_regex: ^(data|stringData|hostnames|bucket)$
+    lastmodified: "2026-11-29T22:24:32Z"
+    mac: ENC[AES256_GCM,data:8ATtMnhTj+xWY4oGVnPJgBGXF4nv4cTxnHGrexzY2OjcdUvpXTKKd+xkzMgx0zEuZzVQajOJm+m/o+ChkHyNinKEuVByPAkvsNPQQxl3hHBX6lfjVcZAxfa3noFi56RNqWvpfDfaFkMoPbrFiBiLgnHeE+gP8xPxE7WNAOnc/Xc=,iv:7BzmDKR71dTZVBeFvZrzVqNd3VANy95fUzpqt48RmOw=,tag:7f/ggt35t+cYSD8GUdZnZQ==,type:str]
+    version: 3.13.3
+---
+apiVersion: velero.io/v1
+kind: BackupStorageLocation
+metadata:
+    name: default
+    namespace: velero
+spec:
+    provider: gcp
+    default: true
+    objectStorage:
+        bucket: ENC[AES256_GCM,data:/UMankV0pWvBE9UhtvS5RyEDyL6eBK64CA==,iv:up8CayuXZn3eTr4KHsvkplqSSBl3Opgt5ZXbsaUwOfk=,tag:m5UntLduMyz9Sx4MTU1Rxw==,type:str]
+    credential:
+        name: velero-gcs
+        key: cloud
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBKU3JaTUpIT3krR3Z3cWRZ
+            UmRIaFljRVFQWlhnVUZ3VldtOWdQNnk0T1c0Ci9DUVJpN1BHNW9yY00wZi9QaHdE
+            Qi9pdHgxaDRkWU9mTVN0a1VlZFlmcncKLS0tIFlWZ21vcitsR0t6NWVZeUtGMFRX
+            ZlJYb3ZXMmdpMyt4dUlIcXhqTjNxbU0KkMOnqYgAQwVLBj+XNFkuHppZyfRKC0Nr
+            FkqO7MoJ/4CRDjZA2/4J+fDnZu8MszymK/yKjnaOX6c8cxFCj6jpag==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1eju393d50uh4sfqp4904hkgfyjf5gdw596fdv29tx8x6q8cxyufs4y24a8
+    encrypted_regex: ^(data|stringData|hostnames|bucket)$
+    lastmodified: "2026-11-29T22:24:32Z"
+    mac: ENC[AES256_GCM,data:8ATtMnhTj+xWY4oGVnPJgBGXF4nv4cTxnHGrexzY2OjcdUvpXTKKd+xkzMgx0zEuZzVQajOJm+m/o+ChkHyNinKEuVByPAkvsNPQQxl3hHBX6lfjVcZAxfa3noFi56RNqWvpfDfaFkMoPbrFiBiLgnHeE+gP8xPxE7WNAOnc/Xc=,iv:7BzmDKR71dTZVBeFvZrzVqNd3VANy95fUzpqt48RmOw=,tag:7f/ggt35t+cYSD8GUdZnZQ==,type:str]
+    version: 3.13.3

@@ -122,11 +122,13 @@ Velero는 Cloud Storage bucket, 콘텐츠 백업은 rclone CronJob이 Google Dri
 
 ### 3.11 cloud worker (구현 순서 6)
 
+시작 조건은 SDD 12.1의 "cloud worker를 준비하며 정한 것" 첫 항목이다: `PodUnschedulable` 메일이 오고 이유가 자원 부족이다. 그 전에는 VM이나 instance를 만들지 않는다. (2026-11-30 추가)
+
 | 순서 | 하는 일 | 누가 | 상태 |
 | --- | --- | --- | --- |
-| 1 | Google Cloud worker VM이나 AWS EC2를 만든다. machine type과 instance 크기는 붙일 때 SPMP 4에 정한다. AWS는 크레딧 잔액과 만료일을 먼저 본다 (SPMP 3) | 개발자 | 안 함 |
+| 1 | Google Cloud worker VM이나 AWS EC2를 만든다. machine type과 instance 크기는 붙일 때 SPMP 4에 정한다. AWS는 남은 크레딧과 무료 플랜 기간(2027-04-26까지)을 먼저 본다 (SPMP 3) | 개발자 | 안 함 |
 | 2 | 들어오는 규칙을 두지 않는다: Google Cloud는 3.2의 5와 같고, AWS security group은 ingress 규칙 0개 (SDD 4.8.3). AWS는 budget alert도 건다 (NFR-16) | 개발자 | 안 함 |
-| 3 | 3.5의 2 ~ 3과 같다. `node-labels`는 `provider=gcp`나 `provider=aws`, storage는 그 노드에 맞게 | 운영자 | 안 함 |
-| 4 | 붙인 날 첫 확인으로 STP 8 순서 12(사이트가 다른 노드, FR-13, NFR-14)를 돌리고, homelab ↔ cloud 노드 `tailscale ping` 지연을 재 SDD 12.2의 Pod 배치 항목에 적는다 (SRS 7.1) | 운영자, Claude | 안 함 |
+| 3 | (2026-11-30 변경. 이전에는 "3.5의 2 ~ 3과 같다. `node-labels`는 `provider=gcp`나 `provider=aws`, storage는 그 노드에 맞게"였다) tailnet에 붙기 전의 첫 접속은 Google Cloud가 3.2의 8의 IAP 임시 rule(대상은 새 VM 하나), AWS가 SSM Session Manager다 (SDD 12.1). 들어가서 3.3의 2의 일회용 auth key로 `bootstrap/node/setup.sh`를 돌린다(새 VM이라 3.5의 2의 tag 바꾸기는 없고, 스크립트가 key를 물어 `tailscale up`까지 한다). SSM session은 `tailscale up` 뒤 sshd와 방화벽 설정이 바뀌어도 끊기지 않을 것으로 보지만 해 보지 않았다. 운영자 PC에서 tailnet SSH가 되면 임시 rule이나 instance profile을 지운다. 그다음 3.5의 3대로 join한다(token Secret과 CA hash는 SMP 3.2). `PROVIDER`는 `gcp`나 `aws`, `STORAGE`는 `/srv/local-path`에 둘 전용 disk나 partition이 있으면 `local-disk`, 없으면 `none`이다. 3.5의 4(`content` label)는 하지 않고, 3.5의 5로 확인한다. `kubelet` minor가 control plane과 같은지 본다 | 운영자 | 안 함 |
+| 4 | 붙인 날 첫 확인으로 STP 8 순서 12(`npm run rehearse:cross-site`. 사이트가 다른 노드, FR-13, NFR-14)를 돌리고, homelab ↔ cloud 노드 `tailscale ping` 지연을 재 SDD 12.2의 Pod 배치 항목에 적는다 (SRS 7.1) | 운영자, Claude | 안 함 |
 | 5 | 새 사이트가 생겼으니 STP 8 순서 1(포트 스캔)을 그 노드까지 다시 돈다 (SDD 12.2) | 운영자 | 안 함 |
-| 6 | worker가 둘 이상이 된 뒤 STP 8 순서 18(노드 하나가 빠질 때)을 돈다 | 운영자 | 안 함 |
+| 6 | worker가 둘 이상이 된 뒤 STP 8 순서 18(`npm run rehearse:node-loss`. 노드 하나가 빠질 때)을 돈다 | 운영자 | 안 함 |

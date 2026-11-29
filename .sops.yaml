@@ -1,7 +1,7 @@
 # SOPS rules (SDD 4.5.4, 6.3). Only *.sops.yaml files are encrypted, and only these fields:
-# Secret data and stringData, and hostnames where a resource carries them (DR-2, DR-3).
+# Secret data and stringData, and hostnames and bucket names where a resource carries them (DR-2, DR-3).
 # The age key is the public half. The secret half is outside the cluster and the repository (FR-30).
 creation_rules:
   - path_regex: \.sops\.yaml$
-    encrypted_regex: ^(data|stringData|hostnames)$
+    encrypted_regex: ^(data|stringData|hostnames|bucket)$
     age: age1eju393d50uh4sfqp4904hkgfyjf5gdw596fdv29tx8x6q8cxyufs4y24a8
