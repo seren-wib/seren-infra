@@ -18,13 +18,13 @@ kibotos-blog 스파이크가 남긴 것을 지운다. 지운 리소스의 이름
 
 | 순서 | 하는 일 | 누가 | 상태 |
 | --- | --- | --- | --- |
-| 1 | control plane용 프로젝트를 만들고 체험 크레딧이 남은 billing account에 연결한다 (SPMP 3 외부 선행 조건) | 개발자 | 안 함 |
-| 2 | budget alert를 SPMP 4.1의 추정 월 비용으로 걸고 알림 대상을 운영자로 둔다 (NFR-16) | 개발자 | 안 함 |
-| 3 | 부팅 디스크 종류와 외부 IPv4 주소 여부를 정한다. 둘 다 SDD 12.2 미결이고, 디스크는 SDD 3.1 스파이크, 주소는 Cloud NAT 단가와 Tailscale 지연을 본 뒤 정한다. 정한 것은 SDD 12.1에 새 항목으로 단다 | 개발자, Claude | 안 함 |
-| 4 | control plane VM을 만든다: asia-northeast3, e2-medium, Ubuntu Server 26.04 LTS(1.1). VM 이름과 zone은 (운영 노트) | 개발자 | 안 함 |
-| 5 | VPC firewall rule에서 `0.0.0.0/0` 허용 ingress를 모두 지운다(기본 `default-allow-ssh`, `default-allow-rdp` 같은 것). Tailscale은 나가는 연결만 쓴다. Tailscale이 끊겼을 때 쓸 직렬 콘솔 접근을 켜 둔다 (SDD 4.8.3, SRS 7.1) | 개발자 | 안 함 |
-| 6 | SDD 3의 스파이크 셋(etcd fsync, Tailscale 지연·MTU, Cilium Gateway)을 VM을 만든 직후 돌린다. 3.1(etcd fsync)은 3의 디스크 결정보다 먼저다 (SDD 3 머리말, SDD 12.2) | Claude, 개발자 승인 | 안 함 |
-| 7 | billing account를 체험에서 유료 계정으로 올린다. 늦어도 2027-02-13 (SPMP 8.1, SMP 1.4) | 개발자 | 안 함 |
+| 1 | control plane용 프로젝트를 만들고 체험 크레딧이 남은 billing account에 연결한다 (SPMP 3 외부 선행 조건) | 개발자 | 끝 (2026-11-30. 콘솔 계정 관리에서 billing account에 연결된 프로젝트가 1개다) |
+| 2 | budget alert를 SPMP 4.1의 추정 월 비용으로 걸고 알림 대상을 운영자로 둔다 (NFR-16) | 개발자 | 끝 (2026-11-30. budget 1개. 금액과 기준은 SDD 12.1) |
+| 3 | 부팅 디스크 종류와 외부 IPv4 주소 여부를 정한다. 둘 다 SDD 12.2 미결이고, 디스크는 SDD 3.1 스파이크, 주소는 Cloud NAT 단가와 Tailscale 지연을 본 뒤 정한다. 정한 것은 SDD 12.1에 새 항목으로 단다 | 개발자, Claude | 안 함. 디스크는 SDD 3.1의 1·2단계 결과가 나왔고(2026-11-30) 개발자 답 전이다. VM은 임시 외부 IPv4로 만들었고 주소 결정은 SDD 3.2 뒤다 (SDD 12.2) |
+| 4 | control plane VM을 만든다: asia-northeast3, e2-medium, Ubuntu Server 26.04 LTS(1.1). VM 이름과 zone은 (운영 노트) | 개발자 | 끝 (2026-11-30. 부팅 디스크 Balanced PD 30 GiB, 임시 외부 IPv4, 디스크 스냅샷 일정 없음(SDD 12.1), Ops Agent 없음. 5를 이보다 먼저 했다) |
+| 5 | VPC firewall rule에서 `0.0.0.0/0` 허용 ingress를 모두 지운다(기본 `default-allow-ssh`, `default-allow-rdp` 같은 것). Tailscale은 나가는 연결만 쓴다. Tailscale이 끊겼을 때 쓸 직렬 콘솔 접근을 켜 둔다 (SDD 4.8.3, SRS 7.1) | 개발자 | 끝 (2026-11-30. 4보다 먼저 해 VM의 SSH가 인터넷에 열리는 구간을 두지 않았다(개발자 승인). `0.0.0.0/0` 허용 ingress rule 3개를 지웠고 남은 것은 `default-allow-internal`(VPC 내부 대역)뿐이다. 직렬 콘솔은 설정만 켰고 로그인은 안 해 봤다(4.1)) |
+| 6 | SDD 3의 스파이크 셋(etcd fsync, Tailscale 지연·MTU, Cilium Gateway)을 VM을 만든 직후 돌린다. 3.1(etcd fsync)은 3의 디스크 결정보다 먼저다 (SDD 3 머리말, SDD 12.2) | Claude, 개발자 승인 | 일부. 3.1의 1·2단계(`fio`)만 끝 (2026-11-30, SDD 3.1). 3.1의 3단계, 3.2, 3.3은 안 함 |
+| 7 | billing account를 체험에서 유료 계정으로 올린다. 늦어도 2027-02-13 (SPMP 8.1, SMP 1.4) | 개발자 | 끝 (2026-11-30. 콘솔 결제 개요가 "유료 계정"이다. 크레딧 만료 2027-02-28은 그대로다) |
 
 ### 3.3 Tailscale (구현 순서 1)
 
