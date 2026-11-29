@@ -158,4 +158,26 @@ describe("bootstrap/node/setup.sh", () => {
     const script = readRepoFile("bootstrap/node/setup.sh");
     expect(script.slice(script.indexOf("main() {"))).toContain("configure_src_valid_mark");
   });
+
+  it("FR-13 the node setup script routes VXLAN over the tailnet whatever mark the packet carries", () => {
+    const root = tempDir();
+    const bin = join(tempDir(), "bin");
+    const log = stub(bin, "systemctl");
+    const result = runSetupFunction("configure_vxlan_route", [], { binDir: bin, root });
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+    const unit = readFileSync(join(root, "etc/systemd/system/seren-vxlan-route.service"), "utf8");
+    // Cilium's mark for identity 8 (reserved:ingress) equals Tailscale's bypass mark 0x80000, so the rule
+    // has to come before Tailscale's rules (5210 and up) and send VXLAN to Tailscale's table 52.
+    expect(unit).toContain("ip rule add priority 5190 ipproto udp dport 8472 lookup 52");
+    expect(unit).toMatch(/while .*sleep \d+/); // systemd-networkd may drop rules it did not make
+    expect(unit).toContain("Restart=always");
+    expect(unit).toContain("WantedBy=multi-user.target");
+    expect(readFileSync(log, "utf8").trim().split("\n")).toEqual([
+      "daemon-reload",
+      "enable --now seren-vxlan-route.service",
+    ]);
+    const script = readRepoFile("bootstrap/node/setup.sh");
+    expect(script.slice(script.indexOf("main() {"))).toContain("configure_vxlan_route");
+  });
 });
