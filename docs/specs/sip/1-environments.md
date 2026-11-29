@@ -62,16 +62,16 @@ preview 환경은 두지 않는다. 프로젝트 레포의 preview는 그 프로
 
 ### 1.2 소프트웨어
 
-버전은 구현 순서 1 ~ 4에서 고르고 이 표에 적는다. CI의 kind node image와 Cilium chart는 운영 값과 같은 버전으로 고정한다 (STP 7.1). 아직 고르지 않아 버전 칸이 비어 있다.
+버전은 구현 순서 1 ~ 4에서 고르고 이 표에 적는다. CI의 kind node image와 Cilium chart는 운영 값과 같은 버전으로 고정한다 (STP 7.1). 버전 칸이 빈 행은 아직 고르지 않은 것이다. (2026-11-30 변경. 구현 순서 1에서 containerd, Kubernetes, Tailscale, Cilium 버전을 정했다. 고른 이유는 SDD 12.1 "control plane을 세우며 정한 것")
 
 | 소프트웨어 | 어디에 | 버전과 설치 방법 |
 | --- | --- | --- |
-| containerd | 모든 노드 | 배포판 패키지. `bootstrap/node/setup.sh`가 깐다. Docker Engine은 없다 |
-| kubelet, kubeadm, kubectl | 모든 노드 | Kubernetes 공식 apt 저장소(`pkgs.k8s.io`). minor를 고정하고 `apt-mark hold`로 자동 갱신을 막는다. 올리는 것은 SMP 1 |
-| Tailscale | 모든 노드, 운영자 노트북 | Tailscale apt 저장소. 노드는 `tag:k8s-node` |
+| containerd | 모든 노드 | 배포판 패키지. `bootstrap/node/setup.sh`가 깐다. Docker Engine은 없다. control plane은 2.2.2(Ubuntu 26.04 패키지, 2026-11-30) |
+| kubelet, kubeadm, kubectl | 모든 노드 | Kubernetes 공식 apt 저장소(`pkgs.k8s.io`). minor를 고정하고 `apt-mark hold`로 자동 갱신을 막는다. 올리는 것은 SMP 1. minor는 1.36(`setup.sh`의 `K8S_MINOR`), control plane 버전은 1.36.7(`init.yaml`의 `kubernetesVersion`) (2026-11-30) |
+| Tailscale | 모든 노드, 운영자 노트북 | Tailscale apt 저장소. 노드는 `tag:k8s-node`. control plane은 1.104.7 (2026-11-30) |
 | open-iscsi, NFS client | 모든 노드 | 배포판 패키지. 지금은 쓰지 않고 Longhorn을 들일 때 쓴다 (SPMP 8.1) |
 | ufw | 모든 노드 | 배포판 패키지. `tailscale0` 말고 들어오는 연결을 막는다 (SDD 4.1.3) |
-| Cilium | cluster | Helm chart, `bootstrap/cilium/values.yaml`. 운영자가 한 번 넣는다 |
+| Cilium | cluster | Helm chart, `bootstrap/cilium/values.yaml`. 운영자가 한 번 넣는다. chart 1.20.5, Gateway API CRD v1.6.3 standard channel (2026-11-30) |
 | Argo CD, KSOPS, Argo CD Image Updater | cluster | Helm chart, `bootstrap/argocd/`. 그 뒤로는 Argo CD가 자기를 관리한다 (`platform/argocd/`) |
 | local-path-provisioner | cluster | `platform/storage/` (Argo CD) |
 | `cloudflared` | cluster | container image, 버전 tag 고정, `--no-autoupdate` (`platform/cloudflared/`) |
