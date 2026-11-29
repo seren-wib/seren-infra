@@ -33,7 +33,7 @@ kibotos-blog 스파이크가 남긴 것을 지운다. 지운 리소스의 이름
 | --- | --- | --- | --- |
 | 1 | tailnet 정책에 `tag:k8s-node`의 `tagOwners`와 SDD 4.8.1 모양의 ACL(노드끼리 전부, 운영자 기기 → 노드 6443·22)을 넣는다. 실제 정책 파일은 tailnet 관리 화면에만 있다 | 개발자 | 끝 (2026-11-30. 저장이 `tests` 2개를 통과했다. 저장 뒤 개발자 PC에서 homelab 노트북에 `tailscale ping` 응답과 TCP 22 연결을 확인했다. 노드 tag가 붙은 기기가 아직 없어 6443 연결은 안 쟀다). (2026-11-30 추가) control plane VM이 `tag:k8s-node`로 붙은 뒤 개발자 PC에서 그 노드로 tailnet SSH(22)가 됐다. 6443은 kube-apiserver가 아직 없어 안 쟀다. tailnet은 있다(2026-11-29 개발자 PC에서 `tailscale status`, 연결된 기기 4대) |
 | 2 | 노드마다 붙이기 직전에 `tag:k8s-node`가 붙은 일회용 auth key를 만든다. 저장하지 않는다 (SDD 10). tag가 붙은 기기는 key 만료가 꺼져 있는지 관리 화면에서 본다 | 개발자 | 노드마다. control plane 노드는 끝 (2026-11-30. 개발자가 key를 만들어 직접 넣었고, join 뒤 `tailscale status --json`에서 key 만료가 없다) |
-| 3 | control plane VM이 tailnet에 붙은 뒤, 운영자 DNS에 고정 endpoint DNS 이름을 만들고 VM의 Tailscale 주소를 가리키게 한다(Tailscale MagicDNS 이름 아님, SDD 4.1.1). 이름은 (운영 노트) | 개발자 | 안 함 |
+| 3 | control plane VM이 tailnet에 붙은 뒤, 운영자 DNS에 고정 endpoint DNS 이름을 만들고 VM의 Tailscale 주소를 가리키게 한다(Tailscale MagicDNS 이름 아님, SDD 4.1.1). 이름은 (운영 노트) | 개발자 | 끝 (2026-11-30, 개발자 승인 "만들어"). 만들기 전에 `tailscale status`로 그 주소가 `tag:k8s-node`인 control plane VM인 것을 봤다. A 레코드, DNS only, TTL Auto (SDD 12.1). 운영자 PC에서 네 경로(zone의 authoritative nameserver, 공개 resolver 두 곳, 시스템 기본 resolver)로 4/4 같은 주소, TTL 300초로 풀렸고, 이 PC의 resolver 경로는 100.64.0.0/10 응답을 거르지 않았다. control plane VM과 homelab 노드에서 풀리는지(그쪽 resolver의 거름 여부)와 6443 연결은 안 쟀다(`kubeadm init` 전) |
 
 ### 3.4 control plane (구현 순서 1)
 
