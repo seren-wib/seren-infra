@@ -46,6 +46,6 @@ cluster는 upstream Kubernetes(kubeadm) 하나다. Google Cloud 서울 region의
 | cluster 상태 | control plane VM의 etcd | Velero → Cloud Storage bucket |
 | 설정과 manifest, 암호화한 Secret | seren-infra 레포 (git) | GitHub. age 개인 키의 원본은 cluster 밖에 두고 Argo CD repo-server에 넣는다 |
 | container image | GHCR | 프로젝트 레포에서 다시 빌드할 수 있다 |
-| 블로그 콘텐츠 폴더 | 콘텐츠 폴더가 있는 homelab worker node의 storage 전용 disk | rclone → Google Drive |
+| 블로그 콘텐츠 폴더 | 콘텐츠 폴더가 있는 homelab worker node의 storage 전용 disk나 partition (2026-11-30 변경. 이전에는 "storage 전용 disk") | rclone → Google Drive |
 | PV (local-path) | 각 worker node의 storage 전용 disk나 partition | annotation을 단 PV만 Velero file system backup → Cloud Storage bucket |
 | metric | Prometheus가 도는 homelab worker node (15일 보관) | 하지 않는다. 잃어도 다시 쌓인다 |
