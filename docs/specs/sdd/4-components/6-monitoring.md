@@ -1,9 +1,9 @@
-### 4.6 monitoring (FR-36 ~ FR-42)
+### 4.6 monitoring (FR-36 ~ FR-42, FR-51)
 
 | 항목 | 내용 |
 | --- | --- |
 | 책임 | 노드와 Kubernetes object의 metric을 모으고, 기준을 넘으면 운영자에게 alert를 보내고, dashboard를 보여 준다. monitoring 자신이 멈춘 것도 cluster 밖에서 알게 한다 |
-| 제공 인터페이스 | Prometheus(scrape 대상은 ServiceMonitor·PodMonitor), alert rule(PrometheusRule), "마지막 성공 시각" metric 규칙(contract), Grafana(Tailscale 안). FR-36 ~ FR-42 |
+| 제공 인터페이스 | Prometheus(scrape 대상은 ServiceMonitor·PodMonitor), alert rule(PrometheusRule), "마지막 성공 시각" metric 규칙(contract), Grafana(Tailscale 안), cluster 밖 uptime check. FR-36 ~ FR-42, FR-51 |
 | 의존 | cluster와 노드(`provider=homelab` 노드, local-path PV), GitOps, 운영 접근(Grafana는 Tailscale로만) |
 | 구현 모듈 | `platform/monitoring/values.yaml`(kube-prometheus-stack Helm chart), `platform/monitoring/rules/`, `platform/monitoring/alertmanager.sops.yaml` |
 
@@ -49,11 +49,11 @@ kube-prometheus-stack 하나로 Prometheus Operator, Prometheus, Alertmanager, n
 - Alertmanager `group_wait` 30초, `group_interval` 5분, `repeat_interval` 12시간. NFR-11(조건 뒤 5분 안)은 `group_wait`와 전송 시간이 받는다.
 - 수신 채널은 메일이다(`email_configs`, 개발자 결정, 12.1). SMTP 서버, 계정, 앱 비밀번호, 받는 주소는 SOPS 파일 `alertmanager.sops.yaml`에 둔다. 받는 주소는 개인정보라 평문으로 두지 않는다.
 
-#### 4.6.5 homelab이 멈춘 것 알기
+#### 4.6.5 homelab이 멈춘 것 알기 (FR-51)
 
 - homelab이 한 대인 동안 그 노드가 멈추면 Prometheus와 Alertmanager도 같이 멈춰 alert가 나가지 않는다.
 - cluster 밖에서 Google Cloud Monitoring uptime check가 프로젝트의 공개 주소를 확인한다. 대상은 프로젝트마다 edge cache에 남지 않는 공개 경로 하나다(workload contract의 `uptimeCheck.path`). homelab이 멈추면 점검 Worker가 503을 주므로 check가 실패한다. 실패하면 alert policy가 운영자 메일로 알린다. (개발자 결정, 12.1)
-- 설정 자리: control plane과 같은 Google Cloud 프로젝트의 콘솔이다. 대상 hostname이 들어가므로 레포에 두지 않는다. checker는 최소 셋이다(Google Cloud 문서). 확인 간격과 무료 한도는 확인 전이다 (SPMP 4).
+- 설정 자리: control plane과 같은 Google Cloud 프로젝트의 콘솔이다. 대상 hostname이 들어가므로 레포에 두지 않는다. checker는 최소 셋이다(Google Cloud 문서). 지역은 `USA`(checker 셋)와 `EUROPE`, `SOUTH_AMERICA`, `ASIA_PACIFIC`(하나씩)이 있다. 확인 간격은 5분으로 두고, check는 프로젝트마다 하나, 지역은 `USA`와 `ASIA_PACIFIC`이다(checker 넷. origin에 가까운 지역을 하나 넣었다. Claude Opus 5.5 제안, 협의 전). 이 구성이면 무료 한도(Google Cloud 프로젝트마다 월 100만 회) 안이다. 계산은 SPMP 4에 있다. uptime metric을 쓰는 alert policy는 요금이 붙지 않는다 (2026-11-30 변경. 이전에는 "확인 간격과 무료 한도는 확인 전"이었다).
 - 못 잡는 것: 사이트는 응답하는데 Alertmanager만 멈춘 경우. 받아들였다 (SPMP 8.1). monitoring 이중화는 미룬 것이다 (SPMP 2.2.2).
 
 #### 4.6.6 dashboard (FR-42)

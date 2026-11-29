@@ -4,7 +4,7 @@ cluster 없이 도는 테스트다. CI의 `unit` 작업(2.1, 2.3 ~ 2.7)과 `mani
 
 ### 2.1 점검 Worker (`workers/maintenance/`)
 
-`handle(request, fetch, config)`에 가짜 `fetch`와 시험 프로젝트 설정 둘을 넣는다. 시험 설정의 점검 HTML은 `tests/fixtures/maintenance/`의 짧은 HTML이다. 프로젝트의 실제 HTML 내용(문구, 언어, 외부 파일을 부르지 않는지)은 그 프로젝트의 테스트가 본다 (SRS 3.4). kibotos-blog STP 2.7(301a0e7)의 FR 행 7개 중 6개를 옮긴 것이다. 문구를 보던 부분과 kibotos-blog FR-235(점검 HTML이 다른 파일을 부르지 않음) 테스트는 블로그에 남기고, 대비 hostname 테스트 4개(kibotos-blog NFR-38)는 대비 경로를 버렸으므로 옮기지 않는다 (SDD 4.4).
+`handle(request, fetch, config)`에 가짜 `fetch`와 시험 프로젝트 설정 둘을 넣는다. 시험 설정의 점검 HTML은 `tests/fixtures/maintenance/`의 짧은 HTML이다. 프로젝트의 실제 HTML 내용(문구, 언어)은 그 프로젝트의 테스트가 보고, 배포되는 HTML이 외부 파일을 부르지 않는지는 2.4의 FR-50 검사가 본다 (SRS 3.4) (2026-11-30 변경. 이전에는 외부 파일을 부르지 않는지도 프로젝트 테스트 몫이었다). kibotos-blog STP 2.7(301a0e7)의 FR 행 7개 중 6개를 옮긴 것이다. 문구를 보던 부분과 kibotos-blog FR-235(점검 HTML이 다른 파일을 부르지 않음) 테스트는 블로그에 남기고, 대비 hostname 테스트 4개(kibotos-blog NFR-38)는 대비 경로를 버렸으므로 옮기지 않는다 (SDD 4.4).
 
 | 테스트 | SRS | 기대 |
 | --- | --- | --- |
@@ -29,9 +29,9 @@ cluster 없이 도는 테스트다. CI의 `unit` 작업(2.1, 2.3 ~ 2.7)과 `mani
 | `FR-35, DR-9 rejects latest and untagged images` | FR-35, DR-9 | `:latest`, tag 없음이 실패. 고정 tag와 `@sha256:` digest가 통과 |
 | `FR-35, DR-8 rejects hostPath volumes in project namespaces` | FR-35, DR-8 | 프로젝트 manifest의 hostPath volume이 실패. PVC volume이 통과 |
 | `FR-35 kubeconform rejects a manifest that breaks the schema` | FR-35 | 필드 이름이 틀린 Deployment와 CRD schema에 안 맞는 HTTPRoute가 실패 |
-| `FR-35 passes a manifest that keeps every rule` | FR-35 | 다섯 규칙을 다 지킨 fixture가 정책과 schema 검사를 모두 통과 |
-| `DR-6 rejects a project manifest that names another namespace` | DR-6 | `projects/<p>/manifests/`의 resource가 `metadata.namespace`에 `<p>` 말고 다른 값을 적으면 실패 |
-| `DR-4, DR-7 rejects pinning a project workload to a node name or address` | DR-4, DR-7 | 프로젝트 manifest의 `nodeName`, `kubernetes.io/hostname` nodeSelector나 affinity, IP 주소가 든 `hostAliases`가 실패. `content` label nodeSelector는 통과 |
+| `FR-35 passes a manifest that keeps every rule` | FR-35 | 일곱 규칙을 다 지킨 fixture가 정책과 schema 검사를 모두 통과 (2026-11-30 변경. 이전에는 다섯 규칙이었다. SRS FR-35에 DR-4, DR-6, DR-7 규칙이 들어갔다) |
+| `FR-35, DR-6 rejects a project manifest that names another namespace` | FR-35, DR-6 | `projects/<p>/manifests/`의 resource가 `metadata.namespace`에 `<p>` 말고 다른 값을 적으면 실패 |
+| `FR-35, DR-4, DR-7 rejects pinning a project workload to a node name or address` | FR-35, DR-4, DR-7 | 프로젝트 manifest의 `nodeName`, `kubernetes.io/hostname` nodeSelector나 affinity, IP 주소가 든 `hostAliases`가 실패. `content` label nodeSelector는 통과 |
 
 ### 2.3 namespace template (`charts/project`)
 
@@ -57,7 +57,11 @@ Vitest가 `helm template charts/project -f <fixture values>`를 돌리고 결과
 | --- | --- | --- |
 | `NFR-13 cidrOverlap finds overlaps with the reserved ranges` | NFR-13 | Pod·Service CIDR 안 두 값은 겹침 없음. 세 예약 대역 안에 하나씩 둔 값은 각각 겹침. 세 대역의 경계 바로 밖과 안의 값이 맞게 갈린다. 시험 값은 테스트 코드 안에서 octet 숫자로 만들어 레포에 주소 문자열을 남기지 않는다 (`check:addresses`에 걸리지 않게) |
 | `NFR-13 the kubeadm config CIDRs overlap no reserved range` | NFR-13 | `bootstrap/kubeadm/init.yaml`의 `podSubnet`, `serviceSubnet`이 세 대역과 겹침 0건 |
-| `NFR-3, DR-2 findAddresses reports tailnet addresses, tunnel IDs and IPv4 literals` | NFR-3, DR-2 | 테스트 코드가 octet 숫자로 만든 100.64.0.0/10 안 개별 주소, 사설·공인 IPv4 주소, 무작위로 만든 UUID 모양 문자열이 보고된다. 대역 표기 `100.64.0.0/10`과 kubeadm `networking`의 CIDR 선언, 문서 예시 대역(`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`)은 보고되지 않는다 |
+| `NFR-3, DR-2 findAddresses reports tailnet addresses, tunnel IDs and IPv4 literals` | NFR-3, DR-2 | 테스트 코드가 octet 숫자로 만든 100.64.0.0/10 안 개별 주소, 사설·공인 IPv4 주소, 무작위로 만든 UUID 모양 문자열이 보고된다. 대역 표기 `100.64.0.0/10`, NFR-13의 세 대역 표기, kubeadm `networking`의 CIDR 선언, 문서 예시 대역(`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`)은 보고되지 않는다 (2026-11-30 변경. 이전에는 NFR-13의 세 대역 표기를 빼지 않아 SRS 본문이 걸렸다) |
+| `NFR-3, DR-2 findAddresses reports hostnames from the deny list` | NFR-3, DR-2 | 시험 deny list(`example.test` 같은 예약 도메인)를 환경 변수로 넣으면 그 도메인과 하위 이름이 보고되고, 비슷하지만 다른 이름(`notexample.test`)은 보고되지 않는다. 환경 변수가 없으면 hostname 검사를 건너뛰었다고 출력한다 (2026-11-30 추가, SRS NFR-3 측정) |
+| `NFR-14 the cilium values set an mtu at or below 1230` | NFR-14 | `bootstrap/cilium/values.yaml`의 `mtu`가 있고 1230 이하다 (2026-11-30 추가. 사이트가 다른 노드 사이의 전송은 8절 순서 12) |
+| `FR-50 checkMaintenanceHtml reports external resources` | FR-50 | 외부 `<script src>`, 외부 글꼴을 부르는 `@font-face url()`, `<link rel=stylesheet href>`, 상대 경로 `<img src>`, CSS `@import`가 든 fixture가 각각 보고되고, `data:` 주소와 `#` 조각만 쓴 fixture는 통과한다 (2026-11-30 추가) |
+| `FR-50 the deployed maintenance pages load nothing external` | FR-50 | `workers/maintenance/projects/*/`의 HTML 전부에서 보고 0건 (2026-11-30 추가) |
 | `NFR-4, DR-3 findUnencryptedSecrets reports a Secret without sops metadata` | NFR-4, DR-3 | `kind: Secret`인데 `sops` 블록이 없는 파일과 `*.sops.yaml`인데 `ENC[` 값이 없는 파일이 보고된다 |
 | `FR-30 the repository holds no age secret key` | FR-30 | 레포 전체에서 `AGE-SECRET-KEY-` 0건. fixture에 넣은 키 모양 문자열은 보고된다 |
 | `NFR-5 no workflow runs on a self-hosted runner` | NFR-5 | `.github/workflows/*.yml`의 `runs-on`에 `self-hosted`가 0건. fixture의 `self-hosted`는 보고된다 |

@@ -73,7 +73,7 @@ spec:
 
 #### 4.5.8 CI manifest 검사 (FR-35)
 
-- `.github/workflows/check.yml`이 PR마다 돈다. 정책 검사의 대상은 `projects/`의 프로젝트 manifest다(SRS FR-35). `platform/`의 구성 요소(콘텐츠 백업 CronJob의 hostPath 같은 것)는 정책 검사 대상이 아니고 schema 검사만 받는다: `kubeconform`(schema), 정책 검사(`tools/manifest-policy/`, readiness probe 없음·requests 없음·`latest`나 tag 없는 image·hostPath volume·다른 namespace를 쓰는 resource(DR-6)·`nodeName`과 `kubernetes.io/hostname` nodeSelector와 IP `hostAliases`(DR-4, DR-7). 뒤의 둘은 STP 2.2가 더했다), SOPS 검사(`kind: Secret`인데 `sops` metadata가 없음, NFR-4), secret scan(gitleaks, NFR-3), CIDR 겹침(NFR-13). 정책 검사 도구는 Kyverno CLI다 (STP 1.4). 필수 check 목록은 STP 7.2에 있다.
+- `.github/workflows/check.yml`이 PR마다 돈다. 정책 검사의 대상은 `projects/`의 프로젝트 manifest다(SRS FR-35). `platform/`의 구성 요소(콘텐츠 백업 CronJob의 hostPath 같은 것)는 정책 검사 대상이 아니고 schema 검사만 받는다: `kubeconform`(schema), 정책 검사(`tools/manifest-policy/`, readiness probe 없음·requests 없음·`latest`나 tag 없는 image·hostPath volume·다른 namespace를 쓰는 resource(DR-6)·`nodeName`과 `kubernetes.io/hostname` nodeSelector와 IP `hostAliases`(DR-4, DR-7). 뒤의 둘은 STP 2.2가 더했고 2026-11-30 SRS FR-35에 들어갔다), SOPS 검사(`kind: Secret`인데 `sops` metadata가 없음, NFR-4), secret scan(gitleaks, NFR-3), CIDR 겹침(NFR-13). 정책 검사 도구는 Kyverno CLI다 (STP 1.4). 필수 check 목록은 STP 7.2에 있다.
 
 #### 4.5.9 시퀀스
 

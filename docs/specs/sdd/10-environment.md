@@ -20,6 +20,7 @@
 | `CLOUDFLARE_API_TOKEN` | 시크릿. Worker 배포와 zone 읽기 권한 | GitHub Actions secret | CI |
 | `CLOUDFLARE_ACCOUNT_ID` | 계정 ID. 비밀은 아니지만 레포에 넣지 않음 (DR-2) | GitHub Actions secret | CI |
 | `CLOUDFLARE_ZONE_ID` | zone ID (DR-2) | GitHub Actions secret | CI |
+| `HOSTNAME_DENYLIST` | 설정. 레포에 나오면 안 되는 운영 도메인 목록(줄마다 하나). `npm run check:addresses`가 읽는다 (NFR-3, DR-2, 2026-11-30 추가) | GitHub Actions secret. fork PR에는 secret이 없어 그 PR은 이 부분을 건너뛰고 `main` push에서 다시 본다 | CI |
 | `PROJECT_BY_HOST` | 설정. hostname → 프로젝트 이름 JSON | GitHub Actions secret, `wrangler deploy` 때 Worker 환경 변수로 넣음 (FR-21) | CI → Worker |
 | 고정 endpoint DNS 이름 | 설정. `controlPlaneEndpoint` | 운영자 DNS. `bootstrap/kubeadm/init.yaml`은 `envsubst` 자리만 가짐 | bootstrap |
 | kubeadm bootstrap token | 시크릿. 24시간 유효 | control plane에서 그때 만듦. 저장하지 않음 | bootstrap |

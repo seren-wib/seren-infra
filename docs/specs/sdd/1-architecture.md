@@ -18,7 +18,7 @@ cluster는 upstream Kubernetes(kubeadm) 하나다. Google Cloud 서울 region의
 | worker node | homelab 컴퓨터 (지금 1대). Google Cloud worker VM과 AWS EC2는 later | containerd와 Cilium(kube-proxy 대체, MTU 명시). kubelet의 node IP는 Tailscale 주소다. node label `provider`(`homelab`, `gcp`, `aws`)로 어디 있는 노드인지 가른다. Google Cloud worker VM은 control plane VM과 다른 VM이다 | FR-3 ~ FR-5, FR-13, FR-18, NFR-14, DR-4, DR-7 |
 | Tailscale | 모든 노드와 운영자 노트북 | 노드 사이 overlay와 운영자의 `kubectl` 경로. kube-apiserver 6443은 Tailscale에서만 열고 public에 내놓지 않는다 | FR-48, FR-49, NFR-2 |
 | Argo CD | worker node | seren-infra 레포를 pull해 cluster에 적용한다(ApplicationSet으로 프로젝트마다 Application). SOPS Secret은 KSOPS로 푼다. Argo CD Image Updater가 새 image tag를 이 레포에 write-back한다 | FR-27 ~ FR-34, DR-1 |
-| Prometheus | worker node (homelab) | metric 수집과 alert 규칙. kube-prometheus-stack(Alertmanager, node-exporter, kube-state-metrics, Grafana)과 Pushgateway로 넣는다. control plane VM에는 두지 않는다. 이 노드가 멈춘 것은 cluster 밖 Google Cloud Monitoring uptime check가 알린다. 구성은 SDD 4 monitoring 부분에 있다 | FR-36 ~ FR-42 |
+| Prometheus | worker node (homelab) | metric 수집과 alert 규칙. kube-prometheus-stack(Alertmanager, node-exporter, kube-state-metrics, Grafana)과 Pushgateway로 넣는다. control plane VM에는 두지 않는다. 이 노드가 멈춘 것은 cluster 밖 Google Cloud Monitoring uptime check가 알린다. 구성은 SDD 4 monitoring 부분에 있다 | FR-36 ~ FR-42, FR-51 |
 | Velero | worker node | cluster 리소스를 Google Cloud Storage bucket으로 백업한다 | FR-43, FR-44, NFR-17 |
 | rclone CronJob | worker node (블로그 콘텐츠 폴더가 있는 노드에 고정) | 블로그 콘텐츠 폴더를 Google Drive로 백업한다. 마지막 성공 시각을 metric으로 내고 Prometheus가 alert를 건다. 백업 대상과 빈 폴더 검사 규칙은 블로그 contract로 받는다 | FR-45 ~ FR-47, FR-41 |
 | CI | GitHub Actions | 프로젝트 레포의 Dockerfile로 image를 빌드(buildx)해 GHCR에 올린다. cluster에 배포하지 않고 cluster 자격 증명을 갖지 않는다 | FR-35, NFR-5, NFR-18 |

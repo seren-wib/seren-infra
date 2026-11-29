@@ -62,6 +62,7 @@
 - 2026-11-30: Alertmanager의 수신 채널은 메일이다. Alertmanager `email_configs`가 SMTP 계정으로 운영자 메일 주소에 보낸다. SMTP 서버, 계정, 앱 비밀번호, 받는 주소는 SOPS 파일 `alertmanager.sops.yaml`에만 둔다 (FR-39 ~ FR-41, NFR-11, DR-2). 12.2의 "alert 수신 채널" 부분을 닫는다. 버린 것: 메신저 webhook (개발자가 메일을 골랐다). 이유: 종속성(메신저 서비스와 그 webhook을 하나 더 두지 않는다). (개발자 결정, 개발자 원문 "메일로 하자")
 
 - 2026-11-30: homelab이 멈춘 것은 cluster 밖 Google Cloud Monitoring uptime check가 프로젝트의 cache되지 않는 공개 경로를 확인해 메일로 알린다. Alertmanager `Watchdog` heartbeat는 두지 않는다. 12.2의 "cluster 밖 heartbeat"를 닫는다. 버린 것: heartbeat 서비스(healthchecks.io 같은 것) (서비스와 계정이 하나 는다. 대신 Alertmanager만 멈춘 경우는 못 잡는다), Prometheus를 Google Cloud worker VM으로 옮기기 (SPMP 8.1). 이유: 종속성(이미 쓰는 Google Cloud 계정), 비용. 무료 한도는 확인 전이다 (SPMP 4). (개발자 결정, 개발자 원문 "업타임 체크만 더하자 구글 설정으로")
+- 2026-11-30: 레포에 hostname이 없는지(NFR-3, DR-2)는 운영 도메인 목록을 GitHub Actions secret `HOSTNAME_DENYLIST`에 두고 `check:addresses`가 그 목록으로 레포를 검사해 본다. 버린 것: hostname 모양 정규식으로 찾기 (`argoproj.io`, `velero.io` 같은 공개 도메인이 문서에 정상으로 나와 허용 목록이 끝없이 는다), 목록을 레포에 두기 (목록 자체가 DR-2 위반이다), `PROJECT_BY_HOST`의 key를 다시 쓰기 (프로젝트 hostname만 있고 control plane endpoint 같은 다른 운영 이름이 빠진다). 이유: 테스트 용이성(fixture의 예약 도메인으로 시험된다), 유지보수성. 못 잡는 것: 목록에 없는 새 도메인. 도메인을 더할 때 목록도 고친다(SMP). (Claude Opus 5.5 제안, 협의 전)
 
 ### 12.2 미결
 

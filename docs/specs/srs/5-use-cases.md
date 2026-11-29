@@ -65,10 +65,10 @@
 ### UC-8 장애 alert 받고 대응
 
 1. 노드가 `Ready`가 아니게 되거나, disk·memory가 기준을 넘거나, 백업이 기준 시간 안에 성공하지 못한다.
-2. 운영자의 수신 채널에 alert가 온다 (FR-39, FR-40, FR-41, NFR-11).
+2. 운영자 메일로 alert가 온다 (FR-39, FR-40, FR-41, NFR-11). (2026-11-30 변경. 이전에는 "수신 채널"이었다)
 3. 운영자가 운영자 노트북에서 Tailscale로 `kubectl`과 dashboard를 본다 (FR-48, FR-42).
 4. 운영자가 노드를 다시 켜거나 빼고 (UC-3), 백업을 다시 돌린다.
-   - 4a. Prometheus가 있는 homelab 노드가 꺼진 것이면 alert가 오지 않는다. 이 경우는 cluster 밖 Google Cloud Monitoring uptime check가 메일로 알린다 (2026-11-30 변경. 이전에는 SPMP 8.2 미결이었다. SPMP 8.1).
+   - 4a. Prometheus가 있는 homelab 노드가 꺼진 것이면 alert가 오지 않는다. 이 경우는 cluster 밖 Google Cloud Monitoring uptime check가 메일로 알린다 (FR-51) (2026-11-30 변경. 이전에는 SPMP 8.2 미결이었다. SPMP 8.1. FR-51은 같은 날 추가).
 
 ### UC-9 cluster 다시 세우기
 
