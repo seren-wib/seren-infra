@@ -1,0 +1,16 @@
+# Argo CD Image Updater Helm values (SDD 4.5.5). The controller runs in argocd, next to the
+# Applications it updates, and reads ImageUpdater resources from the same namespace.
+
+extraArgs:
+  - --interval=2m # GHCR tag check (SDD 4.5.5)
+
+config:
+  git.user: argocd-image-updater
+  git.email: argocd-image-updater@users.noreply.github.com
+  registries:
+    # Project images are public on GHCR; tags are listed without credentials (SDD 4.9).
+    - name: GitHub Container Registry
+      prefix: ghcr.io
+      api_url: https://ghcr.io
+      ping: false
+      default: true
