@@ -17,7 +17,7 @@ CI는 GitHub Actions의 GitHub 호스팅 runner다. 레포 파일과 runner 안 
 3. `cidr`: `npm run check:cidr` (NFR-13).
 4. `manifests`: `npm run check:manifests`와 `npm run test:policy` (FR-35, DR-4, DR-6 ~ DR-10).
 5. `unit`: `npm test`, `npm run test:rules`, `npm run check:maintenance-html` (FR-50, 2026-11-30 추가), `npm run check:test-names`, `npm run check:trace`.
-6. `cluster`: `npm run test:cluster:kind` (3절). 실패하면 Chainsaw 보고서와 `kubectl get events -A`를 artifact로 올린다.
+6. `cluster`: `npm run test:cluster:kind` (3절). 실패하면 Chainsaw 보고서와 `kubectl get events -A`를 artifact로 올린다. kind v0.33.0, node image `kindest/node:v1.36.4`(digest 고정), kubectl v1.36.7, Chainsaw v0.2.15는 sha256을 확인해 받는다 (2026-11-30 추가)
 7. `zone`: `npm run check:zone` (FR-19). 매일 한 번(schedule), `cloudflare/`를 바꾼 `main` push와 같은 레포 브랜치의 PR에서 돈다. GitHub Actions secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ZONE_ID`를 쓰는 유일한 검사 작업이다. fork에서 온 PR에는 secret이 없어 돌지 않는다.
 8. Worker 배포(`worker-deploy.yml`): `workers/` 변경이 `main`에 들어오면 `npm test`의 2.1과 `npm run check:maintenance-html`(FR-50, 2026-11-30 추가)을 다시 돌고 `wrangler deploy`를 한다. `PROJECT_BY_HOST`는 secret에서 Worker 환경 변수로 넣는다 (SDD 10).
 9. `audit` (2026-11-30 추가): `npm audit --audit-level=high` (NFR-24)와 Trivy image scan `--severity CRITICAL --ignore-unfixed --exit-code 1` (NFR-25, 대상은 `projects/`와 `platform/`을 렌더링한 manifest의 image 전부). PR, `main` push, 하루 한 번 schedule에서 돈다. 필수 check가 아니다(SDD 12.1). npm registry와 image registry에서 취약점 정보를 받으므로 외부로 나간다.
