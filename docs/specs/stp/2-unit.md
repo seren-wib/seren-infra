@@ -68,15 +68,32 @@ Vitest가 `helm template charts/project -f <fixture values>`를 돌리고 결과
 | `NFR-13 the kubeadm config CIDRs overlap no reserved range` | NFR-13 | `bootstrap/kubeadm/init.yaml`의 `podSubnet`, `serviceSubnet`이 세 대역과 겹침 0건 |
 | `NFR-3, DR-2 findAddresses reports tailnet addresses, tunnel IDs and IPv4 literals` | NFR-3, DR-2 | 테스트 코드가 octet 숫자로 만든 100.64.0.0/10 안 개별 주소, 사설·공인 IPv4 주소, 무작위로 만든 UUID 모양 문자열이 보고된다. 대역 표기 `100.64.0.0/10`, NFR-13의 세 대역 표기, kubeadm `networking`의 CIDR 선언, 문서 예시 대역(`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`)은 보고되지 않는다 (2026-11-30 변경. 이전에는 NFR-13의 세 대역 표기를 빼지 않아 SRS 본문이 걸렸다) |
 | `NFR-3, DR-2 findAddresses reports hostnames from the deny list` | NFR-3, DR-2 | 시험 deny list(`example.test` 같은 예약 도메인)를 환경 변수 `HOSTNAME_DENYLIST`로 넣으면 그 도메인과 하위 이름이 보고되고, 비슷하지만 다른 이름(`notexample.test`)은 보고되지 않는다. 환경 변수가 없으면 hostname 검사를 건너뛰었다고 출력한다 (2026-11-30 추가, SRS NFR-3 측정) |
-| `NFR-14 the cilium values set an mtu at or below 1230` | NFR-14 | `bootstrap/cilium/values.yaml`의 `mtu`가 있고 1230 이하다 (2026-11-30 추가. 사이트가 다른 노드 사이의 전송은 8절 순서 12) |
+| `NFR-14 the cilium values set an mtu at or below 1230` | NFR-14 | `bootstrap/cilium/values.yaml`의 `MTU`가 있고 1230 이하다 (2026-11-30 추가. 사이트가 다른 노드 사이의 전송은 8절 순서 12) (2026-11-30 변경. 이전에는 키를 `mtu`로 적었다. chart의 키는 `MTU`다) |
+| `NFR-13 the cilium values take pod CIDRs from the kubeadm config` | NFR-13 | `bootstrap/cilium/values.yaml`의 `ipam.mode`가 `kubernetes`다. 다른 모드면 Cilium이 kubeadm `podSubnet` 밖의 대역을 쓸 수 있다 (2026-11-30 추가, SDD 12.1) |
 | `FR-50 checkMaintenanceHtml reports external resources` | FR-50 | 외부 `<script src>`, 외부 글꼴을 부르는 `@font-face url()`, `<link rel=stylesheet href>`, 상대 경로 `<img src>`, CSS `@import`가 든 fixture가 각각 보고되고, `data:` 주소, `#` 조각, 빈 주소(`href=""`)만 쓴 fixture는 통과한다 (2026-11-30 추가. 같은 날 변경: 빈 주소를 더했다, SRS FR-50) |
 | `FR-50 the deployed maintenance pages load nothing external` | FR-50 | `workers/maintenance/pages/`의 HTML 전부에서 보고 0건 (2026-11-30 추가. 같은 날 변경. 이전에는 대상이 `workers/maintenance/projects/*/`였다) |
 | `NFR-4, DR-3 findUnencryptedSecrets reports a Secret without sops metadata` | NFR-4, DR-3 | `kind: Secret`인데 `sops` 블록이 없는 파일과 `*.sops.yaml`인데 `ENC[` 값이 없는 파일이 보고된다 |
 | `FR-30 the repository holds no age secret key` | FR-30 | 레포 전체에서 `AGE-SECRET-KEY-` 0건. fixture에 넣은 키 모양 문자열은 보고된다 |
 | `NFR-5 no workflow runs on a self-hosted runner` | NFR-5 | `.github/workflows/*.yml`의 `runs-on`에 `self-hosted`가 0건. fixture의 `self-hosted`는 보고된다 |
 | `FR-1, FR-2 the kubeadm init config uses a DNS name and keeps the control plane taint` | FR-1, FR-2 | `init.yaml`을 시험 이름으로 `envsubst`한 결과의 `controlPlaneEndpoint` 호스트 부분이 IP 형식이 아니고, `nodeRegistration.taints`에 `node-role.kubernetes.io/control-plane:NoSchedule`이 있다 |
+| `FR-1 the kubeadm init config has no placeholder other than the endpoint and node address` | FR-1 | `init.yaml`의 `${...}` 자리가 `CONTROL_PLANE_ENDPOINT`, `NODE_IP` 둘뿐이다. SIP 3.4의 2가 그 둘만 `envsubst`로 채운다 (2026-11-30 추가) |
+| `FR-3 the kubeadm init config puts the control plane on its Tailscale address` | FR-3 | 시험 주소로 채운 `init.yaml`의 `localAPIEndpoint.advertiseAddress`와 `kubeletExtraArgs`의 `node-ip`가 그 주소다 (2026-11-30 추가, SDD 12.1) |
 | `FR-3, FR-4 the join config sets the node ip and both labels` | FR-3, FR-4 | `join.yaml`의 `kubeletExtraArgs`에 `node-ip`와 `node-labels`(`provider=`, `storage=`)가 있다 |
-| `FR-14 the node setup script installs no cloudflared` | FR-14 | `bootstrap/node/setup.sh`에 `cloudflared` 설치 줄이 0건 |
+| `FR-14 the node setup script installs no cloudflared` | FR-14 | `bootstrap/node/setup.sh`의 주석 아닌 줄에 `cloudflared`가 0건 |
+
+`setup.sh`의 함수는 Vitest가 `SETUP_SH_LIB=1`로 스크립트를 source해 하나씩 부른다. `tailscale`, `ufw`, `containerd`, `swapoff`는 받은 인자를 기록하는 가짜 명령이고, 파일은 `SETUP_ROOT` 아래 임시 폴더에 쓴다 (2026-11-30 추가).
+
+| 테스트 | SRS | 기대 |
+| --- | --- | --- |
+| `FR-3 the node setup script skips tailscale up on a node already tagged in the tailnet` | FR-3 | `tailscale status --json`이 `Running`이고 `Tags`에 `tag:k8s-node`가 있으면 상태가 `tagged`다 (SIP 3.4의 1) |
+| `FR-3 the node setup script stops on a node in the tailnet under another tag` | FR-3 | `Running`인데 tag가 다르거나 없으면 `other`이고, 그때 `main`은 아무것도 바꾸기 전에 멈춘다 (SIP 3.5의 2 재태그) |
+| `FR-3 the node setup script joins a node that is not in the tailnet yet` | FR-3 | `NeedsLogin`이면 `none`이다 |
+| `FR-3 the node setup script comments out swap entries and leaves the rest of fstab` | FR-3 | swap 줄만 `#`로 막히고 나머지 줄과 이미 주석인 줄은 그대로다 |
+| `FR-3 the node setup script sets the systemd cgroup driver in containerd` | FR-3 | `containerd config default` 출력의 `SystemdCgroup = false` 한 줄이 `true`가 된다 |
+| `FR-3 the node setup script fails when containerd has no cgroup setting to change` | FR-3 | 그 줄이 없으면 0이 아닌 코드로 끝난다 |
+| `NFR-2 the node setup script makes sshd listen on the Tailscale address only` | NFR-2 | `ListenAddress`가 시험 Tailscale 주소 하나이고, `ssh.socket`의 `FreeBind=yes`와 `ssh.service`의 tailscaled 뒤 시작 drop-in이 있다 (SDD 12.1) |
+| `NFR-2 the node setup script lets in only tailscale0 and the pod network` | NFR-2 | `ufw` 호출에 incoming·routed `deny`가 있고, 허용 규칙이 `tailscale0`과 Pod CIDR(들어옴, forward 양방향)뿐이며, 마지막 호출이 `--force enable`이다 |
+| `NFR-13 the node setup script uses the pod CIDR of the kubeadm config` | NFR-13 | `setup.sh`의 `POD_CIDR` 기본값이 `init.yaml`의 `podSubnet`과 같다 |
 
 ### 2.5 zone 검사 (`tools/zone-check`)
 

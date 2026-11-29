@@ -1,0 +1,34 @@
+# kubeadm init config for the control plane (SDD 4.1.1, SIP 3.4 step 2).
+# Fill only the two placeholders and do not commit the result (DR-2):
+#   envsubst '${CONTROL_PLANE_ENDPOINT} ${NODE_IP}' < init.yaml > /root/kubeadm-init.yaml
+# CONTROL_PLANE_ENDPOINT is the operator DNS name (not a MagicDNS name),
+# NODE_IP is this node's Tailscale IPv4 address (`tailscale ip -4`).
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: InitConfiguration
+localAPIEndpoint:
+  advertiseAddress: ${NODE_IP}          # kube-apiserver and etcd on the tailnet (FR-3)
+  bindPort: 6443
+nodeRegistration:
+  criSocket: unix:///run/containerd/containerd.sock
+  kubeletExtraArgs:
+    - name: node-ip
+      value: ${NODE_IP}                 # FR-3
+  taints:
+    - key: node-role.kubernetes.io/control-plane
+      effect: NoSchedule                # FR-2, kubeadm default made explicit
+skipPhases:
+  - addon/kube-proxy                    # Cilium replaces kube-proxy
+---
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: ClusterConfiguration
+kubernetesVersion: v1.36.7             # SIP 1.2. Minor matches the apt repository in setup.sh
+controlPlaneEndpoint: ${CONTROL_PLANE_ENDPOINT}:6443   # DNS name, not an IP (FR-1)
+networking:
+  podSubnet: 10.32.0.0/12               # NFR-13
+  serviceSubnet: 10.96.0.0/12           # NFR-13
+etcd:
+  local: {}                             # stacked etcd
+---
+apiVersion: kubelet.config.k8s.io/v1beta1
+kind: KubeletConfiguration
+cgroupDriver: systemd                   # matches SystemdCgroup in containerd (setup.sh)

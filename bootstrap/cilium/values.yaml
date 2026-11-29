@@ -1,0 +1,24 @@
+# Cilium Helm values (SDD 4.1.1, SIP 3.4 step 5).
+# Chart: cilium/cilium 1.20.5. Gateway API CRDs v1.6.3 (standard channel) go in first.
+#   helm install cilium cilium/cilium --version 1.20.5 -n kube-system -f values.yaml
+
+kubeProxyReplacement: true
+# Read the API server host and port from kube-public/cluster-info, which kubeadm writes
+# with controlPlaneEndpoint, so the endpoint name stays out of the repository (DR-2).
+k8sServiceHost: auto
+
+routingMode: tunnel
+tunnelProtocol: vxlan
+# Tailscale MTU 1280 minus 50 bytes of VXLAN overhead (NFR-14, SDD 3.2).
+MTU: 1230
+
+# Pod CIDRs come from kubeadm podSubnet through node.spec.podCIDR, so the CIDR checked
+# by NFR-13 is the only one. The chart default cluster-pool would use 10.0.0.0/8.
+ipam:
+  mode: kubernetes
+
+hubble:
+  enabled: true
+
+gatewayAPI:
+  enabled: true

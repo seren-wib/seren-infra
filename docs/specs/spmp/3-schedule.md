@@ -31,7 +31,7 @@
 | --- | --- | --- |
 | control plane용 Google Cloud 프로젝트와 billing account 연결 | 3 구현 (구현 순서 1) | 끝 (2026-11-30, SIP 3.2의 1). 체험 크레딧이 남은 billing account에 연결했다 |
 | control plane VM 만들기 | 3 구현 (구현 순서 1) | 끝 (2026-11-30, SIP 3.2의 4). kibotos-blog의 시험용 VM은 그 프로젝트와 함께 지웠다 (2026-11-29) |
-| Tailscale tailnet과 노드 tag | 구현 순서 1 | tailnet은 있다(2026-11-29 개발자 PC에서 `tailscale status` 확인, 연결된 기기 4대). cluster 노드용 tag는 안 함 |
+| Tailscale tailnet과 노드 tag | 구현 순서 1 | tailnet은 있다(2026-11-29 개발자 PC에서 `tailscale status` 확인, 연결된 기기 4대). (2026-11-30 변경. 이전에는 "cluster 노드용 tag는 안 함"이었다) 노드 tag `tag:k8s-node`는 tailnet 정책에 있고(SIP 3.3의 1), control plane VM이 그 tag로 붙었다(SIP 3.4의 1). homelab 노드는 아직 다른 tag다 |
 | Cloudflare zone의 Tunnel·Worker·규칙 권한 | 구현 순서 3 | kibotos-blog 스파이크에서 시험용 hostname으로 돌려 봤다. cluster용 Tunnel은 안 함 |
 | Cloud Storage bucket (Velero) | 구현 순서 4 | 안 함 |
 | Google Drive OAuth client (콘텐츠 백업) | 구현 순서 4 | 안 함. 지운 kibotos-blog Google Cloud 프로젝트에는 백업 client가 없었다(2026-11-30 확인, SMP 1.4) (2026-11-30 변경. 이전에는 "확인 전 (SMP에서 확인)"이었다) |

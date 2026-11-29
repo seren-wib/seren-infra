@@ -21,6 +21,8 @@ etcd:
   local: {}                                   # stacked etcd
 ---
 kind: InitConfiguration
+localAPIEndpoint:
+  advertiseAddress: <그 노드의 Tailscale 주소>      # kube-apiserver와 etcd도 tailnet 주소 (2026-11-30 추가)
 nodeRegistration:
   kubeletExtraArgs:
     - name: node-ip
@@ -32,7 +34,7 @@ skipPhases: [addon/kube-proxy]                # Cilium이 대신한다
 ```
 
 - `<고정 DNS 이름>`은 Tailscale MagicDNS 이름이 아니라 운영자가 가진 DNS 레코드다. control plane VM을 바꾸면 레코드만 새 VM의 Tailscale 주소로 바꾼다 (FR-6). 이름과 주소는 레포에 넣지 않고, `init.yaml`은 `envsubst`로 채워 쓴다 (DR-2).
-- Cilium: `kubeProxyReplacement: true`, `routingMode: tunnel`, `tunnelProtocol: vxlan`, `mtu: 1230`, `hubble.enabled: true`, `gatewayAPI.enabled: true`. MTU는 3.2에서 잰다.
+- Cilium: `kubeProxyReplacement: true`, `k8sServiceHost: auto`, `routingMode: tunnel`, `tunnelProtocol: vxlan`, `MTU: 1230`, `ipam.mode: kubernetes`, `hubble.enabled: true`, `gatewayAPI.enabled: true`. MTU는 3.2에서 잰다. (2026-11-30 변경. 이전에는 MTU 키를 `mtu`로 적었는데 chart의 키는 `MTU`다. `k8sServiceHost: auto`(kubeadm이 만든 `kube-public/cluster-info`에서 endpoint를 읽음)와 `ipam.mode: kubernetes`(Pod CIDR을 kubeadm `podSubnet`에서 받음)를 더했다, 12.1)
 - node label (Claude Opus 5.5 결정, 개발자 위임. 12.1):
 
 | label | 값 | 누가 붙이나 | 쓰는 곳 |
@@ -53,7 +55,7 @@ skipPhases: [addon/kube-proxy]                # Cilium이 대신한다
 
 - 경로: 운영자가 새 노드에서 `bootstrap/node/setup.sh`를 돌리고 `kubeadm join --config join.yaml`을 돌린다.
 - 입력: 노드의 provider와 storage 값, control plane이 낸 bootstrap token(24시간 유효, 레포 밖).
-- 처리: `setup.sh`가 swap 끄기, containerd, kubelet·kubeadm, Tailscale(노드 tag `tag:k8s-node`), open-iscsi, NFS client를 깔고, sshd를 Tailscale 주소에서만 듣게 하고, 호스트 방화벽(ufw)에서 `tailscale0` 말고 들어오는 연결을 막는다(운영 접근). homelab, Google Cloud, AWS 모두 같은 스크립트다. 노드가 이미 `tag:k8s-node`로 tailnet에 붙어 있으면 `tailscale up`을 건너뛴다(control plane VM은 스크립트보다 먼저 손으로 붙인다, SIP 3.4의 1, 12.1) (2026-11-30 추가). `join.yaml`의 `kubeletExtraArgs`가 `node-ip`(Tailscale 주소)와 `node-labels`(`provider=<값>,storage=<값>`)를 준다.
+- 처리: `setup.sh`가 swap 끄기, containerd, kubelet·kubeadm, Tailscale(노드 tag `tag:k8s-node`), open-iscsi, NFS client를 깔고, sshd를 Tailscale 주소에서만 듣게 하고, 호스트 방화벽(ufw)에서 `tailscale0`과 Pod CIDR 말고 들어오는 연결을 막는다(운영 접근). (2026-11-30 변경. 이전에는 Pod CIDR 허용이 없었다. Pod가 노드의 kubelet과 kube-apiserver에 닿아야 한다, 12.1) homelab, Google Cloud, AWS 모두 같은 스크립트다. 노드가 이미 `tag:k8s-node`로 tailnet에 붙어 있으면 `tailscale up`을 건너뛴다(control plane VM은 스크립트보다 먼저 손으로 붙인다, SIP 3.4의 1, 12.1) (2026-11-30 추가). `join.yaml`의 `kubeletExtraArgs`가 `node-ip`(Tailscale 주소)와 `node-labels`(`provider=<값>,storage=<값>`)를 준다.
 - 응답: 노드 `Ready`, `InternalIP`가 `100.64.0.0/10` 안, `kubectl get nodes -L provider,storage`에 두 칸이 찬다.
 - 오류: token이 만료되면 control plane에서 `kubeadm token create --print-join-command`로 새로 받는다. kubelet이 `node-labels`로 `node-role` 같은 예약 label은 못 붙이므로 그런 label은 쓰지 않는다.
 
