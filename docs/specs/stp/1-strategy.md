@@ -18,7 +18,7 @@
 | 통합 | kind + Cilium + Chainsaw | 격리, Pod 네트워크, Gateway route, PVC, drain, Argo CD sync와 SOPS 풀기, rollout | CI runner 안의 kind cluster (control plane 1, worker 3) | 아직 안 쟀다 |
 | 종단 | Chainsaw, `kubectl`, `curl` | 운영 cluster 위의 같은 동작과 사용사례 흐름 | 운영 cluster의 시험 namespace | 아직 안 쟀다 |
 | 정적 검사 | gitleaks, `tools/`의 검사 명령, Helm, kubeconform, Kyverno CLI | 레포 전체: 시크릿, 주소, SOPS, CIDR, manifest 규칙, 테스트 이름 | 레포 파일 | 아직 안 쟀다 |
-| 손으로 하는 확인 | 리허설 도구(`tools/rehearsal/`), `curl`, 포트 스캔, 각 서비스 콘솔 | 실제 Cloudflare, Tunnel, Google Drive, Cloud Storage, 수신 채널, VM, 사이트 공인 주소가 있어야 하는 것 (8절) | 운영 cluster와 외부 서비스 | 해당 없음 |
+| 손으로 하는 확인 | 리허설 도구(`tools/rehearsal/`), `curl`, 포트 스캔, 각 서비스 콘솔 | 실제 Cloudflare, Tunnel, Google Drive, Cloud Storage, 운영자 메일, Cloud Monitoring uptime check(2026-11-30 변경. 이전에는 "수신 채널"이었다), VM, 사이트 공인 주소가 있어야 하는 것 (8절) | 운영 cluster와 외부 서비스 | 해당 없음 |
 
 도구 한 줄 설명.
 
@@ -50,19 +50,19 @@ tools/
 
 | 외부 서비스 | 가짜로 두는 방법 | 요구사항 |
 | --- | --- | --- |
-| Cloudflare edge와 origin | 점검 Worker의 `handle`에 가짜 `fetch`를 넣는다. Worker runtime은 띄우지 않는다 | FR-21 ~ FR-26 |
+| Cloudflare edge와 origin | 점검 Worker의 `handle`에 가짜 `fetch`를 넣는다. Worker runtime은 띄우지 않는다. FR-26의 예외 뒤 origin 응답은 8절 순서 4의 `wrangler dev`에서 본다 (2026-11-30 추가) | FR-21 ~ FR-26 |
 | Cloudflare API (zone 설정) | `tests/fixtures/cloudflare/`의 응답 JSON을 가짜 HTTP client로 돌려준다 | FR-19 |
 | Cloudflare Tunnel | kind에서는 Tunnel 없이 Gateway Service에 `Host` 헤더를 붙여 직접 보낸다. Tunnel이 낀 경로는 5절과 8절 | FR-14 ~ FR-16 |
 | GitHub (Argo CD가 읽는 레포) | kind 안에 Gitea를 띄우고 PR의 작업 트리를 push한다. ApplicationSet은 `repoURL`만 Gitea 주소로 바꿔 적용한다 | FR-27 ~ FR-30, FR-34 |
 | GHCR | 시험 image를 runner에서 빌드해 `kind load`로 노드에 넣는다. Image Updater는 kind에서 돌리지 않는다 | FR-32, FR-34 |
 | Google Drive | rclone의 local backend를 remote로 쓴다. 같은 rclone 명령과 옵션이 임시 폴더를 대상으로 돈다 | FR-45, FR-46 |
 | Pushgateway | 테스트가 띄운 HTTP 서버가 push 요청을 받아 기록한다 | FR-47 |
-| alert 수신 채널 | 단위에서는 promtool이 firing 여부만 본다. 전송은 8절 | FR-39 ~ FR-41 |
+| alert 메일 | 단위에서는 promtool이 firing 여부만 본다. 메일 전송과 cluster 밖 uptime check는 8절 (2026-11-30 변경. 이전에는 "alert 수신 채널", 전송만 8절이었다) | FR-39 ~ FR-41, FR-51 |
 | cluster 밖 주소 (egress 차단 확인) | kind에서는 `hostNetwork` 시험 Pod가 노드 주소에서 연 HTTP 서버를 대상으로 쓴다. Pod 네트워크 밖이라 cluster 밖 주소와 같은 정책을 탄다. 인터넷 주소로의 확인은 5절에서 한 번 | FR-10 |
 
 - 테스트 cluster와 운영 cluster를 맞추는 방법: kind node image의 Kubernetes minor 버전과 Cilium chart 버전은 `bootstrap/`에 적힌 운영 값과 같게 둔다. Cilium values는 `bootstrap/cilium/values.yaml`을 그대로 쓰고, kind에서만 다른 값(`k8sServiceHost`, MTU)만 `tests/cluster/kind/cilium-values.yaml`로 덮는다. kind worker에도 운영과 같은 label(`provider=homelab`, `storage=local-disk`)을 붙인다. kind에서 확인할 수 없는 것(Tailscale 주소, 사이트가 다른 노드, control plane VM)은 5절과 8절이 본다.
 - 시간: Vitest의 가짜 타이머, promtool의 가짜 시계열을 쓴다. 콘텐츠 백업 스크립트는 날짜와 현재 시각을 환경 변수로 받을 수 있게 짠다(`BACKUP_NOW`, 없으면 `date`). 테스트는 그 값을 고정한다.
-- 시크릿은 가짜 값만. kind의 SOPS 시험은 실행마다 `age-keygen`으로 새 키를 만들어 쓰고 버린다. 레포의 `.sops.yaml` 공개 키로 암호화된 실제 파일은 kind에서 풀지 않는다(비밀 키가 CI에 없다). CI의 시크릿은 Cloudflare 쪽 값(`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ZONE_ID`, `PROJECT_BY_HOST`, SDD 10)뿐이고, zone 검사와 Worker 배포 작업만 쓴다 (7절). 테스트 작업은 시크릿을 쓰지 않는다.
+- 시크릿은 가짜 값만. kind의 SOPS 시험은 실행마다 `age-keygen`으로 새 키를 만들어 쓰고 버린다. 레포의 `.sops.yaml` 공개 키로 암호화된 실제 파일은 kind에서 풀지 않는다(비밀 키가 CI에 없다). CI의 시크릿은 Cloudflare 쪽 값(`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ZONE_ID`, `PROJECT_BY_HOST`, SDD 10)와 운영 도메인 목록(`HOSTNAME_DENYLIST`, 2026-11-30 추가)뿐이고, zone 검사와 Worker 배포 작업만 쓴다 (7절). 테스트 작업은 시크릿을 쓰지 않는다.
 - 시험 resource: 테스트가 만드는 namespace, Pod, Deployment, Application은 이름이 `test-`로 시작하고 테스트가 끝나면 지운다. Chainsaw가 테스트마다 만드는 namespace도 같다. 운영 cluster의 시험 namespace는 namespace template(`charts/project`)으로 만든다. 그래야 운영 프로젝트와 같은 정책 아래에서 잰다.
 - 공인 주소, hostname, tailnet 주소, tunnel ID, 계정 ID는 테스트 코드, fixture, 측정 기록에도 넣지 않는다 (DR-2). 리허설 도구는 그 값을 환경 변수로 받고 결과에는 수와 상태 코드만 남긴다.
 
@@ -73,7 +73,7 @@ tools/
 | `npm test` | Vitest 단위 테스트 전부 (2.1, 2.3 ~ 2.5, 2.7) |
 | `npm run test:policy` | `kyverno test tests/policy/`와 kubeconform fixture 검사 (2.2) |
 | `npm run test:rules` | `promtool test rules tests/rules/*.test.yaml` (2.6) |
-| `npm run check` | 정적 검사 전부: gitleaks, `check:addresses`, `check:sops`, `check:cidr`, `check:manifests`, `check:workflows`, `check:test-names`, `check:trace` |
+| `npm run check` | 정적 검사 전부: gitleaks, `check:addresses`, `check:sops`, `check:cidr`, `check:manifests`, `check:workflows`, `check:maintenance-html`(2026-11-30 추가), `check:test-names`, `check:trace` |
 | `npm run check:manifests` | `charts/project`를 `projects/*/values.yaml`마다 `helm template`으로 렌더링하고 `platform/`과 함께 kubeconform과 Kyverno 정책을 돌린다 (FR-35) |
 | `npm run check:test-names` | 테스트 이름(Vitest, Kyverno, promtool, Chainsaw)이 SRS에 있는 ID로 시작하는지 본다 |
 | `npm run check:trace` | SRS의 FR·NFR마다 이 문서에 테스트 행이나 인수 항목이 있는지, 이 문서의 ID가 전부 SRS에 있는지 본다 |

@@ -5,9 +5,9 @@
 | 문서 | 위치 | 단계 | 상태 |
 | --- | --- | --- | --- |
 | 프로젝트 계획서 (SPMP) | `docs/specs/spmp/`, Drive `projects-docs/seren-infra` | 0 계획 | 확정 (2026-11-29, PR #6, main 4e00e48) |
-| 요구사항 명세서 (SRS) | `docs/specs/srs/`, Drive 같은 폴더 | 1 요구사항 | 확정 (2026-11-29, PR #10, main e4aae15, DR-1 ~ DR-10·FR-1 ~ FR-49·NFR-1 ~ NFR-18·UC-1 ~ UC-9) |
+| 요구사항 명세서 (SRS) | `docs/specs/srs/`, Drive 같은 폴더 | 1 요구사항 | 확정 (2026-11-29, PR #10, main e4aae15, DR-1 ~ DR-10·FR-1 ~ FR-49·NFR-1 ~ NFR-18·UC-1 ~ UC-9). 2026-11-30 PR #16에서 STP가 찾은 검증·측정 구멍 10개를 고치고 FR-50, FR-51을 더함 |
 | 설계 명세서 (SDD) | `docs/specs/sdd/`, Drive 같은 폴더 | 2 설계 | 확정 (2026-11-29, PR #8과 PR #12). 5·7·8은 해당 없음 |
-| 테스트 계획서 (STP) | `docs/specs/stp/`, Drive 같은 폴더 | 2 설계 | 뼈대만 (2026-11-29) |
+| 테스트 계획서 (STP) | `docs/specs/stp/`, Drive 같은 폴더 | 2 설계 | 확정 (2026-11-30, PR #14, main b2233f8) (2026-11-30 변경. 이전에는 "뼈대만"이었다) |
 | 설치 계획서 (SIP) | `docs/specs/sip/`, Drive 같은 폴더 | 4 배포 | 뼈대만 (2026-11-29) |
 | 유지보수 계획서 (SMP) | `docs/specs/smp/`, Drive 같은 폴더 | 5 유지보수 | 뼈대만 (2026-11-29) |
 | 시스템 아키텍처 그림 | `docs/images/system-architecture.drawio.svg` | 2 설계 (SDD 1이 넣는다) | 있음 (2026-11-29, PR #2. PR #8에서 다시 그림) |

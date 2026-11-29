@@ -1,11 +1,11 @@
-### 4.4 점검 Worker (FR-21 ~ FR-26)
+### 4.4 점검 Worker (FR-21 ~ FR-26, FR-50)
 
 kibotos-blog SDD 4.12(301a0e7)를 공용으로 바꾼 것이다. 대비 hostname 경로(`fallbackRequest`, `restoreLocation`, WAF 규칙)는 버렸다 (12.1).
 
 | 항목 | 내용 |
 | --- | --- |
 | 책임 | 여러 프로젝트 hostname의 요청을 origin으로 그대로 넘기고, origin에 닿지 못한 응답만 그 프로젝트의 점검 응답(503)으로 바꾼다 |
-| 제공 인터페이스 | Cloudflare Worker 하나. route는 프로젝트마다 `<hostname>/*`. 프로젝트 설정 `workers/maintenance/projects/<project>/`. 순수 함수 `handle`, `isOriginDown`, `isPageRequest`, `pickLocale`, `maintenanceResponse`. FR-21 ~ FR-26 |
+| 제공 인터페이스 | Cloudflare Worker 하나. route는 프로젝트마다 `<hostname>/*`. 프로젝트 설정 `workers/maintenance/projects/<project>/`. 순수 함수 `handle`, `isOriginDown`, `isPageRequest`, `pickLocale`, `maintenanceResponse`. FR-21 ~ FR-26, FR-50 |
 | 의존 | 방문자 경로(Tunnel 뒤 origin), workload contract(프로젝트의 경로 패턴, 점검 HTML, 언어 규칙) |
 | 구현 모듈 | `workers/maintenance/src/index.ts`(얇은 껍데기), `handle.ts`(순수 함수), `projects.ts`(빌드 때 묶는 프로젝트 설정), `wrangler.toml`(route 없음), `.github/workflows/worker-deploy.yml` |
 
@@ -50,11 +50,11 @@ export default {
 - `maintenanceResponse`: 화면 요청이면 `pickLocale`이 고른 언어의 HTML, 아니면 빈 본문 `text/plain`이다.
 - 헤더: 상태 503, `Retry-After: 60`, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`.
 - `Retry-After`는 60초다. kibotos-blog의 두 값(스파이크 60, SDD 600) 중 짧은 쪽을 고른다. 이 cluster에서 origin이 못 받는 흔한 경우는 rollout이나 노드 장애이고 NFR-8의 목표가 60초라, 크롤러가 10분 뒤에야 다시 오게 할 이유가 없다. (협의 결정. 12.2를 닫는다)
-- HTML 내용(문구, 모양)은 프로젝트가 준다. Worker는 HTML을 바꾸지 않는다. HTML은 외부 파일(script, CSS, 글꼴, 그림)을 부르지 않아야 한다(contract).
+- HTML 파일의 원본은 이 레포 `workers/maintenance/projects/<project>/`이고, 문구와 모양은 그 프로젝트 SRS의 규칙을 따른다 (SRS 7.1) (2026-11-30 변경. 이전에는 "HTML 내용(문구, 모양)은 프로젝트가 준다"였다). Worker는 HTML을 바꾸지 않는다. HTML은 외부 파일(script, CSS, 글꼴, 그림)을 부르지 않아야 한다(contract). `npm run check:maintenance-html`(`tools/maintenance-html/`)이 `workers/maintenance/projects/*/`의 HTML에서 `src`, `href`, CSS `url()`, `@import`가 `data:`나 `#` 조각 말고 다른 곳을 가리키면 실패한다. CI `unit` 작업과 `worker-deploy.yml`의 `wrangler deploy` 앞에서 돈다 (FR-50, 2026-11-30 추가).
 
 #### 4.4.4 단위 테스트 자리
 
-`handle`은 `fetch`를 인자로 받아 가짜 응답으로 돌린다. FR-22 ~ FR-26의 검증이 전부 이 단위 테스트다. kibotos-blog STP 2.7의 FR 행 7개 중 블로그에 남는 FR-235(점검 HTML 내용)를 뺀 6개를 새 FR ID로 옮기는 것은 STP 몫이다.
+`handle`은 `fetch`를 인자로 받아 가짜 응답으로 돌린다. FR-22 ~ FR-25의 검증이 이 단위 테스트다. FR-26은 단위 테스트가 `passThroughOnException`을 부르는 순서를 보고, 예외 뒤 origin 응답이 나가는지는 `wrangler dev`에서 본다 (2026-11-30 변경. 이전에는 "FR-22 ~ FR-26의 검증이 전부 이 단위 테스트다"였다. SRS FR-26 검증이 바뀌었다). kibotos-blog STP 2.7의 FR 행 7개 중 블로그에 남는 kibotos-blog FR-235(점검 HTML 내용)를 뺀 6개를 새 FR ID로 옮기는 것은 STP 몫이다.
 
 #### 4.4.5 시퀀스
 

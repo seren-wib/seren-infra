@@ -9,4 +9,5 @@
 | FR-23 | 점검 응답은 `Retry-After` 헤더를 갖고 `Cache-Control: no-store`다. | 점검 응답에 `Retry-After`가 있고 `Cache-Control`이 `no-store`다. |
 | FR-24 | 화면이 아닌 경로 패턴에 맞는 요청이 같은 상황이면 점검 HTML 없이 503만 준다. | 설정의 화면 아닌 경로로 보낸 요청이 503이고 본문이 HTML이 아니다. |
 | FR-25 | origin이 응답하는 동안에는 점검 Worker가 origin의 응답을 그대로 넘긴다. 목록에 없는 상태 코드(200, 3xx, 404, 500 같은 것)도 그대로다. | 단위 테스트에서 origin 응답이 목록에 없는 코드일 때 상태 코드, 헤더, 본문이 바뀌지 않는다. |
-| FR-26 | 점검 Worker 코드에서 예외가 나면 요청은 origin으로 그대로 간다(fail open). | 예외를 내게 만든 단위 테스트에서 응답이 origin의 응답이다. |
+| FR-26 | 점검 Worker 코드에서 예외가 나면 요청은 origin으로 그대로 간다(fail open). | 단위 테스트에서 Worker의 fetch handler가 요청 처리보다 먼저 fail open 설정(`passThroughOnException`)을 부른다. 로컬 Workers runtime(`wrangler dev`)에서 예외를 내게 만든 빌드로 보낸 요청의 응답이 origin의 응답이다. (2026-11-30 변경. 이전에는 "예외를 내게 만든 단위 테스트에서 응답이 origin의 응답이다"였다. 예외 뒤 origin으로 넘기는 일은 Workers runtime이 해서 단위 테스트가 볼 수 없다) |
+| FR-50 | 점검 Worker로 배포되는 프로젝트의 점검 HTML은 외부 파일(script, CSS, 글꼴, 그림)을 부르지 않는다. 부르면 Worker 배포 전 CI 검사가 실패한다. (2026-11-30 추가. kibotos-blog FR-235는 블로그 쪽 원본을 보고, 이 FR은 이 레포에서 실제로 배포되는 파일을 본다) | `workers/maintenance/projects/*/`의 HTML마다 `src`, `href`, CSS `url()`, `@import`가 가리키는 주소 중 `data:` 주소와 문서 안 조각(`#`) 말고는 0건이다. 외부 script를 넣은 시험 HTML과 외부 글꼴을 부르는 시험 HTML이 각각 검사에서 실패한다. |

@@ -32,6 +32,7 @@ workload 프로젝트가 이 cluster에 주는 값과 cluster가 프로젝트에
 프로젝트 → cluster   container port, readiness와 liveness 경로, requests, 환경 변수와 Secret 이름,
                      image 이름과 tag 규칙, hostname, 화면이 아닌 경로 패턴, 점검 HTML(언어별),
                      주소 → 언어 규칙, 백업 대상 폴더와 검사 규칙과 주기, 마지막 성공 시각 metric 이름과 기준,
+                     cluster 밖 확인 경로(FR-51, 2026-11-30 추가),
                      access log·L7 flow를 끌지, Cache Rule·Redirect 목록(프로젝트 몫)
 cluster → 프로젝트   namespace, Gateway와 route 형식, SOPS 공개 키, StorageClass 이름, node label 이름,
                      GHCR pull 권한, zone 기본값 목록

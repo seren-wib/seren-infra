@@ -12,18 +12,18 @@ CI는 GitHub Actions의 GitHub 호스팅 runner다. 레포 파일과 runner 안 
 
 워크플로 파일은 `.github/workflows/check.yml`(검사), `.github/workflows/worker-deploy.yml`(Worker 배포), 이미 있는 `docs-sync.yml` 셋이다. 1 ~ 6은 같이 돌고 6만 오래 걸린다. 작업마다 걸리는 시간은 아직 안 쟀다.
 
-1. `secrets`: gitleaks (NFR-3), `npm run check:addresses` (NFR-3, DR-2), `npm run check:workflows` (NFR-5). gitleaks는 PR에서 그 PR의 커밋 범위를, `main` push에서 전체 이력을 본다. checkout은 `fetch-depth: 0`이다.
+1. `secrets`: gitleaks (NFR-3), `npm run check:addresses` (NFR-3, DR-2), `npm run check:workflows` (NFR-5). `check:addresses`의 hostname 검사는 GitHub Actions secret `HOSTNAME_DENYLIST`를 읽는다. fork PR에는 secret이 없어 그 부분만 건너뛰고 `main` push에서 다시 본다 (2026-11-30 추가). gitleaks는 PR에서 그 PR의 커밋 범위를, `main` push에서 전체 이력을 본다. checkout은 `fetch-depth: 0`이다.
 2. `sops`: `npm run check:sops` (NFR-4, DR-3)와 `AGE-SECRET-KEY-` 검사 (FR-30).
 3. `cidr`: `npm run check:cidr` (NFR-13).
 4. `manifests`: `npm run check:manifests`와 `npm run test:policy` (FR-35, DR-4, DR-6 ~ DR-10).
-5. `unit`: `npm test`, `npm run test:rules`, `npm run check:test-names`, `npm run check:trace`.
+5. `unit`: `npm test`, `npm run test:rules`, `npm run check:maintenance-html` (FR-50, 2026-11-30 추가), `npm run check:test-names`, `npm run check:trace`.
 6. `cluster`: `npm run test:cluster:kind` (3절). 실패하면 Chainsaw 보고서와 `kubectl get events -A`를 artifact로 올린다.
 7. `zone`: `npm run check:zone` (FR-19). 매일 한 번(schedule), `cloudflare/`를 바꾼 `main` push와 같은 레포 브랜치의 PR에서 돈다. GitHub Actions secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ZONE_ID`를 쓰는 유일한 검사 작업이다. fork에서 온 PR에는 secret이 없어 돌지 않는다.
-8. Worker 배포(`worker-deploy.yml`): `workers/` 변경이 `main`에 들어오면 `npm test`의 2.1을 다시 돌고 `wrangler deploy`를 한다. `PROJECT_BY_HOST`는 secret에서 Worker 환경 변수로 넣는다 (SDD 10).
+8. Worker 배포(`worker-deploy.yml`): `workers/` 변경이 `main`에 들어오면 `npm test`의 2.1과 `npm run check:maintenance-html`(FR-50, 2026-11-30 추가)을 다시 돌고 `wrangler deploy`를 한다. `PROJECT_BY_HOST`는 secret에서 Worker 환경 변수로 넣는다 (SDD 10).
 
 공통 규칙.
 
-- 워크플로 권한은 `contents: read`뿐이다. 시크릿이 필요한 것은 7과 8뿐이고 둘은 fork PR에서 돌지 않는다.
+- 워크플로 권한은 `contents: read`뿐이다. 시크릿이 필요한 것은 1의 hostname 검사, 7, 8이다. 7과 8은 fork PR에서 돌지 않고, 1은 hostname 검사만 건너뛴다 (2026-11-30 변경. 이전에는 7과 8뿐이었다).
 - `runs-on`은 GitHub 호스팅 runner만 쓴다. `self-hosted`는 `check:workflows`가 막는다 (NFR-5).
 - 남이 만든 action은 commit SHA로 고정한다. kind node image, Cilium chart, Kyverno CLI, kubeconform, promtool, Chainsaw, gitleaks도 버전을 고정하고, Kubernetes와 Cilium 버전은 운영 값과 같게 둔다 (1.2).
 - 테스트는 외부로 요청을 보내지 않는다 (1.2). 외부로 나가는 것은 도구와 image 내려받기, 7의 Cloudflare API, 8의 배포뿐이다.
@@ -31,7 +31,7 @@ CI는 GitHub Actions의 GitHub 호스팅 runner다. 레포 파일과 runner 안 
 
 ### 7.2 필수 검사
 
-- 2026-11-30: `main`의 branch protection 필수 check는 `secrets`, `sops`, `cidr`, `manifests`, `unit`, `cluster`다. NFR-18과 SDD 11.1이 요구하는 넷(secret scan, SOPS 검사, CIDR 검사, manifest 검사)이 앞의 넷이고, `unit`과 `cluster`를 더한다. 버린 것: 넷만 걸기 (실패하는 테스트가 있는 채로 머지돼 TDD 순서가 지켜지는지 CI가 보지 못한다). 이유: 테스트 용이성, 유지보수성. `cluster`가 너무 길면 이 결정을 다시 본다. (Claude Opus 5.5 제안, 협의 전)
+- 2026-11-30: `main`의 branch protection 필수 check는 `secrets`, `sops`, `cidr`, `manifests`, `unit`, `cluster`다. NFR-18이 요구하는 넷(secret scan, SOPS 검사, CIDR 검사, manifest 검사)이 앞의 넷이고, `unit`과 `cluster`를 더한다. SDD 11.1은 이 목록을 가리킨다 (2026-11-30 변경. 이전에는 "NFR-18과 SDD 11.1이 요구하는 넷"이었다. SDD 11.1이 여섯을 이 절로 넘겼다). 버린 것: 넷만 걸기 (실패하는 테스트가 있는 채로 머지돼 TDD 순서가 지켜지는지 CI가 보지 못한다). 이유: 테스트 용이성, 유지보수성. `cluster`가 너무 길면 이 결정을 다시 본다. (Claude Opus 5.5 제안, 협의 전)
 - `zone`은 필수가 아니다. zone 설정은 대시보드에서 바뀌므로 PR과 상관없이 실패할 수 있다. 실패는 매일 실행의 알림으로 본다.
 - Image Updater의 deploy key만 bypass 목록에 넣는다 (SDD 4.5.5).
 - branch protection은 레포 설정이라 개발자 계정으로 건다. 워크플로 파일이 `main`에 들어가 check 이름이 생긴 뒤에 건다. 확인은 8절 순서 17이다.

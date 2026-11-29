@@ -1,8 +1,8 @@
 ## 8. 리허설
 
-가짜만으로 확인할 수 없는 것을 운영 cluster와 실제 외부 서비스로 본다: Cloudflare Tunnel과 Worker, GHCR와 Image Updater, Google Drive와 Cloud Storage, alert 수신 채널, VM, 사이트의 공인 주소. 결과는 9절에 날짜와 잰 값으로 적는다. 공인 주소, hostname, tunnel ID, 계정 ID는 결과에도 적지 않는다 (DR-2).
+가짜만으로 확인할 수 없는 것을 운영 cluster와 실제 외부 서비스로 본다: Cloudflare Tunnel과 Worker, GHCR와 Image Updater, Google Drive와 Cloud Storage, alert 메일과 cluster 밖 uptime check(2026-11-30 변경. 이전에는 "alert 수신 채널"이었다), VM, 사이트의 공인 주소. 결과는 9절에 날짜와 잰 값으로 적는다. 공인 주소, hostname, tunnel ID, 계정 ID는 결과에도 적지 않는다 (DR-2).
 
-- 도구: `tools/rehearsal/`. `probe`는 주소 하나에 1초 간격으로 요청을 보내며 상태 코드별 수와 5xx가 난 시각을 센다(주소는 환경 변수로 받고 출력에 넣지 않는다). `timer`는 시작 조건(커밋 push, alert 조건 성립)부터 끝 조건(cluster 값 바뀜, 수신 채널 도착)까지 시간을 잰다. 리허설 도구가 닿는 경로(Tunnel, Worker, Image Updater, 백업)를 바꾸는 release 뒤에는 그 순서를 다시 돈다.
+- 도구: `tools/rehearsal/`. `probe`는 주소 하나에 1초 간격으로 요청을 보내며 상태 코드별 수와 5xx가 난 시각을 센다(주소는 환경 변수로 받고 출력에 넣지 않는다). `timer`는 시작 조건(커밋 push, alert 조건 성립)부터 끝 조건(cluster 값 바뀜, 메일 도착. 2026-11-30 변경, 이전에는 "수신 채널 도착")까지 시간을 잰다. 리허설 도구가 닿는 경로(Tunnel, Worker, Image Updater, 백업)를 바꾸는 release 뒤에는 그 순서를 다시 돈다.
 - 한 번 하는 준비: 시험 hostname 하나를 zone에 두고 Tunnel로 가는 DNS 레코드를 만든다(운영자). 시험 프로젝트 `projects/test-smoke/`를 PR로 넣는다(시험 image, replica 2, route, access log 끔). 시험 image용 GHCR package를 만든다.
 
 | 순서 | 인수 항목 | 하는 일 | 확인 | 개발자 몫 |
@@ -12,7 +12,7 @@
 | 3 | 새 image 배포 (FR-31, FR-32, UC-5) | 시험 image에 새 tag를 GHCR에 올린다 | Image Updater 커밋이 `main`에 생기고(조회 주기 2분, SDD 4.5.5), sync 뒤 `test-smoke` Deployment의 image가 새 tag다. 걸린 시간을 적는다 | GHCR package, deploy key 등록 |
 | 4 | 점검 Worker (FR-21 ~ FR-26, UC-7) | Worker route를 시험 hostname에 붙인다. `test-smoke`를 replica 0으로 줄이고 cache에 없는 화면 주소, `/en/` 주소, 화면 아닌 주소를 `curl`한다. replica를 되돌리고 같은 주소를 받는다. 예외는 `wrangler dev`(로컬 Workers runtime)에서 `handle`이 던지게 만든 빌드로 본다 | 화면 주소는 503과 설정의 HTML이고 언어가 주소를 따른다. `Retry-After: 60`, `Cache-Control: no-store`다. 화면 아닌 주소는 HTML 없는 503이다. 되돌린 뒤 200이다. 예외를 낸 빌드의 응답이 origin 응답이다. replica 0일 때 Gateway가 낸 코드와 Worker가 받은 코드를 적는다 (SDD 3.3, 12.2) | Worker route 붙이기 |
 | 5 | zone 기본값 (FR-19) | 대시보드에서 Rocket Loader를 켜고 `npm run check:zone`을 돈다. 되돌리고 다시 돈다 | 켠 동안 차이 1건, 되돌린 뒤 0건 | 대시보드 바꾸기 |
-| 6 | alert 전송 (FR-39, FR-40, FR-41, NFR-11, UC-8) | 시험 worker의 kubelet을 멈춘다. 기준을 낮춘 시험 rule로 disk alert를 낸다. 시험 Job이 오래된 마지막 성공 시각을 Pushgateway에 push한다. Alertmanager를 replica 0으로 줄인다 | 셋 다 수신 채널에 온다. 기준 시간이 지난 시각부터 도착까지 5분 이하다(잰 값을 적는다). Alertmanager를 줄인 뒤 heartbeat 서비스가 운영자에게 메일을 보낸다. 수신 채널이 정해지기 전(SDD 12.2)에는 돌릴 수 없다 | 수신 채널과 heartbeat 계정 |
+| 6 | alert 전송 (FR-39, FR-40, FR-41, NFR-11, UC-8) | 시험 worker의 kubelet을 멈춘다. 기준을 낮춘 시험 rule로 disk alert를 낸다. 시험 Job이 오래된 마지막 성공 시각을 Pushgateway에 push한다 | 셋 다 운영자 메일로 온다. 기준 시간이 지난 시각부터 메일 `Received` 헤더 시각까지 5분 이하다(잰 값을 적는다) (2026-11-30 변경. 이전에는 Alertmanager를 줄이고 heartbeat 서비스 메일을 봤고, 수신 채널이 정해지기 전이라 돌릴 수 없다고 적었다. 채널은 메일로, heartbeat는 uptime check로 바뀌었다, SDD 12.1. uptime check는 순서 19) | SMTP 계정과 앱 비밀번호 |
 | 7 | dashboard (FR-42) | `kubectl port-forward`로 Grafana를 열고 노드별, namespace별 dashboard를 본다. 같은 시각의 값을 Prometheus에서 조회한다 | 두 dashboard에 그래프가 있고 고른 값 셋이 조회 값과 같다 | 눈으로 보기 |
 | 8 | 백업 (FR-43, FR-45, FR-46, FR-47) | `velero backup get`과 bucket 목록을 본다. `kubectl create job --from=cronjob/content-backup`으로 한 번 돌린다. 콘텐츠 폴더 이름을 잠시 바꾸고 다시 돌린 뒤 되돌린다 | 마지막 `Completed` 백업이 24시간 안이고 bucket에 있다. Drive `current/` 파일 목록이 폴더와 같다. 이름을 바꾼 동안 Job이 실패하고 Drive `current/` 파일 수가 그대로다. metric 값과 Job 끝난 시각 차이가 1분 안이다 (kibotos-blog STP 8.1 순서 17의 cluster판) | Drive OAuth 동의, bucket 만들기 |
 | 9 | 다시 세우기 (FR-44, NFR-17, UC-9) | 운영자 노트북에 kind 시험 cluster를 띄우고 worker에 운영과 같은 label을 붙인다. `bootstrap/`의 Argo CD와 age 키를 넣고, Velero를 bucket에 읽기 전용으로 붙여 마지막 백업을 restore한다. `cloudflared`와 Image Updater는 시험 cluster에서 replica 0으로 둔다. 실제 Tunnel에 connector가 붙어 방문자 요청을 받거나 `main`에 커밋하면 안 되기 때문이다 | 모든 Application이 `Synced`, `Healthy`이고 시험 namespace와 resource가 생긴다. 시작부터 끝까지 걸린 시간을 적는다 | age 키 꺼내기 |
@@ -25,3 +25,4 @@
 | 16 | control plane memory (NFR-12) | 첫 workload를 올린 뒤 7일 동안 Prometheus에서 control plane 노드 memory 사용률(page cache 제외) 최댓값을 조회한다 | 80% 이하다. 넘으면 machine type을 올리고 순서 10의 FR-6 절차를 쓴다 | |
 | 17 | branch protection (NFR-18, NFR-5) | `gh api`로 `main` protection의 필수 check와 레포의 self-hosted runner 목록을 본다. 노드마다 프로세스 목록에서 runner(`Runner.Listener`)를 찾는다 | 필수 check에 `secrets`, `sops`, `cidr`, `manifests`가 있다(7.2). 레포의 self-hosted runner와 노드의 runner 프로세스가 모두 0개다 | protection 걸기 |
 | 18 | 노드 하나가 빠질 때 (NFR-7, NFR-8) | worker 두 대가 된 뒤, replica 2 시험 workload에 `probe`를 돌리며 한 노드를 drain한다. 다음에 다른 노드의 네트워크를 끊는다 | drain 동안 5xx 0건. 끊은 지 60초 뒤부터 5xx 0건. worker가 한 대인 동안은 돌리지 않는다 (SRS 7.1) | 두 번째 worker |
+| 19 | cluster 밖 확인 (FR-51) (2026-11-30 추가) | `test-smoke`에 `uptimeCheck.path`를 두고 Google Cloud Monitoring uptime check를 붙인다. `test-smoke`를 replica 0으로 줄인 뒤 운영자 메일을 기다리고, 되돌린다 | 줄인 동안 uptime check가 실패하고 운영자 메일이 온다. 줄인 시각부터 메일 도착까지 걸린 시간을 적는다. 되돌린 뒤 check가 다시 성공한다 | uptime check와 alert policy 만들기 |
