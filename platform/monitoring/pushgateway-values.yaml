@@ -1,0 +1,10 @@
+# prometheus-pushgateway Helm values: short-lived Jobs push their last success time here (FR-47).
+fullnameOverride: pushgateway
+nodeSelector: { provider: homelab }
+resources:
+  requests: { cpu: 10m, memory: 32Mi }
+  limits: { memory: 64Mi }
+serviceMonitor:
+  enabled: true
+  namespace: monitoring
+  honorLabels: true

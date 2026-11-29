@@ -32,6 +32,13 @@ jobs:
 
       - run: npm test
 
+      - name: Alert rule tests (STP 2.6)
+        run: |
+          curl -fsSLo prometheus.tar.gz https://github.com/prometheus/prometheus/releases/download/v3.16.0/prometheus-3.16.0.linux-amd64.tar.gz
+          echo "68727009472a2c02e1ff7f062fd5b3e637285bffc8fc2d340c76fb449d6e0f34  prometheus.tar.gz" | sha256sum -c -
+          tar -xzf prometheus.tar.gz --strip-components=1 -C "$RUNNER_TEMP" prometheus-3.16.0.linux-amd64/promtool
+          PATH="$RUNNER_TEMP:$PATH" npm run test:rules
+
       - name: Maintenance HTML check (FR-50)
         run: npm run check:maintenance-html
 

@@ -1,0 +1,69 @@
+# Alert rules (SDD 4.6.3, FR-39 ~ FR-41, NFR-12). Tests: tests/rules/ (npm run test:rules).
+# TargetDown comes from the chart's default rules.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: seren-infra
+  namespace: monitoring
+  annotations:
+    # The CRD comes from Application monitoring-stack, which may sync after this one.
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  groups:
+    - name: nodes
+      rules:
+        - alert: NodeNotReady
+          expr: kube_node_status_condition{condition="Ready",status="true"} == 0
+          for: 5m
+          labels: { severity: critical }
+          annotations:
+            summary: "Node {{ $labels.node }} is not Ready"
+        - alert: NodeDiskHigh
+          expr: 1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs"} > 0.85
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: "Disk {{ $labels.mountpoint }} on {{ $labels.node }} is over 85%"
+        - alert: NodeMemoryHigh
+          expr: 1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes > 0.9
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: "Memory on {{ $labels.node }} is over 90%"
+        - alert: ControlPlaneMemoryHigh
+          expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes > 0.8) and on (node) kube_node_role{role="control-plane"}
+          for: 30m
+          labels: { severity: warning }
+          annotations:
+            summary: "Control plane memory on {{ $labels.node }} is over 80%"
+    - name: workloads
+      rules:
+        - alert: LastSuccessTooOld
+          # One expr per contract entry alerts.lastSuccess[] (SDD 4.9.1). The content backup: 26 hours.
+          expr: time() - content_backup_last_success_timestamp_seconds > 26 * 3600
+          labels: { severity: warning }
+          annotations:
+            summary: "Content backup of {{ $labels.project }} has not succeeded for 26 hours"
+        - alert: VeleroBackupTooOld
+          # A PartiallyFailed or Failed backup does not move this timestamp, so it ends up here too.
+          expr: time() - velero_backup_last_successful_timestamp{schedule!=""} > 26 * 3600
+          labels: { severity: warning }
+          annotations:
+            summary: "Velero schedule {{ $labels.schedule }} has not completed for 26 hours"
+        - alert: JobFailed
+          expr: kube_job_failed{condition="true"} > 0
+          labels: { severity: warning }
+          annotations:
+            summary: "Job {{ $labels.namespace }}/{{ $labels.job_name }} failed"
+        - alert: PodUnschedulable
+          expr: kube_pod_status_unschedulable == 1
+          for: 15m
+          labels: { severity: warning }
+          annotations:
+            summary: "Pod {{ $labels.namespace }}/{{ $labels.pod }} cannot be scheduled"
+        - alert: ArgoAppUnhealthy
+          expr: argocd_app_info{health_status="Degraded"} or argocd_app_info{sync_status="Unknown"} or argocd_app_info{sync_status="OutOfSync",autosync_enabled="true"}
+          for: 15m
+          labels: { severity: warning }
+          annotations:
+            summary: "Argo CD application {{ $labels.name }} is degraded or not syncing"

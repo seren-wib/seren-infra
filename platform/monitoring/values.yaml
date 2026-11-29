@@ -1,0 +1,96 @@
+# kube-prometheus-stack Helm values (version in platform/argocd/monitoring.yaml). SDD 4.6.1.
+fullnameOverride: monitoring
+
+# The control plane static pods still serve their metrics on localhost only. Opening them restarts
+# those pods, so scraping them waits (SDD 12.2). kube-proxy is not installed.
+kubeEtcd:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+defaultRules:
+  create: true
+  rules:
+    etcd: false
+    kubeProxy: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeControllerManager: false
+  disabled:
+    # platform/monitoring/rules/ has the same condition with the shorter time of SDD 4.6.3.
+    KubeNodeNotReady: true
+
+prometheusOperator:
+  nodeSelector: { provider: homelab }
+  admissionWebhooks:
+    patch:
+      nodeSelector: { provider: homelab }
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 256Mi }
+
+prometheus:
+  prometheusSpec:
+    replicas: 1
+    nodeSelector: { provider: homelab }
+    retention: 15d
+    retentionSize: 16GiB
+    scrapeInterval: 30s
+    ruleSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: local-path
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: 20Gi
+    resources:
+      requests: { cpu: 200m, memory: 1Gi }
+      limits: { memory: 2Gi }
+
+alertmanager:
+  alertmanagerSpec:
+    replicas: 1
+    nodeSelector: { provider: homelab }
+    # The whole configuration, mail account included, is a SOPS Secret (SDD 4.6.4).
+    useExistingSecret: true
+    configSecret: alertmanager-config
+    resources:
+      requests: { cpu: 20m, memory: 64Mi }
+      limits: { memory: 128Mi }
+
+grafana:
+  nodeSelector: { provider: homelab }
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  ingress:
+    enabled: false # reached only through kubectl port-forward (FR-42)
+  resources:
+    requests: { cpu: 50m, memory: 256Mi }
+    limits: { memory: 512Mi }
+
+kube-state-metrics:
+  nodeSelector: { provider: homelab }
+  resources:
+    requests: { cpu: 20m, memory: 64Mi }
+    limits: { memory: 256Mi }
+
+prometheus-node-exporter:
+  # Runs on every node, the control plane included (FR-36).
+  resources:
+    requests: { cpu: 20m, memory: 32Mi }
+    limits: { memory: 64Mi }
+  prometheus:
+    monitor:
+      relabelings:
+        - sourceLabels: [__meta_kubernetes_pod_node_name]
+          targetLabel: node
