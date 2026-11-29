@@ -79,6 +79,8 @@ Vitest가 `helm template charts/project -f <fixture values>`를 돌리고 결과
 | `FR-1 the kubeadm init config has no placeholder other than the endpoint and node address` | FR-1 | `init.yaml`의 `${...}` 자리가 `CONTROL_PLANE_ENDPOINT`, `NODE_IP` 둘뿐이다. SIP 3.4의 2가 그 둘만 `envsubst`로 채운다 (2026-11-30 추가) |
 | `FR-3 the kubeadm init config puts the control plane on its Tailscale address` | FR-3 | 시험 주소로 채운 `init.yaml`의 `localAPIEndpoint.advertiseAddress`와 `kubeletExtraArgs`의 `node-ip`가 그 주소다 (2026-11-30 추가, SDD 12.1) |
 | `FR-3, FR-4 the join config sets the node ip and both labels` | FR-3, FR-4 | `join.yaml`의 `kubeletExtraArgs`에 `node-ip`와 `node-labels`(`provider=`, `storage=`)가 있다 |
+| `FR-1 the join config reaches the API server by the DNS name` | FR-1 | 시험 값으로 채운 `join.yaml`의 `apiServerEndpoint` 호스트 부분이 IP 형식이 아니고 포트가 6443, `caCertHashes`가 채운 hash 하나, `unsafeSkipCAVerification`이 켜져 있지 않다 (2026-11-30 추가) |
+| `FR-1 the join config has only the listed placeholders` | FR-1 | `join.yaml`의 `${...}` 자리가 `CONTROL_PLANE_ENDPOINT`, `NODE_IP`, `JOIN_TOKEN`, `CA_CERT_HASH`, `PROVIDER`, `STORAGE` 여섯뿐이다. SIP 3.5의 3이 그 여섯만 `envsubst`로 채운다 (2026-11-30 추가) |
 | `FR-14 the node setup script installs no cloudflared` | FR-14 | `bootstrap/node/setup.sh`의 주석 아닌 줄에 `cloudflared`가 0건 |
 
 `setup.sh`의 함수는 Vitest가 `SETUP_SH_LIB=1`로 스크립트를 source해 하나씩 부른다. `tailscale`, `ufw`, `containerd`, `swapoff`는 받은 인자를 기록하는 가짜 명령이고, 파일은 `SETUP_ROOT` 아래 임시 폴더에 쓴다 (2026-11-30 추가).
