@@ -188,6 +188,13 @@
 - 2026-11-30 방문자 경로: 지금 방문자 요청은 control plane의 Gateway proxy를 타지 않는다. Cilium은 요청을 보낸 Pod가 있는 노드의 Envoy로 보내고, `cloudflared` Pod 2개와 시험 backend는 모두 homelab-01에 있다(control plane은 taint). 두 번째 worker가 붙으면 노드 사이 길을 탄다.
 - 2026-11-30: StorageClass `local-path`에 `defaultVolumeType: local`을 단다. 복구 시험에서 Velero가 PV를 건너뛰었는데(`hostPath volume which is not supported for pod volume backup`) backup은 `Completed`였다. provisioner의 기본 volume type이 `hostPath`다. 고친 뒤 같은 시험에서 PodVolumeBackup 52,428,821 bytes `Completed`(13초), namespace를 지우고 복구 `Completed`(16초), 파일 4개의 hash가 같았다. 남은 것: 그 전에 만든 Prometheus PV는 `hostPath`로 남는다(백업 대상이 아니다). 버린 것: PVC마다 `volumeType: local` annotation (프로젝트가 빠뜨리면 조용히 백업에서 빠진다). 받아들인 것: `Completed`만으로는 PV가 들어갔는지 모른다. PV가 있는 프로젝트를 올릴 때 PodVolumeBackup을 같이 본다. 이유: 테스트 용이성, 유지보수성. (Claude Sonnet 5.5 결정, 개발자 위임)
 
+#### 순서 3의 남은 확인을 하며 재고 정한 것 (2026-11-30)
+
+- 2026-11-30 STP 8 순서 2: ingress 규칙이 404 하나뿐인 Tunnel 파일을 머지하니(PR #73) 시험 hostname이 404 5/5였고, 원래 파일로 되돌리니(PR #74) 200 5/5였다. Secret 이름은 머지 3초 안에 바뀌었다. connector는 2개이고 암호 파일에 `sops` metadata가 있고 두 노드의 systemd unit에 `cloudflared`가 0개다. rollout은 첫 번째가 4분을 넘겼고 두 번째가 321초였다. 새 connector가 `quic` dial을 되풀이하다(로그로 본 한 Pod는 약 90초) `http2`로 바꾼 뒤에야 ready가 됐다. `maxUnavailable: 0`이라 그동안 옛 Pod가 응답했다.
+- 2026-11-30: `cloudflared`에 `--protocol http2`를 고정한다. 두 connector를 다시 띄운 값(PR #76 머지 뒤): ready까지 11초와 2초, quic 에러 0건, 시험 hostname 200 5/5. 위 "기본 protocol 설정(자동)을 그대로 둔다"를 바꾼다. 버린 것: 자동 유지 (connector 둘이 한꺼번에 다시 뜨면 fallback 시간만큼 방문자가 끊긴다), `quic`이 되게 UDP 7844나 Pod MTU를 고치기 (원인을 안 쟀다. 원인을 알면 다시 본다). 이유: 유지보수성. (Claude Sonnet 5.5 결정, 개발자 위임)
+- 2026-11-30 NFR-19의 원인: `test-smoke`를 replica 0으로 줄이고 20초 뒤에도 homelab-01의 Envoy는 그 backend cluster에 host 2개를 `healthy`로 갖고 있었고 `update_success`가 그대로였다. 지운 endpoint 목록이 Envoy에 안 가서 없는 Pod 주소에 연결하다 backend cluster의 연결 timeout(Cilium이 `connectTimeout`을 안 적어 Envoy 기본 5초, Helm `proxy-connect-timeout=2`는 이 cluster에 안 걸린다)을 다 쓴다. Cilium의 동작인지 설정인지는 못 정했다(같은 보고를 한 번 검색해 못 찾았다). 5초 안에 들게 하는 안은 HTTPRoute `timeouts.backendRequest`(느린 정상 응답도 끊는다. Worker `fetch` timeout을 두지 않기로 한 것과 같은 걸림), Cilium에 보고하고 판 올리기, NFR-19의 측정 조건을 다시 정하기다. 개발자와 정할 일이라 설정은 안 바꿨다(협의 전).
+- 2026-11-30 FR-17(SDD 3.3 스파이크의 일부): Cilium 1.20.5 chart에서 Gateway 요청 기록을 끄는 값으로 찾은 것은 전체 스위치 `envoy.log.accessLogEnabled` 하나다. route별 설정은 chart 값에서 못 찾았다(전부 확인한 것은 아니다). 전체를 끄면 `l7Flow: true` 프로젝트의 L7 flow(FR-18의 켠 경우)도 같이 안 보일 것으로 보인다(안 쟀다). kind에서 `l7Flow` 끔 namespace에 HTTP flow 22건, 켬 44건이었다. 전체 끄기와 12.2의 Envoy Gateway 안 가운데 고르는 것은 협의 전이고 cluster 설정은 안 바꿨다.
+
 ### 12.2 미결
 
 - control plane의 etcd, scheduler, controller-manager metric (4.6.1): 지금 안 하는 이유: static Pod를 다시 띄우면 3.1의 fsync 측정이 처음부터가 된다. 다시 정하는 신호: 3.1의 T1(2026-12-01 04:35 KST 뒤)을 잰 때.
