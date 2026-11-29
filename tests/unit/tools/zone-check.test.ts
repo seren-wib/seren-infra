@@ -58,4 +58,26 @@ describe("zone check", () => {
     expect(out).toContain("bot_management.fight_mode");
     expect(out).not.toContain(FAKE_ZONE_ID);
   });
+
+  it("FR-19 zone-check checks every zone in CLOUDFLARE_ZONE_ID", async () => {
+    const second = "11111111111111111111111111111111";
+    const drifted = matchingState();
+    drifted.settings = drifted.settings.map((s) => (s.id === "rocket_loader" ? { ...s, value: "on" } : s));
+    const both: typeof fetch = async (input, init) => {
+      const url = String(input);
+      return url.includes(second) ? fakeApi(drifted)(url.replace(second, FAKE_ZONE_ID), init) : fakeApi(matchingState())(input, init);
+    };
+    const lines: string[] = [];
+    const code = await runZoneCheck({
+      zoneFile: ZONE_FILE,
+      env: { CLOUDFLARE_API_TOKEN: "fake-token", CLOUDFLARE_ZONE_ID: `${FAKE_ZONE_ID}, ${second}` },
+      fetch: both,
+      log: (line) => lines.push(line),
+    });
+    expect(code).toBe(1);
+    const out = lines.join("\n");
+    expect(out).toContain("zone 2 settings.rocket_loader");
+    expect(out).not.toContain("zone 1 settings.");
+    expect(out).not.toContain(second);
+  });
 });

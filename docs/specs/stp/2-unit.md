@@ -87,6 +87,7 @@ Cloudflare API 응답은 `tests/fixtures/cloudflare/`의 JSON이다. zone ID와 
 | `FR-19 zoneDiff reports a setting that differs from zone.yaml` | FR-19 | Rocket Loader가 켜진 응답에서 차이 1건(항목 이름, 원하는 값, 실제 값)이 나온다 |
 | `FR-19 zoneDiff reports nothing when the zone matches` | FR-19 | SDD 4.3.6 표와 같은 응답에서 차이 0건 |
 | `FR-19 zone-check exits non-zero and lists every difference` | FR-19 | 차이 2건인 응답에서 명령이 0이 아닌 코드로 끝나고 두 항목을 모두 출력한다 |
+| `FR-19 zone-check checks every zone in CLOUDFLARE_ZONE_ID` | FR-19 | `CLOUDFLARE_ZONE_ID`에 zone 둘을 쉼표로 넣고 둘째 zone만 Rocket Loader가 켜져 있으면, 명령이 1로 끝나고 차이가 `zone 2`로 표시되며 출력에 zone ID가 없다 (2026-11-30 추가, SDD 4.3.6)
 
 ### 2.6 alert rule (`platform/monitoring/rules/`)
 
