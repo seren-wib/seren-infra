@@ -72,7 +72,7 @@ preview 환경은 두지 않는다. 프로젝트 레포의 preview는 그 프로
 | open-iscsi, NFS client | 모든 노드 | 배포판 패키지. 지금은 쓰지 않고 Longhorn을 들일 때 쓴다 (SPMP 8.1) |
 | ufw | 모든 노드 | 배포판 패키지. `tailscale0` 말고 들어오는 연결을 막는다 (SDD 4.1.3) |
 | Cilium | cluster | Helm chart, `bootstrap/cilium/values.yaml`. 운영자가 한 번 넣는다. chart 1.20.5, Gateway API CRD v1.6.3 standard channel (2026-11-30) |
-| Argo CD, KSOPS, Argo CD Image Updater | cluster | Helm chart, `bootstrap/argocd/`. 그 뒤로는 Argo CD가 자기를 관리한다 (`platform/argocd/`). chart `argo/argo-cd` 10.20.0(Argo CD v3.6.3), KSOPS image `viaductoss/ksops:v4.5.1`(2026-11-30). Image Updater는 아직 안 골랐다 |
+| Argo CD, KSOPS, Argo CD Image Updater | cluster | Helm chart, `bootstrap/argocd/`. 그 뒤로는 Argo CD가 자기를 관리한다 (`platform/argocd/`). chart `argo/argo-cd` 10.20.0(Argo CD v3.6.3), KSOPS image `viaductoss/ksops:v4.5.1`(2026-11-30). Image Updater chart 1.5.0(v1.5.0), `platform/argocd/image-updater.yaml` |
 | local-path-provisioner | cluster | `platform/storage/` (Argo CD) |
 | `cloudflared` | cluster | container image, 버전 tag 고정, `--no-autoupdate` (`platform/cloudflared/`) |
 | kube-prometheus-stack, Pushgateway | cluster | Helm chart (`platform/monitoring/`) |
