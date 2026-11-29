@@ -22,7 +22,7 @@
 | GitHub | Argo CD → 레포, Image Updater → 레포 | 원하는 상태를 읽고 image tag를 쓴다 (FR-28, FR-31) |
 | GHCR | 노드 → GHCR | container image를 받는다 |
 | Google Drive | 백업 CronJob → Drive | 블로그 콘텐츠 백업 (FR-45) |
-| alert 수신 채널 | Alertmanager → 운영자 | alert (FR-39). 채널은 SDD에서 고른다 |
+| alert 수신 채널 (메일) | Alertmanager → 운영자 | alert (FR-39). 채널은 메일이다 (2026-11-30 변경. 이전에는 "SDD에서 고른다"였다, SDD 12.1) |
 
 ### 6.4 workload contract
 

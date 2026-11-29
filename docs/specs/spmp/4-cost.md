@@ -11,11 +11,12 @@ Google Cloud 단가는 2026-11-29에 Google Cloud SKU 목록(https://cloud.googl
 | control plane 외부 IPv4 주소 | 월 3.65달러 (시간당 0.005달러) | External IP Charge on a Standard VM. 고정 주소로 예약만 해 두고 안 쓰면 다른 SKU(Static Ip Charge)로 청구된다. 외부 주소가 필요한지(Tailscale 연결, 패키지 받기)는 SDD에서 정한다 |
 | control plane에서 나가는 트래픽 | GiB당 0.19달러 (서울 → 한국, 월 1,024 GiB까지) | Network Internet Data Transfer Out from Seoul to South Korea. homelab 노드와 주고받는 apiserver·kubelet·Cilium 트래픽이 Tailscale을 거쳐 인터넷으로 나간다. 양은 안 쟀다. cluster를 띄우고 1주 뒤 청구 보고서로 잰다 |
 | control plane 합계 (추정) | 월 38.93달러 + 나가는 트래픽 | VM 31.38 + 30 GiB Balanced 3.90 + 외부 주소 3.65. 무료 몫 10달러를 빼면 추가 지출은 월 28.93달러 + 트래픽이다. 체험 크레딧이 남은 동안(만료 2027-02-28, 콘솔 표시)은 크레딧에서 나가고, 그 뒤에는 유료 계정에서 나간다 (8.1) |
-| Google Cloud worker VM | 미정 | 붙일 때 정한다 (8.2). 참고 단가(VM만, 디스크·주소 별도): e2-medium 월 31.38달러, e2-standard-2(2 vCPU, 8 GB) 월 62.75달러(0.02802642 × 2 + 0.00373911 × 8 = 시간당 0.08597달러, 계산값) |
+| Google Cloud worker VM | 미정 | 붙일 때 정한다 (8.2). 참고 단가(VM만, 디스크·주소 별도): e2-small(공유 코어 0.5 vCPU 과금, 2 GB) 월 약 15.69달러(계산값, 2026-11-30 추가. 20 GiB Balanced 2.60달러와 외부 주소 3.65달러를 더하면 21.94달러), e2-medium 월 31.38달러, e2-standard-2(2 vCPU, 8 GB) 월 62.75달러(0.02802642 × 2 + 0.00373911 × 8 = 시간당 0.08597달러, 계산값) |
 | AWS EC2 worker node | 미정 (크레딧에서 낼 예정) | AWS 크레딧 잔액과 만료일은 확인 전이다(개발자가 콘솔에서 본다). instance 크기와 region을 정하지 않아 시간당 단가와 outbound data transfer 단가를 아직 안 쟀다. homelab·control plane과 주고받는 Tailscale 트래픽도 EC2 outbound data transfer로 청구된다. region을 정할 때 AWS 요금표에서 재서 적는다 (8.2) |
 | Cloud Storage bucket (Velero) | GiB당 월 0.023달러 | Standard Storage Seoul. 쓰기·목록 작업(Class A)은 월 5,000건까지 무료, 그 뒤 1,000건당 0.005달러. 읽기 작업(Class B)은 월 50,000건까지 무료, 그 뒤 1,000건당 0.0004달러. 백업 크기는 안 쟀다 |
 | 시험용 e2-micro VM (kibotos-blog) | 안 잼 | kibotos-blog Google Cloud 프로젝트와 함께 2026-11-29에 지웠다. 띄워 둔 동안의 하루 청구액은 2026-11-30 이후 청구 보고서에서 본다 |
 | Tailscale | 0원 | Personal 플랜: 사용자 6명, 사용자 기기 무제한, tag를 단 리소스(서버, subnet router 같은 것) 50개 포함, 넘으면 하나에 달마다 1달러 (https://tailscale.com/pricing, 2026-11-29 읽음). cluster 노드는 서버라 tag 리소스로 센다. 같은 페이지에 tag 리소스 한도는 아직 강제하지 않는다고 적혀 있다 |
+| Google Cloud Monitoring uptime check와 메일 alert | 확인 전 | (2026-11-30 추가) 가격 페이지를 읽지 못했다. 확인한 것은 uptime check 하나에 checker가 최소 셋이라는 것뿐이다(Google Cloud 문서 "uptime-checks"). 구현 순서 4 전에 무료 한도와 확인 간격을 확인한다 |
 | Cloudflare Tunnel, zone 설정 | 0원 | 무료 플랜. kibotos-blog 스파이크에서 무료 플랜으로 돌렸다 |
 | Cloudflare Workers (점검 화면) | 무료 플랜을 목표로 한다 | 무료 한도는 하루 요청 10만 건이고 zone 전체 합이다(블로그 + Stairno). 하루 요청 수는 안 쟀다. 하루 요청 수를 7일 재서 한도의 절반을 넘으면 다시 정한다 (5.2) |
 | GitHub (레포, Actions, GHCR) | 0원 | public 레포와 public package |
