@@ -21,7 +21,7 @@
 | image 이름과 tag 규칙 | `image.name`, `image.tagPattern` | GHCR 경로, 정규식 | `<코드 sha7>-<콘텐츠 hash7>` (12.1) |
 | hostname | `route.hostnamesFile` | SOPS 파일 | 레포 밖 |
 | 화면이 아닌 경로 패턴 | Worker 설정 `nonPagePrefixes`, `nonPageHeaders` | 경로 prefix 목록, 헤더 이름 | `/_next/`, `/data/`, `/og/`, `/static/`, 헤더 `RSC` |
-| 점검 HTML (언어별) | Worker 설정 `locales` | 외부 파일을 부르지 않는 HTML 하나 | 한·영 두 벌 |
+| 점검 HTML (언어별) | Worker 설정 `locales` | 외부 파일을 부르지 않는 HTML 하나. 파일 원본은 이 레포이고 프로젝트는 문구 규칙을 준다 (SRS 7.1, 2026-11-30 추가) | 한·영 두 벌 |
 | 주소 → 언어 규칙 | Worker 설정 `pickLocale`, `defaultLocale` | prefix → 언어 | `/en` → `en`, 나머지 `kr` |
 | 백업 대상 폴더, 검사 규칙, 주기 | `backup.path`, `backup.check`, `backup.schedule` | 노드 경로, 스크립트 이름, cron | 콘텐츠 폴더, 백업 부품의 검사 규칙, 하루 한 번 |
 | 마지막 성공 시각 metric과 기준 | `alerts.lastSuccess[]` | metric 이름, 기준 시간 | `content_backup_last_success_timestamp_seconds`, 26시간 |

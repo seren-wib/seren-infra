@@ -50,7 +50,7 @@ export default {
 - `maintenanceResponse`: 화면 요청이면 `pickLocale`이 고른 언어의 HTML, 아니면 빈 본문 `text/plain`이다.
 - 헤더: 상태 503, `Retry-After: 60`, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`.
 - `Retry-After`는 60초다. kibotos-blog의 두 값(스파이크 60, SDD 600) 중 짧은 쪽을 고른다. 이 cluster에서 origin이 못 받는 흔한 경우는 rollout이나 노드 장애이고 NFR-8의 목표가 60초라, 크롤러가 10분 뒤에야 다시 오게 할 이유가 없다. (협의 결정. 12.2를 닫는다)
-- HTML 내용(문구, 모양)은 프로젝트가 준다. Worker는 HTML을 바꾸지 않는다. HTML은 외부 파일(script, CSS, 글꼴, 그림)을 부르지 않아야 한다(contract). `npm run check:maintenance-html`(`tools/maintenance-html/`)이 `workers/maintenance/projects/*/`의 HTML에서 `src`, `href`, CSS `url()`, `@import`가 `data:`나 `#` 조각 말고 다른 곳을 가리키면 실패한다. CI `unit` 작업과 `worker-deploy.yml`의 `wrangler deploy` 앞에서 돈다 (FR-50, 2026-11-30 추가).
+- HTML 파일의 원본은 이 레포 `workers/maintenance/projects/<project>/`이고, 문구와 모양은 그 프로젝트 SRS의 규칙을 따른다 (SRS 7.1) (2026-11-30 변경. 이전에는 "HTML 내용(문구, 모양)은 프로젝트가 준다"였다). Worker는 HTML을 바꾸지 않는다. HTML은 외부 파일(script, CSS, 글꼴, 그림)을 부르지 않아야 한다(contract). `npm run check:maintenance-html`(`tools/maintenance-html/`)이 `workers/maintenance/projects/*/`의 HTML에서 `src`, `href`, CSS `url()`, `@import`가 `data:`나 `#` 조각 말고 다른 곳을 가리키면 실패한다. CI `unit` 작업과 `worker-deploy.yml`의 `wrangler deploy` 앞에서 돈다 (FR-50, 2026-11-30 추가).
 
 #### 4.4.4 단위 테스트 자리
 

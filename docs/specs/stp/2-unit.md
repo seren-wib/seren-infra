@@ -4,7 +4,7 @@ cluster 없이 도는 테스트다. CI의 `unit` 작업(2.1, 2.3 ~ 2.7)과 `mani
 
 ### 2.1 점검 Worker (`workers/maintenance/`)
 
-`handle(request, fetch, config)`에 가짜 `fetch`와 시험 프로젝트 설정 둘을 넣는다. 시험 설정의 점검 HTML은 `tests/fixtures/maintenance/`의 짧은 HTML이다. 프로젝트의 실제 HTML 내용(문구, 언어)은 그 프로젝트의 테스트가 보고, 배포되는 HTML이 외부 파일을 부르지 않는지는 2.4의 FR-50 검사가 본다 (SRS 3.4) (2026-11-30 변경. 이전에는 외부 파일을 부르지 않는지도 프로젝트 테스트 몫이었다). kibotos-blog STP 2.7(301a0e7)의 FR 행 7개 중 6개를 옮긴 것이다. 문구를 보던 부분과 kibotos-blog FR-235(점검 HTML이 다른 파일을 부르지 않음) 테스트는 블로그에 남기고, 대비 hostname 테스트 4개(kibotos-blog NFR-38)는 대비 경로를 버렸으므로 옮기지 않는다 (SDD 4.4).
+`handle(request, fetch, config)`에 가짜 `fetch`와 시험 프로젝트 설정 둘을 넣는다. 시험 설정의 점검 HTML은 `tests/fixtures/maintenance/`의 짧은 HTML이다. 프로젝트의 실제 HTML 내용(문구, 언어)은 그 프로젝트 SRS의 규칙을 따르고(파일 원본은 이 레포, SRS 7.1), 배포되는 HTML이 외부 파일을 부르지 않는지는 2.4의 FR-50 검사가 본다 (SRS 3.4) (2026-11-30 변경. 이전에는 외부 파일을 부르지 않는지도 프로젝트 테스트 몫이었다). kibotos-blog STP 2.7(301a0e7)의 FR 행 7개 중 6개를 옮긴 것이다. 문구를 보던 부분과 kibotos-blog FR-235(점검 HTML이 다른 파일을 부르지 않음) 테스트는 블로그에 남기고, 대비 hostname 테스트 4개(kibotos-blog NFR-38)는 대비 경로를 버렸으므로 옮기지 않는다 (SDD 4.4).
 
 | 테스트 | SRS | 기대 |
 | --- | --- | --- |
