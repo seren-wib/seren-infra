@@ -76,6 +76,7 @@
 
 ### 12.2 미결
 
+- 점검 Worker의 origin `fetch` timeout (NFR-19): origin이 연결을 받고 응답하지 않으면 Cloudflare가 100초 뒤 524를 주고, 그동안 점검 화면이 나가지 않아 NFR-19의 5초를 넘는다. `fetch`를 몇 초 뒤 끊고 점검 응답을 내면 5초 안에 들지만, 5초보다 오래 걸리는 정상 응답(큰 파일, 느린 첫 요청)도 점검 화면으로 바뀐다. 지금 안 정하는 이유: 이 cluster에서 origin이 매달리는 경우가 실제로 생기는지(Gateway가 backend 없을 때 바로 응답하는지) 안 쟀고, 프로젝트의 가장 느린 정상 응답 시간도 모른다. 다시 정하는 신호: SIP 5의 Gateway 응답 코드 확인과 STP 8 순서 4의 측정. 그때까지 NFR-19의 측정은 origin을 내린(replica 0) 경우만 본다. (Claude Opus 5.5 제안, 협의 전) (2026-11-30 추가)
 - 노드가 있는 모든 사이트의 공인 주소 포트 스캔 (NFR-1, NFR-2): 80, 443이 닫혀 있는지 아직 안 쟀다. 지금 안 하는 이유: 측정은 cluster로 전환하기 직전 상태에서 해야 뜻이 있다. 다시 정하는 신호: SIP의 설치 테스트. 사이트(homelab이 있는 곳, cloud worker)가 늘 때마다 다시 잰다. (kibotos-blog SDD 12.2:155에서 옮김. 측정 대상을 집 하나에서 모든 사이트로 넓혔다)
 - 공용 Worker의 하루 요청 수 (NFR-15): Worker는 cache에 있는 요청도 한 번씩 센다. 무료 한도(하루 10만 건)는 zone 전체(블로그, Stairno)가 나눠 쓴다. 지금 안 정하는 이유: 전환 뒤 요청 수를 아직 안 쟀다. 다시 정하는 신호: 전환 뒤 일주일의 Cloudflare 요청 수. 한도의 절반을 넘으면 route를 화면 주소로 좁히거나 사용자 정의 오류 화면으로 바꾼다. (kibotos-blog SDD 12.2:157에서 옮김)
 - Gateway가 backend 없을 때 내는 응답 코드 (FR-22): 공용 Worker의 "origin에 닿지 못함" 목록(kibotos-blog는 502, 504, 520 ~ 527, 530)에 그 코드가 들어가야 점검 화면이 나간다. 지금 안 정하는 이유: Gateway 구현과 설정에 따라 다르고 cluster가 없다. 다시 정하는 신호: cluster를 세운 뒤 backend를 0으로 줄여 잰 값. (Claude Opus 5.5 결정, 개발자 위임, kibotos-blog Lead 세션)
