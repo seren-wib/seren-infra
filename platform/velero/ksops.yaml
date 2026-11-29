@@ -1,0 +1,12 @@
+# gcs.sops.yaml holds Secret velero-gcs and BackupStorageLocation default (the bucket name stays encrypted, DR-2).
+apiVersion: viaduct.ai/v1
+kind: ksops
+metadata:
+  name: velero
+  annotations:
+    config.kubernetes.io/function: |
+      exec:
+        path: ksops
+files:
+  - gcs.sops.yaml
+  - repo-credentials.sops.yaml

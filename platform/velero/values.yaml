@@ -1,0 +1,35 @@
+# Velero Helm values (chart vmware-tanzu/velero, version in platform/argocd/velero.yaml).
+# The storage location is not a chart value: it comes from gcs.sops.yaml with the bucket name encrypted.
+image:
+  tag: v1.18.2
+initContainers:
+  - name: velero-plugin-for-gcp
+    image: velero/velero-plugin-for-gcp:v1.14.4 # 1.14.x pairs with Velero 1.18
+    volumeMounts:
+      - mountPath: /target
+        name: plugins
+credentials:
+  useSecret: true
+  existingSecret: velero-gcs
+configuration:
+  backupStorageLocation: null
+  volumeSnapshotLocation: null
+  uploaderType: kopia
+snapshotsEnabled: false
+deployNodeAgent: true
+# The chart's CRD upgrade Job needs a kubectl image. Argo CD applies the CRDs from the chart instead.
+upgradeCRDs: false
+cleanUpCRDs: false
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+nodeAgent:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 1Gi
