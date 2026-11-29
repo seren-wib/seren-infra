@@ -1,0 +1,95 @@
+# Content backup (SDD 4.7.4, FR-45 ~ FR-47). The namespace is a platform one, so the read-only
+# hostPath is outside the project namespace rules (DR-8) and needs the privileged level (SDD 9).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: backup
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: content-backup
+  namespace: backup
+spec:
+  schedule: "0 4 * * *"
+  # Remove when the blog content folder is on the content node (SPMP 3 order 5). Until then a run could only fail.
+  suspend: true
+  timeZone: Asia/Seoul
+  concurrencyPolicy: Forbid
+  # A run missed while the node was off happens once when it comes back.
+  startingDeadlineSeconds: 86400
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          nodeSelector:
+            content: kibotos-blog # values of the project contract (SDD 4.9.1)
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: rclone/rclone:1.76.0
+              # rclone rewrites its config when it refreshes the access token, and a Secret mount is read-only.
+              command: ["/bin/sh", "-c", "cp /etc/rclone/rclone.conf /tmp/rclone.conf && exec /bin/sh /scripts/run.sh"]
+              env:
+                - name: CONTENT_DIR
+                  value: /content
+                - name: BACKUP_REMOTE
+                  value: gdrive:seren-infra-backup/kibotos-blog
+                - name: BACKUP_PROJECT
+                  value: kibotos-blog
+                - name: PUSHGATEWAY_URL
+                  value: http://pushgateway.monitoring.svc:9091
+                - name: RCLONE_CONFIG
+                  value: /tmp/rclone.conf
+                - name: HOME
+                  value: /tmp
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  memory: 512Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: content
+                  mountPath: /content
+                  readOnly: true
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: rclone
+                  mountPath: /etc/rclone
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: content
+              hostPath:
+                path: /srv/local-path/content/kibotos-blog
+                type: Directory
+            - name: scripts
+              configMap:
+                name: content-backup-scripts
+            - name: rclone
+              secret:
+                secretName: rclone-drive
+                defaultMode: 0444
+            - name: tmp
+              emptyDir: {}
