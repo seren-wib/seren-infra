@@ -1,4 +1,4 @@
-### 4.5 GitOps와 배포 (FR-27 ~ FR-35)
+### 4.5 GitOps와 배포 (FR-27 ~ FR-35, NFR-20, NFR-22 ~ NFR-25)
 
 | 항목 | 내용 |
 | --- | --- |
@@ -71,9 +71,10 @@ spec:
 
 - Argo CD UI와 CLI는 운영자가 `kubectl port-forward`로 `argocd-server`에 붙는다(운영 접근). Service를 밖에 내지 않는다. `argocd app list`에 sync, health가 나오고 image는 `argocd app get`의 summary에 나온다.
 
-#### 4.5.8 CI manifest 검사 (FR-35)
+#### 4.5.8 CI manifest 검사 (FR-35, NFR-20, NFR-22 ~ NFR-25)
 
-- `.github/workflows/check.yml`이 PR마다 돈다. 정책 검사의 대상은 `projects/`의 프로젝트 manifest다(SRS FR-35). `platform/`의 구성 요소(콘텐츠 백업 CronJob의 hostPath 같은 것)는 정책 검사 대상이 아니고 schema 검사만 받는다: `kubeconform`(schema), 정책 검사(`tools/manifest-policy/`, readiness probe 없음·requests 없음·`latest`나 tag 없는 image·hostPath volume·다른 namespace를 쓰는 resource(DR-6)·`nodeName`과 `kubernetes.io/hostname` nodeSelector와 IP `hostAliases`(DR-4, DR-7). 뒤의 둘은 STP 2.2가 더했고 2026-11-30 SRS FR-35에 들어갔다), SOPS 검사(`kind: Secret`인데 `sops` metadata가 없음, NFR-4), secret scan(gitleaks, NFR-3), CIDR 겹침(NFR-13). 정책 검사 도구는 Kyverno CLI다 (STP 1.4). 필수 check 목록은 STP 7.2에 있다.
+- `.github/workflows/check.yml`이 PR마다 돈다. 정책 검사의 대상은 `projects/`의 프로젝트 manifest다(SRS FR-35). `platform/`의 구성 요소(콘텐츠 백업 CronJob의 hostPath 같은 것)는 정책 검사 대상이 아니고 schema 검사만 받는다: `kubeconform`(schema), 정책 검사(`tools/manifest-policy/`, readiness probe 없음·requests 없음·`latest`나 tag 없는 image·hostPath volume·다른 namespace를 쓰는 resource(DR-6)·`nodeName`과 `kubernetes.io/hostname` nodeSelector와 IP `hostAliases`(DR-4, DR-7). 뒤의 둘은 STP 2.2가 더했고 2026-11-30 SRS FR-35에 들어갔다. 2026-11-30 추가: container 권한 규칙 여덟 개(`privileged`, `allowPrivilegeEscalation`, `runAsNonRoot`, `capabilities.drop: [ALL]`, `seccompProfile.type: RuntimeDefault`, `hostNetwork`, `hostPID`, `hostIPC`, NFR-20. PSA `restricted`의 요구와 같게 맞췄다), Pod의 `automountServiceAccountToken: false`(NFR-22), RoleBinding·ClusterRoleBinding(NFR-23)), SOPS 검사(`kind: Secret`인데 `sops` metadata가 없음, NFR-4), secret scan(gitleaks, NFR-3), CIDR 겹침(NFR-13). 정책 검사 도구는 Kyverno CLI다 (STP 1.4). 필수 check 목록은 STP 7.2에 있다.
+- 의존성과 image 취약점 (2026-11-30 추가, NFR-24, NFR-25): `check.yml`의 `audit` 작업이 `npm audit --audit-level=high`(레포 루트 `package.json` 하나, 점검 Worker와 `tools/`가 같이 쓴다)와 Trivy image scan을 돌린다. Trivy는 `projects/`와 `platform/`을 렌더링한 manifest에서 image 목록을 뽑아 `--severity CRITICAL --ignore-unfixed --exit-code 1`로 본다. PR과 `main` push 말고 하루 한 번 schedule로도 돈다(새 취약점은 레포가 바뀌지 않아도 생긴다). 필수 check가 아니다(12.1).
 
 #### 4.5.9 시퀀스
 

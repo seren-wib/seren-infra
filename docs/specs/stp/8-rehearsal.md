@@ -26,5 +26,6 @@
 | 17 | branch protection (NFR-18, NFR-5) | `gh api`로 `main` protection의 필수 check와 레포의 self-hosted runner 목록을 본다. 노드마다 프로세스 목록에서 runner(`Runner.Listener`)를 찾는다 | 필수 check에 `secrets`, `sops`, `cidr`, `manifests`가 있다(7.2). 레포의 self-hosted runner와 노드의 runner 프로세스가 모두 0개다 | protection 걸기 |
 | 18 | 노드 하나가 빠질 때 (NFR-7, NFR-8) | worker 두 대가 된 뒤, replica 2 시험 workload에 `probe`를 돌리며 한 노드를 drain한다. 다음에 다른 노드의 네트워크를 끊는다 | drain 동안 5xx 0건. 끊은 지 60초 뒤부터 5xx 0건. worker가 한 대인 동안은 돌리지 않는다 (SRS 7.1) | 두 번째 worker |
 | 19 | cluster 밖 확인 (FR-51) (2026-11-30 추가) | `test-smoke`에 `uptimeCheck.path`를 두고 Google Cloud Monitoring uptime check를 붙인다. `test-smoke`를 replica 0으로 줄인 뒤 운영자 메일을 기다리고, 되돌린다 | 줄인 동안 uptime check가 실패하고 운영자 메일이 온다. 줄인 시각부터 메일 도착까지 걸린 시간을 적는다. 되돌린 뒤 check가 다시 성공한다 | uptime check와 alert policy 만들기 |
+| 20 | 취약점 검사가 실패를 내는지 (NFR-24, NFR-25) (2026-11-30 추가) | 같은 레포 브랜치에서 high 권고가 알려진 옛 npm 패키지 버전을 고정한 lockfile과, 수정판 있는 critical 취약점이 알려진 옛 image를 쓰는 시험 manifest를 넣은 PR을 열고 `audit` 작업을 본다. 확인 뒤 PR을 닫고 브랜치를 지운다 | `npm audit`과 Trivy가 각각 그 패키지와 image를 이름으로 보고하며 실패한다. 되돌린 `main`의 `audit`은 통과한다. 쓴 패키지 버전, image, 권고 ID를 적는다 | PR 승인 |
 
 - (2026-11-30) 순서 4에 FR-52, FR-53, NFR-19를 더했다. 이전에는 인수 항목이 "FR-21 ~ FR-26, UC-7"이었고 확인이 "화면 주소는 503과 설정의 HTML이고"로 시작했다. kibotos-blog STP 8 순서 8(점검 화면, 그쪽 FR-232 ~ FR-236, NFR-33)이 이 순서로 왔다.

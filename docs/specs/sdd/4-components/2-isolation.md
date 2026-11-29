@@ -1,11 +1,11 @@
-### 4.2 프로젝트 격리와 Pod 네트워크 (FR-8 ~ FR-13)
+### 4.2 프로젝트 격리와 Pod 네트워크 (FR-8 ~ FR-13, NFR-20 ~ NFR-23)
 
 | 항목 | 내용 |
 | --- | --- |
 | 책임 | 프로젝트마다 namespace 하나와 그 안의 ResourceQuota, LimitRange, 기본 차단 NetworkPolicy를 한 template으로 만든다. 노드가 달라도 Pod끼리 통신하게 한다 |
-| 제공 인터페이스 | Helm chart `charts/project`의 values(아래 구성). FR-8 ~ FR-13 |
+| 제공 인터페이스 | Helm chart `charts/project`의 values(아래 구성). FR-8 ~ FR-13, NFR-21, NFR-22 |
 | 의존 | cluster와 노드(Cilium), GitOps(ApplicationSet이 chart를 프로젝트마다 적용), 방문자 경로(Gateway에서 들어오는 허용 정책) |
-| 구현 모듈 | `charts/project/templates/namespace.yaml`, `resourcequota.yaml`, `limitrange.yaml`, `networkpolicy.yaml`, `ciliumnetworkpolicy.yaml`, `httproute.yaml`, `charts/project/values.schema.json` |
+| 구현 모듈 | `charts/project/templates/namespace.yaml`, `serviceaccount.yaml`, `resourcequota.yaml`, `limitrange.yaml`, `networkpolicy.yaml`, `ciliumnetworkpolicy.yaml`, `httproute.yaml`, `charts/project/values.schema.json` |
 
 #### 4.2.1 구성
 
@@ -33,6 +33,7 @@ egressTo: []                       # 기본 빈 목록. 필요한 대상은 프�
 
 - 경로: `projects/<project>/` 폴더가 `main`에 들어오면 ApplicationSet이 그 프로젝트 Application을 만들고 Application이 `charts/project`를 적용한다 (GitOps).
 - 처리: Namespace, ResourceQuota 1개, LimitRange 1개, NetworkPolicy 2개(기본 차단, kube-dns 허용), `ingressFrom`마다 허용 정책 하나(`gateway`는 CiliumNetworkPolicy, 나머지는 NetworkPolicy)가 같은 sync에 생긴다. `route.l7Flow: true`면 L7 규칙이 있는 CiliumNetworkPolicy가 하나 더 생긴다(방문자 경로).
+- 권한 (2026-11-30 추가): Namespace에 label `pod-security.kubernetes.io/enforce: restricted`와 같은 값의 `warn`, `audit` label을 단다(NFR-21). `default` ServiceAccount를 chart가 `automountServiceAccountToken: false`로 덮어쓴다(NFR-22). chart는 Role, RoleBinding을 만들지 않는다(NFR-23). values로 이 셋을 끄는 칸은 두지 않는다. 프로젝트 manifest가 지킬 container 규칙(NFR-20)은 CI 정책 검사가 본다(GitOps의 CI manifest 검사).
 - 응답: Application `Synced`, `Healthy`.
 - 오류: values가 schema(`charts/project/values.schema.json`)에 안 맞으면 Helm이 렌더링을 거절하고 Application이 `Unknown`이다.
 

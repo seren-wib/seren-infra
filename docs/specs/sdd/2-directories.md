@@ -30,7 +30,7 @@ seren-infra/
       pages/              #   모든 프로젝트가 같이 쓰는 점검 화면 HTML, 언어마다 하나 (FR-52, 2026-11-30 추가)
   cloudflare/
     zone.yaml             # zone 기본값 선언 파일 (FR-19)
-  tools/                  # 검사 스크립트: zone 차이, CIDR 겹침, manifest 정책, 주소·hostname, 점검 HTML (FR-19, FR-35, FR-50, NFR-3, NFR-13)
+  tools/                  # 검사 스크립트: zone 차이, CIDR 겹침, manifest 정책, 주소·hostname, 점검 HTML, cluster 전체 권한 허용 목록(rbac/) (FR-19, FR-35, FR-50, NFR-3, NFR-13, NFR-23)
     rehearsal/            #   STP 8 리허설 스크립트
   tests/                  # 테스트 (STP): unit, policy, rules, cluster, fixtures
   spikes/<name>/          # 스파이크 코드 (3절)
@@ -40,6 +40,7 @@ seren-infra/
   .sops.yaml              # SOPS 규칙: 어느 경로를 어느 age 공개 키로 암호화하는지 (DR-3)
   .github/workflows/      # check.yml(CI 검사), worker-deploy.yml(점검 Worker 배포), docs-sync
   package.json            # 단위 테스트와 Worker 빌드 도구 (STP 1)
+  package-lock.json       # 의존성 고정. `npm audit`가 본다 (NFR-24, 2026-11-30 추가)
 ```
 
 - `bootstrap/`은 cluster가 없을 때 쓰는 것이라 Argo CD가 관리하지 않는다. 나머지는 전부 Argo CD가 `main`에서 읽는다.
