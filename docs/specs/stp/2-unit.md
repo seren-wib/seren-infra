@@ -73,7 +73,9 @@ Vitest가 `helm template charts/project -f <fixture values>`를 돌리고 결과
 | `FR-50 checkMaintenanceHtml reports external resources` | FR-50 | 외부 `<script src>`, 외부 글꼴을 부르는 `@font-face url()`, `<link rel=stylesheet href>`, 상대 경로 `<img src>`, CSS `@import`가 든 fixture가 각각 보고되고, `data:` 주소, `#` 조각, 빈 주소(`href=""`)만 쓴 fixture는 통과한다 (2026-11-30 추가. 같은 날 변경: 빈 주소를 더했다, SRS FR-50) |
 | `FR-50 the deployed maintenance pages load nothing external` | FR-50 | `workers/maintenance/pages/`의 HTML 전부에서 보고 0건 (2026-11-30 추가. 같은 날 변경. 이전에는 대상이 `workers/maintenance/projects/*/`였다) |
 | `NFR-4, DR-3 findUnencryptedSecrets reports a Secret without sops metadata` | NFR-4, DR-3 | `kind: Secret`인데 `sops` 블록이 없는 파일과 `*.sops.yaml`인데 `ENC[` 값이 없는 파일이 보고된다 |
-| `FR-30 the repository holds no age secret key` | FR-30 | 레포 전체에서 `AGE-SECRET-KEY-` 0건. fixture에 넣은 키 모양 문자열은 보고된다 |
+| `FR-30 the repository holds no age secret key` | FR-30 | 레포 전체에서 age 비밀 키 모양(`AGE-SECRET-KEY-1` 뒤 bech32 58자) 0건. 테스트가 실행 중에 만든 키 모양 문자열은 보고되고, 문서의 접두사 `AGE-SECRET-KEY-`만으로는 보고되지 않는다 (2026-11-30 변경. 이전에는 접두사 0건이었다. STP와 SDD 본문이 접두사를 적어 그것만으로 걸렸다) |
+| `NFR-4, DR-3 the repository Secrets are all encrypted` | NFR-4, DR-3 | 레포의 추적 파일 전체에 `findUnencryptedSecrets` 보고 0건 (2026-11-30 추가) |
+| `DR-3 the sops rules encrypt only *.sops.yaml files and the listed fields` | DR-3 | `.sops.yaml`의 규칙이 하나이고 `path_regex`가 `*.sops.yaml`, `encrypted_regex`가 `data`, `stringData`, `hostnames`에 맞고 `metadata`, `kind` 같은 칸에 안 맞으며, `age`가 공개 키 모양이다 (2026-11-30 추가) |
 | `NFR-5 no workflow runs on a self-hosted runner` | NFR-5 | `.github/workflows/*.yml`의 `runs-on`에 `self-hosted`가 0건. fixture의 `self-hosted`는 보고된다 |
 | `FR-1, FR-2 the kubeadm init config uses a DNS name and keeps the control plane taint` | FR-1, FR-2 | `init.yaml`을 시험 이름으로 `envsubst`한 결과의 `controlPlaneEndpoint` 호스트 부분이 IP 형식이 아니고, `nodeRegistration.taints`에 `node-role.kubernetes.io/control-plane:NoSchedule`이 있다 |
 | `FR-1 the kubeadm init config has no placeholder other than the endpoint and node address` | FR-1 | `init.yaml`의 `${...}` 자리가 `CONTROL_PLANE_ENDPOINT`, `NODE_IP` 둘뿐이다. SIP 3.4의 2가 그 둘만 `envsubst`로 채운다 (2026-11-30 추가) |

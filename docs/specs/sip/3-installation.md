@@ -60,7 +60,7 @@ kibotos-blog 스파이크가 남긴 것을 지운다. 지운 리소스의 이름
 
 | 순서 | 하는 일 | 누가 | 상태 |
 | --- | --- | --- | --- |
-| 1 | 운영자 노트북에서 `age-keygen`으로 키 쌍을 만든다. 비밀 키는 cluster 밖 두 곳에 둔다(운영자 암호 관리자와 오프라인 사본 하나. 두 곳의 실제 위치는 (운영 노트)). 공개 키만 `.sops.yaml`에 넣는다 (SDD 9, SPMP 5) | 개발자 | 안 함 |
+| 1 | 운영자 노트북에서 `age-keygen`으로 키 쌍을 만든다. 비밀 키는 cluster 밖 두 곳에 둔다(운영자 암호 관리자와 오프라인 사본 하나. 두 곳의 실제 위치는 (운영 노트)). 공개 키만 `.sops.yaml`에 넣는다 (SDD 9, SPMP 5) | 개발자 | 일부 끝 (2026-11-30). 개발자 요청으로 Claude가 운영자 PC에서 `age-keygen -o`로 만들었다(age 1.3.2, 화면에는 공개 키만 나오고 비밀 키 값은 보지 않았다). 공개 키를 `.sops.yaml`에 넣고 sops 3.13.3으로 시험 Secret을 암호화·복호화해 값이 같았다. 두 곳 보관은 개발자가 하고, 끝나면 이 칸을 고친다 |
 | 2 | `kubectl create secret generic sops-age -n argocd --from-file=keys.txt=<비밀 키 파일>`. 레포에 넣지 않는다 (FR-30) | 운영자 | 안 함 |
 | 3 | `bootstrap/argocd/`로 Argo CD(KSOPS 포함)를 Helm으로 넣고 root Application을 적용한다. 이 뒤의 `platform/`은 전부 Argo CD가 넣는다 (SDD 4.1.2) | 운영자 | 안 함 |
 | 4 | Image Updater용 deploy key를 만든다. 공개 키는 레포 설정의 deploy key(쓰기)로, 비밀 키는 SOPS Secret `argocd-image-updater-git`으로 넣는다 (SDD 10) | 개발자, 운영자 | 안 함 |
