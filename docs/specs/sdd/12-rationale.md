@@ -121,6 +121,12 @@
 - 2026-11-30: `egressTo`의 CIDR은 NetworkPolicy `ipBlock` 하나(`allow-egress-cidr`), FQDN은 CiliumNetworkPolicy 하나(`allow-egress-fqdn`)로 렌더링한다. FQDN 정책에는 kube-dns 53에 DNS 규칙(`matchPattern: "*"`)을 같이 둔다. Cilium은 DNS proxy가 본 응답으로만 FQDN을 IP로 바꾸기 때문이다. 버린 것: FQDN도 NetworkPolicy로 (표준 NetworkPolicy에 FQDN 칸이 없다). 이유: 유지보수성(표준 NetworkPolicy는 CIDR까지만 쓴다, 4.2.3). (Claude Opus 5.5 결정, 개발자 위임)
 - 2026-11-30: Helm은 schema 검사 전에 chart 기본값을 합치므로 프로젝트 values에서 `quota`의 key 하나를 빼도 기본값으로 채워져 통과한다. schema가 거절하는 것은 형식이 틀린 값과 schema에 없는 칸(평문 `hostnames` 같은 것, DR-2)이다. (Claude Opus 5.5 확인. Helm 4.3.1 `helm template`으로 봤다)
 
+#### Gateway와 시험 route를 만들며 정한 것 (2026-11-30)
+
+- 2026-11-30: HTTPRoute는 chart가 그리지 않고, `hostnames`만 암호화한 HTTPRoute 파일(`projects/<project>/route-hostnames.sops.yaml`)을 `manifests/`의 KSOPS generator가 푼다(4.3.4). `route` 값과 그 파일의 backend, parentRefs가 맞는지는 단위 테스트가 본다. 버린 것: chart가 HTTPRoute를 그리고 `hostnames`만 따로 넣기 (Argo CD의 두 source는 resource 하나를 나눠 가질 수 없고, Helm은 SOPS 파일을 풀지 못한다), `manifests/`의 kustomize `helmCharts`로 chart를 부르고 patch (repo-server에 `--enable-helm`이 필요하고 chart source가 없어져 FR-8의 구조가 바뀐다). 이유: 유지보수성(resource 하나에 파일 하나), 종속성(plugin을 더하지 않는다). (Claude Sonnet 5.5 결정, 개발자 위임)
+- 2026-11-30: 시험 프로젝트 `test-smoke`의 image는 public `nginxinc/nginx-unprivileged`의 버전 tag다. STP 8의 "시험 image용 GHCR package"는 Image Updater를 시험할 때(순서 5) 만든다. 버린 것: 지금 GHCR package 만들기 (순서 2·4에 image를 갱신할 도구가 아직 없다). 이유: 종속성. (Claude Sonnet 5.5 결정, 개발자 위임)
+- 2026-11-30: FR-17(route별 access log 끄기)은 3.3 스파이크 전이라 `it.todo`로 남긴다. FR-18은 `route.l7Flow: true`일 때 `reserved:ingress`에서 `route.port`로 오는 요청에 L7 HTTP 규칙을 단 CiliumNetworkPolicy 하나를 chart가 그린다. L7 flow가 실제로 보이는지는 cluster에서 아직 안 쟀다. (Claude Sonnet 5.5 결정, 개발자 위임)
+
 ### 12.2 미결
 
 - (2026-11-30 닫음. SRS 7.1의 2026-11-30 NFR-19 범위 항목으로 정했다: timeout을 두지 않고, 앱이 연결을 받고 응답하지 않는 경우는 NFR-19 밖이다. 아래는 닫기 전 내용이다) 점검 Worker의 origin `fetch` timeout (NFR-19): origin이 연결을 받고 응답하지 않으면 Cloudflare가 100초 뒤 524를 주고, 그동안 점검 화면이 나가지 않아 NFR-19의 5초를 넘는다. `fetch`를 몇 초 뒤 끊고 점검 응답을 내면 5초 안에 들지만, 5초보다 오래 걸리는 정상 응답(큰 파일, 느린 첫 요청)도 점검 화면으로 바뀐다. 지금 안 정하는 이유: 이 cluster에서 origin이 매달리는 경우가 실제로 생기는지(Gateway가 backend 없을 때 바로 응답하는지) 안 쟀고, 프로젝트의 가장 느린 정상 응답 시간도 모른다. 다시 정하는 신호: SIP 5의 Gateway 응답 코드 확인과 STP 8 순서 4의 측정. 그때까지 NFR-19의 측정은 origin을 내린(replica 0) 경우만 본다. (Claude Opus 5.5 제안, 협의 전) (2026-11-30 추가)
