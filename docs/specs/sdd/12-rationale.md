@@ -91,7 +91,8 @@
 
 #### control plane VM 첫 접속 (2026-11-30)
 
-- 2026-11-30: control plane VM이 tailnet에 붙기 전의 첫 SSH는 임시 IAP TCP forwarding rule로 한다 (4.8.3, SIP 3.2의 8). tcp:22를 IAP 대역에서만 받는 rule 하나를 join하는 동안만 두고, tailnet SSH를 확인한 뒤 지운다. 버린 것: 직렬 콘솔 (로컬 계정 비밀번호가 필요한데 아직 없고, 접속 없이 만들려면 metadata로 우회해야 한다. 직렬 콘솔은 Tailscale이 끊겼을 때의 비상 길로 남는다), startup script에 Tailscale auth key를 넣어 처음부터 join (key가 instance metadata에 남아 SDD 10의 "auth key는 저장하지 않는다"와 부딪친다). rule은 아직 만들지도 시험하지도 않았다. join 순서(Tailscale만 손으로 먼저 깔고 `setup.sh`를 돌릴지)는 개발자 답 전이라 여기 쓰지 않는다. 이유: 보안(rule은 IAP 대역과 22만, 잠깐만 둔다), 유지보수성. (협의 결정. Claude Sonnet 5.5가 제안했다. 개발자 원문 "그래 iap rule로 가", 인프라 Lead가 전했다)
+- 2026-11-30: control plane VM이 tailnet에 붙기 전의 첫 SSH는 임시 IAP TCP forwarding rule로 한다 (4.8.3, SIP 3.2의 8). tcp:22를 IAP 대역에서만 받는 rule 하나를 join하는 동안만 두고, tailnet SSH를 확인한 뒤 지운다. 버린 것: 직렬 콘솔 (로컬 계정 비밀번호가 필요한데 아직 없고, 접속 없이 만들려면 metadata로 우회해야 한다. 직렬 콘솔은 Tailscale이 끊겼을 때의 비상 길로 남는다), startup script에 Tailscale auth key를 넣어 처음부터 join (key가 instance metadata에 남아 SDD 10의 "auth key는 저장하지 않는다"와 부딪친다). rule은 아직 만들지도 시험하지도 않았다. join 순서는 아래 항목이다. 이유: 보안(rule은 IAP 대역과 22만, 잠깐만 둔다), 유지보수성. (협의 결정. Claude Sonnet 5.5가 제안했다. 개발자 원문 "그래 iap rule로 가", 인프라 Lead가 전했다)
+- 2026-11-30: control plane VM은 `setup.sh`보다 먼저 Tailscale만 손으로 깔고 `tag:k8s-node`로 붙인다 (SIP 3.4의 1). Tailscale SSH는 켜지 않고(노드 SSH는 sshd, 4.8.3), 일회용 auth key는 개발자가 join 직전에 만들어 직접 넣는다(SDD 10). `setup.sh`는 이미 붙은 노드면 `tailscale up`을 건너뛴다(4.1.3). 버린 것: `setup.sh`가 나올 때까지 기다리기 (VM을 만들어 둔 채 IAP rule을 오래 두게 되고, 3.2 스파이크(지연·MTU)도 그만큼 늦어진다). 이유: 보안(IAP rule을 두는 시간이 짧다), 유지보수성(스크립트는 그대로 모든 노드에 쓴다). (협의 결정. Claude Sonnet 5.5가 제안했다. 개발자 원문 "그래 다 해", 인프라 Lead 창 "어 다 오케이")
 
 ### 12.2 미결
 

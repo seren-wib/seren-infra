@@ -39,7 +39,7 @@ kibotos-blog 스파이크가 남긴 것을 지운다. 지운 리소스의 이름
 
 | 순서 | 하는 일 | 누가 | 상태 |
 | --- | --- | --- | --- |
-| 1 | VM에서 `bootstrap/node/setup.sh`를 돌린다(swap 끄기, containerd, kubelet·kubeadm, Tailscale `tag:k8s-node`, open-iscsi, NFS client, sshd `ListenAddress`를 Tailscale 주소로, ufw는 `tailscale0`만). 스크립트 안에서 3.3의 2 auth key로 `tailscale up` | 운영자 | 안 함 |
+| 1 | VM에 3.2의 8 IAP 경로로 들어가 Tailscale만 먼저 손으로 깔고, 3.3의 2 auth key(개발자가 join 직전에 만들어 직접 넣는다)로 `tag:k8s-node`를 달아 `tailscale up`을 한다. Tailscale SSH(`--ssh`)는 켜지 않는다. 운영자 노트북에서 tailnet으로 SSH가 되면 3.2의 8 rule을 지운다. 그다음 VM에서 `bootstrap/node/setup.sh`를 돌린다(swap 끄기, containerd, kubelet·kubeadm, open-iscsi, NFS client, sshd `ListenAddress`를 Tailscale 주소로, ufw는 `tailscale0`만). 스크립트는 이미 붙은 노드에서 `tailscale up`을 건너뛴다 (SDD 4.1.3, SDD 12.1). (2026-11-30 변경. 이전에는 "VM에서 `bootstrap/node/setup.sh`를 돌린다(swap 끄기, containerd, kubelet·kubeadm, Tailscale `tag:k8s-node`, … ufw는 `tailscale0`만). 스크립트 안에서 3.3의 2 auth key로 `tailscale up`"이었다) | 운영자 | 안 함 |
 | 2 | `bootstrap/kubeadm/init.yaml`을 `envsubst`로 채운다(endpoint DNS 이름, 이 노드의 Tailscale 주소). 채운 파일은 커밋하지 않는다 (DR-2) | 운영자 | 안 함 |
 | 3 | `kubeadm init --config <채운 파일>`. Cilium 전이라 노드가 `NotReady`인 것은 정상이다 (SDD 4.1.2) | 운영자 | 안 함 |
 | 4 | admin kubeconfig를 운영자 노트북으로 옮기고 VM에서는 지운다. 노트북에서 tailnet으로 `kubectl get nodes`가 되는지 본다 (FR-48) | 운영자 | 안 함 |
