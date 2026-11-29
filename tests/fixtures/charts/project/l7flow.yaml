@@ -1,0 +1,11 @@
+# The same route with L7 flow turned on (STP 2.3).
+namespace: test-l7
+ingressFrom:
+  - gateway
+route:
+  service: web
+  port: 8080
+  hostnamesFile: route-hostnames.sops.yaml
+  l7Flow: true
+uptimeCheck:
+  path: /

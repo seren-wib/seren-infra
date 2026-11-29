@@ -1,0 +1,11 @@
+# A project with a visitor route and the defaults for request records (STP 2.3).
+namespace: test-route
+ingressFrom:
+  - gateway
+route:
+  service: web
+  port: 8080
+  hostnamesFile: route-hostnames.sops.yaml
+  l7Flow: false
+uptimeCheck:
+  path: /
