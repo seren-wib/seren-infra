@@ -162,6 +162,8 @@ Vitest가 Job의 스크립트를 임시 폴더에서 `sh`로 돌린다. 콘텐�
 | `FR-45 a run mirrors the folder to current and keeps changed files under changed/<date>` | FR-45 | 실행 뒤 `current/`의 파일 목록이 콘텐츠 폴더와 같고, 바뀌거나 지운 파일의 이전 판이 `changed/<BACKUP_NOW 날짜>/`에 있다 |
 | `FR-45 a run deletes nothing when more than 50 files would go` | FR-45 | 콘텐츠 폴더에서 51개를 지우고 돌리면 0이 아닌 코드로 끝나고 remote에서 지워진 파일이 0개다 |
 | `FR-47 a successful run pushes the last success time and the post count` | FR-47 | Pushgateway가 받은 `content_backup_last_success_timestamp_seconds` 값이 `BACKUP_NOW`이고 remote `last-count`가 `.mdx` 수다 |
+| `FR-45 stays suspended until the content folder is on the node` (2026-11-30 추가) | FR-45 | CronJob이 `suspend: true`다. SPMP 3 순서 5에서 콘텐츠 폴더를 옮길 때 이 테스트와 함께 바꾼다 |
+| `FR-45 DR-3 ships the scripts as a ConfigMap and the rclone config as a SOPS Secret` (2026-11-30 추가) | FR-45 | 두 스크립트가 ConfigMap이 되고 Secret `rclone-drive`의 값이 암호화돼 있다 |
 
 ### 2.8 리허설 도구 (`tools/rehearsal/`) (2026-11-30 추가)
 
