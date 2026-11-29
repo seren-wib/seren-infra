@@ -1,0 +1,5 @@
+# Breaks the schema two ways: namespace is not a DNS label, and a plaintext hostname
+# field is present (STP 2.3, DR-2).
+namespace: Bad_Name
+hostnames:
+  - example.test

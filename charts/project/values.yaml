@@ -1,0 +1,15 @@
+# Chart defaults (SDD 4.2.1). projects/<project>/values.yaml sets namespace and overrides the rest.
+namespace: ""
+quota:
+  requests.cpu: "2"
+  requests.memory: 4Gi
+  limits.memory: 8Gi
+  pods: "20"
+limitRange:
+  defaultRequest:
+    cpu: 100m
+    memory: 128Mi
+  default:
+    memory: 256Mi # no CPU limit by default (SDD 4.2.1)
+ingressFrom: []
+egressTo: []
