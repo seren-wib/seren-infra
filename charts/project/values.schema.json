@@ -66,6 +66,17 @@
         ]
       }
     },
+    "build": {
+      "description": "Build namespace <namespace>-build (NFR-26). Its Pod Security labels and admission policy are fixed in the chart",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "quota": { "$ref": "#/properties/quota" },
+        "egressTo": { "$ref": "#/properties/egressTo" }
+      }
+    },
     "route": {
       "type": "object",
       "additionalProperties": false,
