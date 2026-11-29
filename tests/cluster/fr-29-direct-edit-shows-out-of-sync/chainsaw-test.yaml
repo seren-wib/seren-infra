@@ -1,0 +1,18 @@
+# FR-29, DR-1 (STP 3.4). Needs Gitea and Argo CD from kind/gitops.sh. The checks are in check.sh.
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: fr-29-direct-edit-shows-out-of-sync
+  labels:
+    kind: "true"
+    gitops: "true"
+spec:
+  timeouts:
+    exec: 10m
+  steps:
+    - try:
+        - script:
+            content: bash ./check.sh
+      finally:
+        - script:
+            content: bash ./check.sh cleanup

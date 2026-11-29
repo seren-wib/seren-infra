@@ -34,6 +34,9 @@ helm install cilium cilium --repo https://helm.cilium.io --version "$cilium_vers
 kubectl wait --for=condition=Ready nodes --all --timeout=5m
 kubectl -n kube-system rollout status deploy/coredns --timeout=5m
 echo "cluster ready in $(( $(date +%s) - started ))s"
+GITOPS_STATE="$artifacts/../gitops" bash tests/cluster/kind/gitops.sh
+export GITOPS_STATE="$artifacts/../gitops"
+echo "gitops ready in $(( $(date +%s) - started ))s"
 
 chainsaw test tests/cluster --config tests/cluster/.chainsaw.yaml --selector kind=true \
   --report-format JUNIT-TEST --report-path "$artifacts" --report-name chainsaw
