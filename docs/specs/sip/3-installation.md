@@ -30,7 +30,7 @@ kibotos-blog 스파이크가 남긴 것을 지운다. 지운 리소스의 이름
 
 | 순서 | 하는 일 | 누가 | 상태 |
 | --- | --- | --- | --- |
-| 1 | tailnet 정책에 `tag:k8s-node`의 `tagOwners`와 SDD 4.8.1 모양의 ACL(노드끼리 전부, 운영자 기기 → 노드 6443·22)을 넣는다. 실제 정책 파일은 tailnet 관리 화면에만 있다 | 개발자 | 안 함. tailnet은 있다(2026-11-29 개발자 PC에서 `tailscale status`, 연결된 기기 4대) |
+| 1 | tailnet 정책에 `tag:k8s-node`의 `tagOwners`와 SDD 4.8.1 모양의 ACL(노드끼리 전부, 운영자 기기 → 노드 6443·22)을 넣는다. 실제 정책 파일은 tailnet 관리 화면에만 있다 | 개발자 | 끝 (2026-11-30. 저장이 `tests` 2개를 통과했다. 저장 뒤 개발자 PC에서 homelab 노트북에 `tailscale ping` 응답과 TCP 22 연결을 확인했다. 노드 tag가 붙은 기기가 아직 없어 6443 연결은 안 쟀다). tailnet은 있다(2026-11-29 개발자 PC에서 `tailscale status`, 연결된 기기 4대) |
 | 2 | 노드마다 붙이기 직전에 `tag:k8s-node`가 붙은 일회용 auth key를 만든다. 저장하지 않는다 (SDD 10). tag가 붙은 기기는 key 만료가 꺼져 있는지 관리 화면에서 본다 | 개발자 | 노드마다 |
 | 3 | control plane VM이 tailnet에 붙은 뒤, 운영자 DNS에 고정 endpoint DNS 이름을 만들고 VM의 Tailscale 주소를 가리키게 한다(Tailscale MagicDNS 이름 아님, SDD 4.1.1). 이름은 (운영 노트) | 개발자 | 안 함 |
 
