@@ -2,7 +2,7 @@
 
 아직 작성 전이다. 코드는 이 문서를 따른다. 둘이 어긋나면 같은 PR에서 한쪽을 고친다.
 
-Google Docs: 아직 만들지 않았다.
+Google Docs: https://docs.google.com/document/d/1EvInOu4HD53x1tSdN-zT_yDj-tyvDaHgY4Oyq5Satsk/edit
 
 | 파일 | 내용 | ID |
 | --- | --- | --- |

@@ -2,7 +2,7 @@
 
 아직 작성 전이다. 릴리스 뒤에 하는 일을 적는다.
 
-Google Docs: 아직 만들지 않았다.
+Google Docs: https://docs.google.com/document/d/1x8F_uqiihAdnw7PwWtxT0Q7ILgoKpciKZmyBTxsja_M/edit
 
 | 파일 | 내용 | ID |
 | --- | --- | --- |

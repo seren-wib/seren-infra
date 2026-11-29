@@ -2,7 +2,7 @@
 
 아직 작성 전이다. 이 문서가 확정되면 SRS로 넘어간다.
 
-Google Docs: 아직 만들지 않았다.
+Google Docs: https://docs.google.com/document/d/1w-F4-2speX5EdQvcQ5kxhEETOMW0FFCSJceNX0n8EBo/edit
 
 | 파일 | 내용 | ID |
 | --- | --- | --- |

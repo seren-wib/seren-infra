@@ -2,7 +2,7 @@
 
 아직 작성 전이다. 소프트웨어를 각 환경에 올리고 거기서 동작을 확인하는 방법을 적는다.
 
-Google Docs: 아직 만들지 않았다.
+Google Docs: https://docs.google.com/document/d/1kl7p4QIgMbx7XdvVhgg25ouxbC_pZ776WCDGXSY63T0/edit
 
 | 파일 | 내용 | ID |
 | --- | --- | --- |

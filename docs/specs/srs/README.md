@@ -2,7 +2,7 @@
 
 아직 작성 전이다. 요구사항에는 ID가 붙고, 테스트 이름과 PR 본문이 그 ID를 적는다. 이 문서가 확정되면 SDD로 넘어간다.
 
-Google Docs: 아직 만들지 않았다.
+Google Docs: https://docs.google.com/document/d/1nPV8rzFeuULTaM9shlBd0Cha8CgZ7akYndyVVLclJdM/edit
 
 | 파일 | 내용 | ID |
 | --- | --- | --- |

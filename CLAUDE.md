@@ -4,12 +4,12 @@ Kubernetes (kubeadm) cluster for the seren-wib projects: one GCP VM as the contr
 
 | Document | Folder | Google Docs |
 | --- | --- | --- |
-| Project plan (SPMP) | `docs/specs/spmp/` | not created yet |
-| Requirements (SRS) | `docs/specs/srs/` | not created yet |
-| Design (SDD) | `docs/specs/sdd/` | not created yet |
-| Test plan (STP) | `docs/specs/stp/` | not created yet |
-| Installation plan (SIP) | `docs/specs/sip/` | not created yet |
-| Maintenance plan (SMP) | `docs/specs/smp/` | not created yet |
+| Project plan (SPMP) | `docs/specs/spmp/` | [Docs](https://docs.google.com/document/d/1w-F4-2speX5EdQvcQ5kxhEETOMW0FFCSJceNX0n8EBo/edit) |
+| Requirements (SRS) | `docs/specs/srs/` | [Docs](https://docs.google.com/document/d/1nPV8rzFeuULTaM9shlBd0Cha8CgZ7akYndyVVLclJdM/edit) |
+| Design (SDD) | `docs/specs/sdd/` | [Docs](https://docs.google.com/document/d/1EvInOu4HD53x1tSdN-zT_yDj-tyvDaHgY4Oyq5Satsk/edit) |
+| Test plan (STP) | `docs/specs/stp/` | [Docs](https://docs.google.com/document/d/16jXyk_p-YMkuNNwNZsP8iUA3nUEAZ-00O_wZGP2QOuY/edit) |
+| Installation plan (SIP) | `docs/specs/sip/` | [Docs](https://docs.google.com/document/d/1kl7p4QIgMbx7XdvVhgg25ouxbC_pZ776WCDGXSY63T0/edit) |
+| Maintenance plan (SMP) | `docs/specs/smp/` | [Docs](https://docs.google.com/document/d/1x8F_uqiihAdnw7PwWtxT0Q7ILgoKpciKZmyBTxsja_M/edit) |
 
 Drive folder: `projects-docs/seren-infra`.
 

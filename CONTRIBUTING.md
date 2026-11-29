@@ -21,9 +21,8 @@
   "(삭제, date, reason)".
 - A later change keeps the old wording next to the new one, with its date.
 - `docs-sync` builds each stage document with
-  [build-docs.mjs](.github/scripts/build-docs.mjs) and overwrites its Google Doc once
-  `.github/google-docs.json` maps each document to its Doc. Until then it only builds the
-  HTML as a run artifact. Never edit those Google Docs.
+  [build-docs.mjs](.github/scripts/build-docs.mjs) and overwrites its Google Doc (IDs in
+  [google-docs.json](.github/google-docs.json)). Never edit those Google Docs.
 
 ## Language
 
