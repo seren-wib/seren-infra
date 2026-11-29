@@ -58,6 +58,10 @@ describe("Argo CD setup", () => {
     expect(v.configs.cm["kustomize.buildOptions"]).toContain("--enable-exec");
     const repo = v.repoServer;
     expect(repo.initContainers.map((c: any) => c.image)).toContainEqual(expect.stringMatching(/^viaductoss\/ksops:v\d+\.\d+\.\d+$/));
+    // The KSOPS image names its user (nonroot), so runAsNonRoot needs a numeric user to pass.
+    const ksops = repo.initContainers.find((c: any) => c.name === "install-ksops");
+    expect(ksops.securityContext.runAsNonRoot).toBe(true);
+    expect(Number.isInteger(ksops.securityContext.runAsUser) && ksops.securityContext.runAsUser > 0).toBe(true);
     expect(repo.volumes).toContainEqual({ name: "sops-age", secret: { secretName: "sops-age" } });
     const keyMount = repo.volumeMounts.find((m: any) => m.name === "sops-age");
     const keyFile = repo.env.find((e: any) => e.name === "SOPS_AGE_KEY_FILE");
