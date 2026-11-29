@@ -1,0 +1,16 @@
+# Turns the build namespace on with its own quota and egress (STP 2.3, NFR-26).
+namespace: test-build
+ingressFrom:
+  - gateway
+egressTo:
+  - fqdn: api.example.org
+build:
+  enabled: true
+  quota:
+    requests.cpu: "1"
+    requests.memory: 2Gi
+    limits.memory: 4Gi
+    pods: "3"
+  egressTo:
+    - fqdn: github.com
+    - fqdn: "*.example.com"

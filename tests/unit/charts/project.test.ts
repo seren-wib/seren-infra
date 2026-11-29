@@ -138,4 +138,75 @@ describe("charts/project", () => {
 
   // FR-17 waits for SDD 3.3: how Cilium turns request records off per route is not known yet.
   it.todo("FR-17 renders no access log setting unless accessLog is on");
+
+  describe("build namespace", () => {
+    const inNs = (docs: Doc[], ns: string) => docs.filter((d) => d.metadata.namespace === ns);
+
+    it("NFR-26 renders no build namespace unless build.enabled is on", () => {
+      for (const values of ["defaults", "ingress", "route", "l7flow"]) {
+        const names = ofKind(render(values), "Namespace").map((d) => d.metadata.name);
+        expect(names, values).toHaveLength(1);
+        expect(names[0].endsWith("-build"), values).toBe(false);
+      }
+    });
+
+    it("NFR-26 labels the build namespace privileged for enforce, restricted for warn and audit, and marks it for the admission policy", () => {
+      const docs = render("build");
+      expect(ofKind(docs, "Namespace").map((d) => d.metadata.name).sort()).toEqual(["test-build", "test-build-build"]);
+      const project = named(docs, "Namespace", "test-build");
+      for (const mode of ["enforce", "warn", "audit"]) {
+        expect(project.metadata.labels?.[`pod-security.kubernetes.io/${mode}`]).toBe("restricted");
+      }
+      expect(project.metadata.labels?.["seren-infra/build"]).toBeUndefined();
+      const build = named(docs, "Namespace", "test-build-build");
+      expect(build.metadata.labels).toMatchObject({
+        "pod-security.kubernetes.io/enforce": "privileged",
+        "pod-security.kubernetes.io/warn": "restricted",
+        "pod-security.kubernetes.io/audit": "restricted",
+        "seren-infra/build": "true",
+      });
+    });
+
+    it("NFR-26 FR-9 FR-10 the build namespace starts from deny-all with kube-dns and its own egress, and takes no ingress", () => {
+      const docs = render("build");
+      const build = inNs(docs, "test-build-build");
+      expect(ofKind(build, "NetworkPolicy").map((d) => d.metadata.name).sort()).toEqual(["allow-dns", "default-deny"]);
+      const cnps = ofKind(build, "CiliumNetworkPolicy");
+      expect(cnps.map((d) => d.metadata.name)).toEqual(["allow-egress-fqdn"]);
+      expect(cnps[0].spec.ingress).toBeUndefined();
+      expect(cnps[0].spec.egress[1].toFQDNs).toEqual([{ matchName: "github.com" }, { matchPattern: "*.example.com" }]);
+      // The project namespace keeps its own egress and does not get the build destinations.
+      const projectFqdn = named(inNs(docs, "test-build"), "CiliumNetworkPolicy", "allow-egress-fqdn");
+      expect(projectFqdn.spec.egress[1].toFQDNs).toEqual([{ matchName: "api.example.org" }]);
+    });
+
+    it("NFR-26 NFR-22 NFR-23 the build namespace has its own quota, limit range and a default service account without a token", () => {
+      const docs = render("build");
+      const build = inNs(docs, "test-build-build");
+      const [quota, ...moreQuotas] = ofKind(build, "ResourceQuota");
+      expect(moreQuotas).toHaveLength(0);
+      expect(quota.spec.hard).toEqual({ "requests.cpu": "1", "requests.memory": "2Gi", "limits.memory": "4Gi", pods: "3" });
+      expect(ofKind(build, "LimitRange")).toHaveLength(1);
+      expect(named(build, "ServiceAccount", "default").automountServiceAccountToken).toBe(false);
+      for (const kind of ["Role", "RoleBinding", "ClusterRole", "ClusterRoleBinding"]) {
+        expect(ofKind(docs, kind)).toHaveLength(0);
+      }
+    });
+
+    it("NFR-26 FR-8 projects/kibotos-blog renders its project namespace and its build namespace", () => {
+      const out = spawnSync("helm", ["template", "kibotos-blog", chart, "-f", join(repoRoot, "projects/kibotos-blog/values.yaml")], {
+        encoding: "utf8",
+      });
+      expect(out.status, out.stderr).toBe(0);
+      const docs = parseAllDocuments(out.stdout).map((d) => d.toJS() as Doc).filter((d) => d !== null);
+      expect(ofKind(docs, "Namespace").map((d) => d.metadata.name).sort()).toEqual(["kibotos-blog", "kibotos-blog-build"]);
+      expect(named(docs, "Namespace", "kibotos-blog-build").metadata.labels?.["seren-infra/build"]).toBe("true");
+    });
+
+    it("NFR-26 rejects build values outside the schema", () => {
+      const out = helmTemplate("build-broken");
+      expect(out.status).not.toBe(0);
+      expect(out.stderr).toMatch(/schema/i);
+    });
+  });
 });
