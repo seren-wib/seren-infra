@@ -90,7 +90,10 @@ function keepPosts(n: number) {
   readdirSync(join(content, "posts")).sort().slice(n).forEach((f) => rmSync(join(content, "posts", f)));
 }
 
-describe("platform/backup-content", () => {
+// CI installs rclone. A laptop where it cannot run (Windows application control) skips these there only.
+const canRunRclone = spawnSync("rclone", ["version"]).status === 0;
+
+describe.skipIf(!canRunRclone && !process.env.CI)("platform/backup-content", () => {
   it("FR-46 the check fails when the folder or category-tree.json is missing", async () => {
     expect((await run("check.sh")).code).toBe(0);
     rmSync(join(content, "category-tree.json"));
@@ -168,7 +171,7 @@ describe("platform/backup-content CronJob", () => {
   it("FR-45 DR-7 runs once a day on the content node and catches up after downtime", () => {
     const job = cronjob();
     expect(job.metadata).toMatchObject({ name: "content-backup", namespace: "backup" });
-    expect(job.spec).toMatchObject({ concurrencyPolicy: "Forbid", startingDeadlineSeconds: 86400 });
+    expect(job.spec).toMatchObject({ concurrencyPolicy: "Forbid", startingDeadlineSeconds: 86400, timeZone: "Asia/Seoul", schedule: "0 4 * * *" });
     const pod = job.spec.jobTemplate.spec.template.spec;
     expect(pod.nodeSelector).toEqual({ content: "kibotos-blog" });
     expect(pod.automountServiceAccountToken).toBe(false);
@@ -177,5 +180,18 @@ describe("platform/backup-content CronJob", () => {
       readOnly: true,
     });
     expect(pod.volumes.find((v: { name: string }) => v.name === "content").hostPath.type).toBe("Directory");
+  });
+
+  it("FR-45 stays suspended until the content folder is on the node (SPMP 3 order 5)", () => {
+    expect(cronjob().spec.suspend).toBe(true);
+  });
+
+  it("FR-45 DR-3 ships the scripts as a ConfigMap and the rclone config as a SOPS Secret", () => {
+    const [kustomization] = parseAllDocuments(readRepoFile("platform/backup-content/kustomization.yaml")).map((d) => d.toJS());
+    expect(kustomization.configMapGenerator[0].files).toEqual(["check.sh", "run.sh"]);
+    expect(kustomization.generators).toEqual(["ksops.yaml"]);
+    const [secret] = parseAllDocuments(readRepoFile("platform/backup-content/rclone.sops.yaml")).map((d) => d.toJS());
+    expect(secret.metadata).toMatchObject({ name: "rclone-drive", namespace: "backup" });
+    expect(secret.stringData["rclone.conf"]).toMatch(/^ENC\[/);
   });
 });
