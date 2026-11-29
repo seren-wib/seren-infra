@@ -68,27 +68,36 @@ export interface RunOptions {
   log: (line: string) => void;
 }
 
-/** Returns the process exit code: 0 when the zone matches, 1 on differences, 2 when it cannot check. */
+/**
+ * CLOUDFLARE_ZONE_ID holds one zone ID or several separated by commas (SDD 4.3.6). Zones are named
+ * `zone 1`, `zone 2`, ... in the output so the public CI log carries no zone ID (DR-2).
+ * Returns the process exit code: 0 when every zone matches, 1 on differences, 2 when it cannot check.
+ */
 export async function runZoneCheck(options: RunOptions): Promise<number> {
   const token = options.env.CLOUDFLARE_API_TOKEN;
-  const zoneId = options.env.CLOUDFLARE_ZONE_ID;
-  if (!token || !zoneId) {
+  const zoneIds = (options.env.CLOUDFLARE_ZONE_ID ?? "").split(",").map((id) => id.trim()).filter(Boolean);
+  if (!token || zoneIds.length === 0) {
     options.log("CLOUDFLARE_API_TOKEN and CLOUDFLARE_ZONE_ID are required");
     return 2;
   }
   const desired = loadZoneFile(readFileSync(options.zoneFile, "utf8"));
-  let state: ZoneState;
-  try {
-    state = {
-      settings: (await getResult(options.fetch, token, `/zones/${zoneId}/settings`)) as ZoneState["settings"],
-      botManagement: (await getResult(options.fetch, token, `/zones/${zoneId}/bot_management`)) as ZoneState["botManagement"],
-    };
-  } catch (error) {
-    options.log((error as Error).message);
-    return 2;
+  let total = 0;
+  for (const [index, zoneId] of zoneIds.entries()) {
+    const label = `zone ${index + 1}`;
+    let state: ZoneState;
+    try {
+      state = {
+        settings: (await getResult(options.fetch, token, `/zones/${zoneId}/settings`)) as ZoneState["settings"],
+        botManagement: (await getResult(options.fetch, token, `/zones/${zoneId}/bot_management`)) as ZoneState["botManagement"],
+      };
+    } catch (error) {
+      options.log(`${label}: ${(error as Error).message}`);
+      return 2;
+    }
+    const differences = zoneDiff(desired, state);
+    for (const d of differences) options.log(`${label} ${d.name}: want ${JSON.stringify(d.want)}, got ${JSON.stringify(d.got)}`);
+    total += differences.length;
   }
-  const differences = zoneDiff(desired, state);
-  for (const d of differences) options.log(`${d.name}: want ${JSON.stringify(d.want)}, got ${JSON.stringify(d.got)}`);
-  options.log(`${differences.length} difference(s) from cloudflare/zone.yaml`);
-  return differences.length === 0 ? 0 : 1;
+  options.log(`${total} difference(s) from cloudflare/zone.yaml in ${zoneIds.length} zone(s)`);
+  return total === 0 ? 0 : 1;
 }
