@@ -39,6 +39,6 @@ Tailscale ACL의 모양이다. tag 이름만 쓰고 주소와 기기 이름은 �
 
 - homelab: 공유기 포트 포워딩 없음. 노드 sshd는 `ListenAddress`를 Tailscale 주소로만 둔다.
 - Google Cloud: VPC firewall rule에 `0.0.0.0/0` 허용 ingress가 없다(기본 `default-allow-ssh` 같은 규칙을 지운다). Tailscale은 나가는 연결만 쓴다. Tailscale이 끊겼을 때의 비상 길은 직렬 콘솔이다(SRS 7.1).
-- Google Cloud control plane VM의 첫 접속: VM이 tailnet에 붙기 전에는 Tailscale로 들어갈 수 없으므로, join하는 동안만 IAP TCP forwarding용 ingress rule 하나(tcp:22, source는 Google 문서가 정한 IAP 대역)를 두고 `gcloud compute ssh --tunnel-through-iap`으로 들어간다. tailnet으로 SSH가 되는 것을 본 뒤 그 rule을 지운다. rule이 있는 동안에도 `0.0.0.0/0` 허용은 없고, NFR-2 확인은 rule을 지운 뒤에 한다 (SIP 3.2의 8, 12.1). (2026-11-30 추가)
+- Google Cloud control plane VM의 첫 접속: VM이 tailnet에 붙기 전에는 Tailscale로 들어갈 수 없으므로, join하는 동안만 IAP TCP forwarding용 ingress rule 하나(tcp:22, source는 Google 문서가 정한 IAP 대역)를 두고 `gcloud compute ssh --tunnel-through-iap`으로 운영자 PC에서 들어간다. rule 대상은 target tag로 그 VM 하나이고, SSH 공개 키는 그 VM의 instance metadata에만 둔다. tailnet으로 SSH가 되는 것을 본 뒤 그 rule을 지운다. rule이 있는 동안에도 `0.0.0.0/0` 허용은 없고, NFR-2 확인은 rule을 지운 뒤에 한다 (SIP 3.2의 8, 12.1). (2026-11-30 추가)
 - AWS: security group에 ingress 규칙이 없다.
 - 확인은 SIP의 설치 테스트(포트 스캔, 12.2)다.
