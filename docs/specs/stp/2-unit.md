@@ -34,7 +34,8 @@ cluster 없이 도는 테스트다. CI의 `unit` 작업(2.1, 2.3 ~ 2.7)과 `mani
 | `FR-35, DR-8 rejects hostPath volumes in project namespaces` | FR-35, DR-8 | 프로젝트 manifest의 hostPath volume이 실패. PVC volume이 통과 |
 | `FR-35 kubeconform rejects a manifest that breaks the schema` | FR-35 | 필드 이름이 틀린 Deployment와 CRD schema에 안 맞는 HTTPRoute가 실패 |
 | `FR-35 passes a manifest that keeps every rule` | FR-35, NFR-20, NFR-22 | FR-35의 일곱 규칙과 NFR-20, NFR-22 규칙을 다 지킨 fixture가 정책과 schema 검사를 모두 통과 (2026-11-30 변경. 이전에는 다섯 규칙이었다. SRS FR-35에 DR-4, DR-6, DR-7 규칙이 들어갔다) (2026-11-30 같은 날 변경. 이전에는 SRS 칸이 FR-35뿐이었고 기대가 "일곱 규칙을 다 지킨 fixture가"였다. NFR-20, NFR-22 규칙을 더했다) |
-| `FR-35, DR-6 rejects a project manifest that names another namespace` | FR-35, DR-6 | `projects/<p>/manifests/`의 resource가 `metadata.namespace`에 `<p>` 말고 다른 값을 적으면 실패 |
+| `FR-35, DR-6 rejects a project manifest that names another namespace` | FR-35, DR-6 | `projects/<p>/manifests/`의 resource가 `metadata.namespace`에 `<p>`와 `<p>-build` 말고 다른 값을 적으면 실패. `<p>-build`는 `manifests/build/` 안에서만 통과 (2026-11-30 변경. 이전에는 `<p>`만 통과, NFR-26) |
+| `NFR-26 build namespace pods keep the restricted rules except four fields on the image container` | NFR-26 | `tests/policy/build-namespace/`: `platform/argocd/build-namespace-pods.yaml`(ValidatingAdmissionPolicy)을 Pod fixture 스물여덟 개에 돌린다. 규칙마다 하나씩 어긴 스물네 개가 fail, 다 지킨 것 하나와 예외만 쓴 둘(AppArmor `Unconfined`, `add: [SETUID, SETGID]`)이 pass, label 없는 namespace의 하나가 skip. `npm run test:policy` (2026-11-30 추가. 첫 실행 28/28. policy의 규칙 하나씩을 지운 mutation 네 번에서 기대와 다른 결과가 2, 1, 1, 2개였다) |
 | `FR-35, DR-4, DR-7 rejects pinning a project workload to a node name or address` | FR-35, DR-4, DR-7 | 프로젝트 manifest의 `nodeName`, `kubernetes.io/hostname` nodeSelector나 affinity, IP 주소가 든 `hostAliases`가 실패. `content` label nodeSelector는 통과 |
 | `NFR-20 rejects containers that can gain privileges` | NFR-20 | `privileged: true`, `allowPrivilegeEscalation`이 없거나 true, `runAsNonRoot`가 없거나 false, `capabilities.drop`에 `ALL` 없음, `seccompProfile.type`이 없거나 `Unconfined`, `hostNetwork: true`, `hostPID: true`, `hostIPC: true`인 fixture 여덟 개가 각각 실패. init container에 규칙을 어긴 fixture도 실패 (2026-11-30 추가) |
 | `NFR-22 rejects a pod spec that mounts the service account token` | NFR-22 | Pod template에 `automountServiceAccountToken`이 없거나 true인 Deployment, CronJob fixture가 실패, false가 통과 (2026-11-30 추가) |
@@ -42,7 +43,7 @@ cluster 없이 도는 테스트다. CI의 `unit` 작업(2.1, 2.3 ~ 2.7)과 `mani
 
 ### 2.3 namespace template (`charts/project`)
 
-Vitest가 `helm template charts/project -f <fixture values>`를 돌리고 결과 YAML을 읽는다. fixture values는 기본값만 쓴 것, route가 있는 것, `l7Flow: true`인 것, schema를 어긴 것 넷이다. (2026-11-30 진행: 구현 순서 2에서 `tests/unit/charts/project.test.ts`와 fixture 셋(`defaults`, `ingress`(`ingressFrom` 셋과 quota 변경), `broken`)을 넣었다. route가 있는 것과 `l7Flow: true`인 것, FR-16 ~ FR-18 세 행은 HTTPRoute 렌더링과 함께 구현 순서 3에서 넣고 그때까지 `it.todo`다 (SDD 12.1)) (2026-11-30 진행: 구현 순서 3에서 fixture `route`, `l7flow`와 FR-16, FR-18 행을 넣었다. FR-17만 `it.todo`다)
+Vitest가 `helm template charts/project -f <fixture values>`를 돌리고 결과 YAML을 읽는다. fixture values는 기본값만 쓴 것, route가 있는 것, `l7Flow: true`인 것, schema를 어긴 것 넷이다. (2026-11-30 진행: 구현 순서 2에서 `tests/unit/charts/project.test.ts`와 fixture 셋(`defaults`, `ingress`(`ingressFrom` 셋과 quota 변경), `broken`)을 넣었다. route가 있는 것과 `l7Flow: true`인 것, FR-16 ~ FR-18 세 행은 HTTPRoute 렌더링과 함께 구현 순서 3에서 넣고 그때까지 `it.todo`다 (SDD 12.1)) (2026-11-30 진행: 구현 순서 3에서 fixture `route`, `l7flow`와 FR-16, FR-18 행을 넣었다. FR-17만 `it.todo`다) (2026-11-30 진행: 구현 순서 5에서 fixture `build`, `build-broken`과 NFR-26 행 여섯을 넣었다. red 3개(빌드 namespace가 없어 schema 오류) → green 16/16)
 
 | 테스트 | SRS | 기대 |
 | --- | --- | --- |
@@ -60,6 +61,12 @@ Vitest가 `helm template charts/project -f <fixture values>`를 돌리고 결과
 | `FR-18 renders an L7 policy only when l7Flow is on` | FR-18 | 기본 values, `ingressFrom`만 있는 values, route values에는 L7 규칙이 있는 CiliumNetworkPolicy가 0개, `l7Flow: true`면 1개이고 `reserved:ingress`에서 `route.port`로 오는 HTTP 규칙이다 |
 | `NFR-21 labels the namespace with pod security restricted` | NFR-21 | Namespace에 `pod-security.kubernetes.io/enforce`, `warn`, `audit` label이 모두 `restricted`다 (2026-11-30 추가) |
 | `NFR-22 NFR-23 renders a default service account without a token and no role bindings` | NFR-22, NFR-23 | `default` ServiceAccount가 `automountServiceAccountToken: false`이고, 렌더링 결과에 Role, RoleBinding이 0개다 (2026-11-30 추가) |
+| `NFR-26 renders no build namespace unless build.enabled is on` | NFR-26 | fixture `defaults`, `ingress`, `route`, `l7flow`의 Namespace가 각각 1개이고 `-build`로 끝나지 않는다 (2026-11-30 추가) |
+| `NFR-26 labels the build namespace privileged for enforce, restricted for warn and audit, and marks it for the admission policy` | NFR-26 | fixture `build`에서 Namespace가 `<ns>`, `<ns>-build` 둘이다. 프로젝트 namespace는 셋 다 `restricted`이고 `seren-infra/build` label이 없다. 빌드 namespace는 enforce `privileged`, warn·audit `restricted`, `seren-infra/build: "true"` (2026-11-30 추가) |
+| `NFR-26 FR-9 FR-10 the build namespace starts from deny-all with kube-dns and its own egress, and takes no ingress` | NFR-26, FR-9, FR-10 | 빌드 namespace의 NetworkPolicy가 기본 차단과 kube-dns 허용 둘이고, CiliumNetworkPolicy는 `build.egressTo`의 FQDN 정책 하나에 ingress 규칙이 없다. 프로젝트 namespace의 FQDN 정책에는 빌드 대상이 없다 (2026-11-30 추가) |
+| `NFR-26 NFR-22 NFR-23 the build namespace has its own quota, limit range and a default service account without a token` | NFR-26, NFR-22, NFR-23 | 빌드 namespace의 ResourceQuota가 하나이고 `build.quota`와 같다. LimitRange 1개, `default` ServiceAccount `automountServiceAccountToken: false`, Role·RoleBinding 0개 (2026-11-30 추가) |
+| `NFR-26 FR-8 projects/kibotos-blog renders its project namespace and its build namespace` | NFR-26, FR-8 | 레포의 `projects/kibotos-blog/values.yaml`로 렌더링한 Namespace가 `kibotos-blog`, `kibotos-blog-build`이고 뒤의 것에 `seren-infra/build` label이 있다 (2026-11-30 추가) |
+| `NFR-26 rejects build values outside the schema` | NFR-26 | fixture `build-broken`(`build.podSecurity`)에서 `helm template`이 schema 오류로 끝난다 (2026-11-30 추가) |
 | `FR-17 renders no access log setting unless accessLog is on` | FR-17 | 기본 values에서 route에 요청 기록을 켜는 설정이 없다. 켜는 방법이 SDD 3.3에서 정해지면 그 설정의 모양으로 기대를 적는다 |
 
 ### 2.4 레포 검사 (`tools/`)

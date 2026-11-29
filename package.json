@@ -12,6 +12,7 @@
     "check:sops": "node tools/sops-check/cli.ts",
     "rehearse:cross-site": "node tools/rehearsal/cross-site-cli.ts",
     "rehearse:node-loss": "node tools/rehearsal/node-loss-cli.ts",
+    "test:policy": "kyverno test tests/policy/",
     "test:rules": "node tools/rules-test/cli.ts"
   },
   "devDependencies": {

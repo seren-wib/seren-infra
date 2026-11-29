@@ -1,0 +1,1493 @@
+# Fixture Pods for build-namespace-pods (STP 2.2, NFR-26). One Pod keeps every rule, the next two
+# use the allowed exceptions, each other Pod breaks one rule. Made with a script from the first Pod.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: keeps-the-rules
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: image-apparmor-unconfined
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Unconfined
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: image-adds-setuid-setgid
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+          add:
+            - SETUID
+            - SETGID
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: privileged-container
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+        privileged: true
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: escalation-outside-image
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: true
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: escalation-unset-outside-image
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: seccomp-unconfined-outside-image
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: apparmor-unconfined-outside-image
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+        appArmorProfile:
+          type: Unconfined
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: image-apparmor-other-localhost
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: unconfined-anything
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-apparmor-localhost
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+    appArmorProfile:
+      type: Localhost
+      localhostProfile: rootlesskit
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-seccomp-unconfined
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: Unconfined
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-without-run-as-non-root
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: root-image-container
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+        runAsUser: 0
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-drop-all
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: image-adds-sys-admin
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+          add:
+            - SETUID
+            - SYS_ADMIN
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: build-adds-setuid
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+          add:
+            - SETUID
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: host-network
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+  hostNetwork: true
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: host-path
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+    - name: node
+      hostPath:
+        path: /srv
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nfs-volume
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+    - name: nfs
+      nfs:
+        server: nfs.example.org
+        path: /export
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: host-port
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+      ports:
+        - containerPort: 8080
+          hostPort: 8080
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: token-mounted
+  namespace: test-build-build
+spec:
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ephemeral-container
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+  ephemeralContainers:
+    - name: debug
+      image: example.org/busybox:1.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: proc-mount-unmasked
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+        procMount: Unmasked
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: node-name-set
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+  nodeName: control-plane-node
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-content-node-selector
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: control-plane-toleration
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: tolerates-every-taint
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+  tolerations:
+    - operator: Exists
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: outside-build-namespace
+  namespace: test-other
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: fetch
+      image: example.org/tools:1.0.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    - name: build
+      image: example.org/node:24
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  containers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+  volumes:
+    - name: content
+      persistentVolumeClaim:
+        claimName: blog-content
+        readOnly: true
+    - name: work
+      emptyDir: {}
+    - name: push
+      secret:
+        secretName: ghcr-push
+  hostNetwork: true

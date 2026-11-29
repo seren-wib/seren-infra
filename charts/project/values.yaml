@@ -13,3 +13,12 @@ limitRange:
     memory: 256Mi # no CPU limit by default (SDD 4.2.1)
 ingressFrom: []
 egressTo: []
+# Build namespace <namespace>-build for an in-cluster image build (NFR-26, SDD 4.2.6). Off by default.
+build:
+  enabled: false
+  quota:
+    requests.cpu: "1"
+    requests.memory: 2Gi
+    limits.memory: 4Gi
+    pods: "3"
+  egressTo: []

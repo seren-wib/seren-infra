@@ -1,0 +1,11 @@
+# Namespace labels the binding selects on (charts/project build namespace).
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Value
+metadata:
+  name: values
+namespaceSelector:
+  - name: test-build-build
+    labels:
+      seren-infra/build: "true"
+  - name: test-other
+    labels: {}

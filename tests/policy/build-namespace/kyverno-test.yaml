@@ -1,0 +1,51 @@
+# NFR-26 build namespace pods keep the restricted rules except four fields on the image container (STP 2.2).
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: build-namespace-pods
+policies:
+  - ../../../platform/argocd/build-namespace-pods.yaml
+resources:
+  - pods.yaml
+variables: values.yaml
+results:
+  - policy: build-namespace-pods
+    kind: Pod
+    resources:
+      - keeps-the-rules
+      - image-apparmor-unconfined
+      - image-adds-setuid-setgid
+    result: pass
+  - policy: build-namespace-pods
+    kind: Pod
+    resources:
+      - privileged-container
+      - escalation-outside-image
+      - escalation-unset-outside-image
+      - seccomp-unconfined-outside-image
+      - apparmor-unconfined-outside-image
+      - image-apparmor-other-localhost
+      - pod-apparmor-localhost
+      - pod-seccomp-unconfined
+      - pod-without-run-as-non-root
+      - root-image-container
+      - no-drop-all
+      - image-adds-sys-admin
+      - build-adds-setuid
+      - host-network
+      - host-path
+      - nfs-volume
+      - host-port
+      - token-mounted
+      - ephemeral-container
+      - proc-mount-unmasked
+      - node-name-set
+      - no-content-node-selector
+      - control-plane-toleration
+      - tolerates-every-taint
+    result: fail
+  - policy: build-namespace-pods
+    kind: Pod
+    resources:
+      - outside-build-namespace
+    result: skip
