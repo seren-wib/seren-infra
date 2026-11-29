@@ -6,26 +6,24 @@ cluster는 upstream Kubernetes(kubeadm) 하나다. Google Cloud 서울 region의
 
 ### 1.1 배포 단위
 
-관련 요구사항 칸은 SRS가 머지된 뒤 채운다.
-
 | 단위 | 어디서 도는가 | 하는 일 | 관련 요구사항 |
 | --- | --- | --- | --- |
-| Cloudflare edge | Cloudflare (무료 플랜) | DNS, TLS 종료, 응답 cache, WAF. zone 기본값은 이 레포가 두고 프로젝트별 규칙(Cache Rule, Redirect)은 각 프로젝트가 둔다 | |
-| 공용 점검 Worker | Cloudflare Workers (무료 플랜) | 프로젝트 hostname 전체(`/*`)에 route를 걸고 요청을 그대로 넘긴다. origin에 닿지 못한 화면 요청만 그 프로젝트의 점검 HTML(503)로 바꾼다. 경로 패턴과 점검 HTML은 프로젝트마다 설정으로 받는다 | |
-| Cloudflare Tunnel | Cloudflare와 cluster 사이 | cluster 안 `cloudflared`가 Cloudflare로 먼저 연결을 열고, 요청이 그 연결을 타고 들어온다. 어느 사이트의 공유기에도 들어오는 포트가 없다 | |
-| `cloudflared` | worker node, Deployment (replica 2 이상) | Tunnel connector. ingress 규칙은 git의 ConfigMap, 자격 증명은 SOPS로 암호화한 Secret이다. 노드마다 Tunnel을 두지 않고 replica가 같은 Tunnel에 붙는다 | |
-| Gateway API (ingress controller) | worker node | `cloudflared`가 넘긴 요청을 HTTPRoute에 따라 프로젝트 Service로 보낸다 | |
-| 프로젝트 workload | worker node, 프로젝트마다 namespace | 블로그(지금), Stairno(later). namespace마다 기본 차단 NetworkPolicy(kube-dns 53 egress만 허용), ResourceQuota, LimitRange를 둔다. 블로그 Pod는 상태가 없다 | |
-| control plane | Google Cloud VM 1대 (서울 region, RAM 4 GB) | kube-apiserver, stacked etcd, kube-scheduler, controller-manager. `--control-plane-endpoint`는 고정 DNS 이름이다. taint를 유지해 workload를 올리지 않고, 데이터를 저장하지 않으며 요청 경로에 끼지 않는다 | |
-| worker node | homelab 컴퓨터 (지금 1대). Google Cloud worker VM과 AWS EC2는 later | containerd와 Cilium(kube-proxy 대체, MTU 명시). kubelet의 node IP는 Tailscale 주소다. node label `provider`(`homelab`, `gcp`, `aws`)로 어디 있는 노드인지 가른다. Google Cloud worker VM은 control plane VM과 다른 VM이다 | |
-| Tailscale | 모든 노드와 운영자 노트북 | 노드 사이 overlay와 운영자의 `kubectl` 경로. kube-apiserver 6443은 Tailscale에서만 열고 public에 내놓지 않는다 | |
-| Argo CD | worker node | seren-infra 레포를 pull해 cluster에 적용한다(ApplicationSet으로 프로젝트마다 Application). SOPS Secret은 KSOPS로 푼다. Argo CD Image Updater가 새 image tag를 이 레포에 write-back한다 | |
-| Prometheus | worker node (homelab) | metric 수집과 alert 규칙. control plane VM에는 두지 않는다. alert 경로, 보관 기간, exporter, Grafana 위치는 SDD 4 monitoring 부분이 정한다 | |
-| Velero | worker node | cluster 리소스를 Google Cloud Storage bucket으로 백업한다 | |
-| rclone CronJob | worker node (블로그 콘텐츠 폴더가 있는 노드에 고정) | 블로그 콘텐츠 폴더를 Google Drive로 백업한다. 마지막 성공 시각을 metric으로 내고 Prometheus가 alert를 건다. 백업 대상과 빈 폴더 검사 규칙은 블로그 contract로 받는다 | |
-| CI | GitHub Actions | 프로젝트 레포의 Dockerfile로 image를 빌드(buildx)해 GHCR에 올린다. cluster에 배포하지 않고 cluster 자격 증명을 갖지 않는다 | |
-| GHCR | GitHub | container image 저장소. tag는 커밋 sha이고, 블로그는 `<코드 sha7>-<콘텐츠 hash7>`이다. kubelet이 pull한다 | |
-| Longhorn | (later) | shared storage. 지금은 local-path StorageClass를 쓴다 | |
+| Cloudflare edge | Cloudflare (무료 플랜) | DNS, TLS 종료, 응답 cache, WAF. zone 기본값은 이 레포가 두고 프로젝트별 규칙(Cache Rule, Redirect)은 각 프로젝트가 둔다 | FR-19, NFR-15 |
+| 공용 점검 Worker | Cloudflare Workers (무료 플랜) | 프로젝트 hostname 전체(`/*`)에 route를 걸고 요청을 그대로 넘긴다. origin에 닿지 못한 화면 요청만 그 프로젝트의 점검 HTML(503)로 바꾼다. 경로 패턴과 점검 HTML은 프로젝트마다 설정으로 받는다 | FR-21 ~ FR-26 |
+| Cloudflare Tunnel | Cloudflare와 cluster 사이 | cluster 안 `cloudflared`가 Cloudflare로 먼저 연결을 열고, 요청이 그 연결을 타고 들어온다. 어느 사이트의 공유기에도 들어오는 포트가 없다 | FR-15, NFR-1 |
+| `cloudflared` | worker node, Deployment (replica 2 이상) | Tunnel connector. ingress 규칙은 git의 ConfigMap, 자격 증명은 SOPS로 암호화한 Secret이다. 노드마다 Tunnel을 두지 않고 replica가 같은 Tunnel에 붙는다 | FR-14, FR-15, FR-20, NFR-6 |
+| Gateway API (ingress controller) | worker node | `cloudflared`가 넘긴 요청을 HTTPRoute에 따라 프로젝트 Service로 보낸다 | FR-16, FR-17 |
+| 프로젝트 workload | worker node, 프로젝트마다 namespace | 블로그(지금), Stairno(later). namespace마다 기본 차단 NetworkPolicy(kube-dns 53 egress만 허용), ResourceQuota, LimitRange를 둔다. 블로그 Pod는 상태가 없다 | FR-8 ~ FR-12, DR-6, DR-10 |
+| control plane | Google Cloud VM 1대 (서울 region, RAM 4 GB) | kube-apiserver, stacked etcd, kube-scheduler, controller-manager. `--control-plane-endpoint`는 고정 DNS 이름이다. taint를 유지해 workload를 올리지 않고, 데이터를 저장하지 않으며 요청 경로에 끼지 않는다 | FR-1, FR-2, FR-6, NFR-9, NFR-12, NFR-13, DR-5 |
+| worker node | homelab 컴퓨터 (지금 1대). Google Cloud worker VM과 AWS EC2는 later | containerd와 Cilium(kube-proxy 대체, MTU 명시). kubelet의 node IP는 Tailscale 주소다. node label `provider`(`homelab`, `gcp`, `aws`)로 어디 있는 노드인지 가른다. Google Cloud worker VM은 control plane VM과 다른 VM이다 | FR-3 ~ FR-5, FR-13, FR-18, NFR-14, DR-4, DR-7 |
+| Tailscale | 모든 노드와 운영자 노트북 | 노드 사이 overlay와 운영자의 `kubectl` 경로. kube-apiserver 6443은 Tailscale에서만 열고 public에 내놓지 않는다 | FR-48, FR-49, NFR-2 |
+| Argo CD | worker node | seren-infra 레포를 pull해 cluster에 적용한다(ApplicationSet으로 프로젝트마다 Application). SOPS Secret은 KSOPS로 푼다. Argo CD Image Updater가 새 image tag를 이 레포에 write-back한다 | FR-27 ~ FR-34, DR-1 |
+| Prometheus | worker node (homelab) | metric 수집과 alert 규칙. control plane VM에는 두지 않는다. alert 경로, 보관 기간, exporter, Grafana 위치는 SDD 4 monitoring 부분이 정한다 | FR-36 ~ FR-42 |
+| Velero | worker node | cluster 리소스를 Google Cloud Storage bucket으로 백업한다 | FR-43, FR-44, NFR-17 |
+| rclone CronJob | worker node (블로그 콘텐츠 폴더가 있는 노드에 고정) | 블로그 콘텐츠 폴더를 Google Drive로 백업한다. 마지막 성공 시각을 metric으로 내고 Prometheus가 alert를 건다. 백업 대상과 빈 폴더 검사 규칙은 블로그 contract로 받는다 | FR-45 ~ FR-47, FR-41 |
+| CI | GitHub Actions | 프로젝트 레포의 Dockerfile로 image를 빌드(buildx)해 GHCR에 올린다. cluster에 배포하지 않고 cluster 자격 증명을 갖지 않는다 | FR-35, NFR-5, NFR-18 |
+| GHCR | GitHub | container image 저장소. tag는 커밋 sha이고, 블로그는 `<코드 sha7>-<콘텐츠 hash7>`이다. kubelet이 pull한다 | FR-31, DR-9 |
+| Longhorn | (later) | shared storage. 지금은 local-path StorageClass를 쓴다 | FR-7, DR-8 |
 
 ### 1.2 요청 흐름
 
