@@ -115,7 +115,7 @@ Velero는 Cloud Storage bucket, 콘텐츠 백업은 rclone CronJob이 Google Dri
 | 1 | `projects/<project>/`(`values.yaml`, `route-hostnames.sops.yaml`, `manifests/`)를 PR로 넣는다. contract 값은 SDD 4.9의 표를 따른다 | 운영자, Claude | 블로그 안 함 |
 | 2 | 그 프로젝트의 운영 hostname을 `HOSTNAME_DENYLIST`와 `PROJECT_BY_HOST`에 더한다 (SDD 10) | 개발자 | 블로그 안 함 |
 | 3 | Tunnel SOPS 파일의 ingress 규칙에 hostname을 더한 PR을 머지한다. 규칙은 모두 Gateway Service 하나로 보낸다 (SDD 4.3.1) | 운영자 | 블로그 안 함 |
-| 4 | 점검 Worker 프로젝트 설정 `workers/maintenance/projects/<project>/config.json`(화면 아닌 경로 규칙, locale prefix 목록과 기본 언어)을 PR로 넣는다. 프로젝트가 낸 파일을 그대로 넣고, 빌드가 locale마다 `workers/maintenance/pages/`에 화면이 있는지 본다 (FR-21, FR-53). (2026-11-30 변경. 이전에는 넣는 것이 "경로 패턴, 언어별 점검 HTML"이었고 배포 job의 `check:maintenance-html`(FR-50)을 적었다. 점검 HTML은 프로젝트마다 넣지 않는다) | 운영자, Claude | 블로그 안 함 |
+| 4 | 점검 Worker 프로젝트 설정 `workers/maintenance/projects/<project>/config.json`(화면 아닌 경로 규칙, locale prefix 목록과 기본 언어)을 PR로 넣는다. 프로젝트가 낸 파일을 그대로 넣고 `workers/maintenance/src/bundle.ts`에 import 한 줄을 더한다(2026-11-30 추가). 빌드가 locale마다 `workers/maintenance/pages/`에 화면이 있는지 본다 (FR-21, FR-53). (2026-11-30 변경. 이전에는 넣는 것이 "경로 패턴, 언어별 점검 HTML"이었고 배포 job의 `check:maintenance-html`(FR-50)을 적었다. 점검 HTML은 프로젝트마다 넣지 않는다) | 운영자, Claude | 블로그 안 함 |
 | 5 | 3.8의 4대로 그 프로젝트 uptime check를 만든다 | 개발자 | 블로그 안 함 |
 | 6 | 그 프로젝트 SIP의 전환 순서에 맞춰 `cloudflared tunnel route dns`로 hostname 레코드를 Tunnel로 돌리고 Worker route `<hostname>/*`를 붙인다. 옛 레코드를 지우고 다시 만드는 순서와 되돌리기는 프로젝트 SIP가 정한다 | 개발자 | 블로그 안 함 |
 | 7 | 전환 7일 뒤 Cloudflare Workers 하루 요청 수를 본다(4.2) | 운영자 | 블로그 안 함 |
