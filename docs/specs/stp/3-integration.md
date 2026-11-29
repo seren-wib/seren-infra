@@ -41,6 +41,8 @@ kind의 노드는 한 runner 안의 container라 사이트가 다른 노드, Tai
 
 Tunnel은 kind에 없다. 테스트는 Gateway `edge`의 Service에 `Host` 헤더를 붙여 cluster 안 시험 Pod에서 보낸다. hostname은 `test-<무작위>.invalid`처럼 실제로 없는 이름을 쓴다.
 
+(2026-11-30 진행: `fr-16`과 `fr-18`을 kind `cluster` job에 넣었다. 두 테스트는 `platform/gateway/gateway.yaml`을 적용하고 지우지 않는다(같은 Gateway를 같이 쓴다). `fr-16`의 `env=live` label은 안 달았다. 운영 cluster의 같은 확인은 STP 8 순서 2의 시험 hostname으로 한다. `fr-18`은 Service port와 Pod port가 같아야 L7 flow가 보인다. `fr-17`은 SDD 3.3 스파이크 전이라 없다. kind 노드에는 `tailscaled`가 없어 `src_valid_mark`로 Gateway 요청이 503이 되던 것(SDD 12.1)은 kind에서 재현되지 않는다. 그 수정은 단위 테스트(2절)와 운영 cluster 측정이 본다)
+
 | 테스트 | SRS | 기대 |
 | --- | --- | --- |
 | `fr-16-route-sends-host-to-project-service` (`env=kind,live`) | FR-16 | 시험 namespace route의 hostname으로 보낸 요청에 그 namespace 시험 Service의 본문이 온다. 다른 hostname은 404다 |
