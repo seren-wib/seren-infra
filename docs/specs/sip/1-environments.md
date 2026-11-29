@@ -58,7 +58,7 @@ preview 환경은 두지 않는다. 프로젝트 레포의 preview는 그 프로
 | AWS EC2 | `aws` | AWS. instance 크기 미정 | 크레딧이 있는 동안 worker | 구현 순서 6. 크레딧 잔액과 만료일 확인 전 (SPMP 3) |
 
 - 모든 노드는 Tailscale 주소를 node IP로 쓰고(FR-3), `provider`와 `storage` label을 join 때 받는다(FR-4, SDD 4.1.1).
-- 노드 OS는 모든 노드가 Ubuntu Server 26.04 LTS다. kibotos-blog 스파이크가 기본 노드와 추가 노드 둘 다 26.04로 돌렸고, control plane과 worker가 같은 노드 기본 설정 스크립트를 쓴다 (SPMP 8.1의 Ubuntu 결정). kubeadm, containerd, Cilium이 이 버전에서 도는지는 5절에서 cluster를 세운 뒤 적는다. (2026-11-29 kibotos-blog SIP 1.2:43에서 옮김) (Claude Opus 5.5 제안, 협의 전. 버전 번호만 제안이고 Ubuntu는 SPMP 8.1의 개발자 결정이다)
+- 노드 OS는 모든 노드가 Ubuntu Server 26.04 LTS다. kibotos-blog 스파이크가 기본 노드와 추가 노드 둘 다 26.04로 돌렸고, control plane과 worker가 같은 노드 기본 설정 스크립트를 쓴다 (SPMP 8.1의 Ubuntu 결정). kubeadm, containerd, Cilium이 이 버전에서 도는지는 5절에서 cluster를 세운 뒤 적는다. (2026-11-29 kibotos-blog SIP 1.2:43에서 옮김) (Claude Opus 5.5 결정, 개발자 위임. 버전 번호만 위임받아 정했고 Ubuntu는 SPMP 8.1의 개발자 결정이다)
 
 ### 1.2 소프트웨어
 
