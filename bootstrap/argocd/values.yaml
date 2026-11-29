@@ -30,6 +30,7 @@ repoServer:
       command: ["/usr/local/bin/ksops", "install", "--with-kustomize", "/custom-tools"]
       securityContext:
         runAsNonRoot: true
+        runAsUser: 65532 # the image user is named (nonroot), kubelet needs the number
         readOnlyRootFilesystem: true
         allowPrivilegeEscalation: false
         seccompProfile:
