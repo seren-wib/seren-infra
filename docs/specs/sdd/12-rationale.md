@@ -89,6 +89,10 @@
 
 - 2026-11-30: 점검 화면 HTML은 `workers/maintenance/pages/<언어>.html` 한 벌을 모든 프로젝트가 같이 쓰고, 프로젝트 설정은 `workers/maintenance/projects/<project>/config.json`에 `localePrefixes`, `defaultLocale`, `nonPagePrefixes`, `nonPageHeaders` 넷만 둔다 (FR-21, FR-52, FR-53, 4.4.1). 키 이름은 kibotos-blog가 내는 `dist/maintenance/config.json`(kibotos-blog SDD 4.12의 `MaintenanceRules`)과 같게 해 블로그 파일을 그대로 넣는다. 이 레포의 이전 설정 모양(`config.ts`, `locales`, `pickLocale` 규칙 목록)을 바꾼다. 버린 것: `pickLocale` 규칙 목록 유지 (블로그가 낸 prefix 목록을 사람이 규칙으로 옮겨 적어야 하고, 옮길 때 어긋나도 아무 검사가 못 잡는다), 설정을 TypeScript 파일로 유지 (블로그 빌드 결과가 JSON이라 변환 단계가 하나 더 생긴다). 이유: 유지보수성, 테스트 용이성(블로그 FR-285, FR-286 검증과 이 레포 FR-53 테스트가 같은 파일을 본다). (Claude Opus 5.5 제안, 협의 전)
 
+#### control plane VM 첫 접속 (2026-11-30)
+
+- 2026-11-30: control plane VM이 tailnet에 붙기 전의 첫 SSH는 임시 IAP TCP forwarding rule로 한다 (4.8.3, SIP 3.2의 8). tcp:22를 IAP 대역에서만 받는 rule 하나를 join하는 동안만 두고, tailnet SSH를 확인한 뒤 지운다. 버린 것: 직렬 콘솔 (로컬 계정 비밀번호가 필요한데 아직 없고, 접속 없이 만들려면 metadata로 우회해야 한다. 직렬 콘솔은 Tailscale이 끊겼을 때의 비상 길로 남는다), startup script에 Tailscale auth key를 넣어 처음부터 join (key가 instance metadata에 남아 SDD 10의 "auth key는 저장하지 않는다"와 부딪친다). rule은 아직 만들지도 시험하지도 않았다. join 순서(Tailscale만 손으로 먼저 깔고 `setup.sh`를 돌릴지)는 개발자 답 전이라 여기 쓰지 않는다. 이유: 보안(rule은 IAP 대역과 22만, 잠깐만 둔다), 유지보수성. (협의 결정. Claude Sonnet 5.5가 제안했다. 개발자 원문 "그래 iap rule로 가", 인프라 Lead가 전했다)
+
 ### 12.2 미결
 
 - 점검 Worker의 origin `fetch` timeout (NFR-19): origin이 연결을 받고 응답하지 않으면 Cloudflare가 100초 뒤 524를 주고, 그동안 점검 화면이 나가지 않아 NFR-19의 5초를 넘는다. `fetch`를 몇 초 뒤 끊고 점검 응답을 내면 5초 안에 들지만, 5초보다 오래 걸리는 정상 응답(큰 파일, 느린 첫 요청)도 점검 화면으로 바뀐다. 지금 안 정하는 이유: 이 cluster에서 origin이 매달리는 경우가 실제로 생기는지(Gateway가 backend 없을 때 바로 응답하는지) 안 쟀고, 프로젝트의 가장 느린 정상 응답 시간도 모른다. 다시 정하는 신호: SIP 5의 Gateway 응답 코드 확인과 STP 8 순서 4의 측정. 그때까지 NFR-19의 측정은 origin을 내린(replica 0) 경우만 본다. (Claude Opus 5.5 제안, 협의 전) (2026-11-30 추가)
