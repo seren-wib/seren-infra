@@ -54,10 +54,10 @@ skipPhases: [addon/kube-proxy]                # Cilium이 대신한다
 #### 4.1.3 worker node 붙이기 (FR-3, FR-4)
 
 - 경로: 운영자가 새 노드에서 `bootstrap/node/setup.sh`를 돌리고 `kubeadm join --config join.yaml`을 돌린다.
-- 입력: 노드의 provider와 storage 값, control plane이 낸 bootstrap token(24시간 유효, 레포 밖).
+- 입력: 노드의 provider와 storage 값, 만료 1시간짜리 bootstrap token(레포 밖)과 control plane `ca.crt` 공개 키의 sha256. (2026-11-30 변경. 이전에는 "control plane이 낸 bootstrap token(24시간 유효, 레포 밖)"이었다. SIP 3.4의 4에서 VM의 admin kubeconfig를 지워 VM의 `kubeadm token create`가 안 된다)
 - 처리: `setup.sh`가 swap 끄기, containerd, kubelet·kubeadm, Tailscale(노드 tag `tag:k8s-node`), open-iscsi, NFS client를 깔고, sshd를 Tailscale 주소에서만 듣게 하고, 호스트 방화벽(ufw)에서 `tailscale0`과 Pod CIDR 말고 들어오는 연결을 막는다(운영 접근). (2026-11-30 변경. 이전에는 Pod CIDR 허용이 없었다. Pod가 노드의 kubelet과 kube-apiserver에 닿아야 한다, 12.1) homelab, Google Cloud, AWS 모두 같은 스크립트다. 노드가 이미 `tag:k8s-node`로 tailnet에 붙어 있으면 `tailscale up`을 건너뛴다(control plane VM은 스크립트보다 먼저 손으로 붙인다, SIP 3.4의 1, 12.1) (2026-11-30 추가). `join.yaml`의 `kubeletExtraArgs`가 `node-ip`(Tailscale 주소)와 `node-labels`(`provider=<값>,storage=<값>`)를 준다.
 - 응답: 노드 `Ready`, `InternalIP`가 `100.64.0.0/10` 안, `kubectl get nodes -L provider,storage`에 두 칸이 찬다.
-- 오류: token이 만료되면 control plane에서 `kubeadm token create --print-join-command`로 새로 받는다. kubelet이 `node-labels`로 `node-role` 같은 예약 label은 못 붙이므로 그런 label은 쓰지 않는다.
+- 오류: token이 만료되면 운영자 노트북에서 token Secret을 새로 만든다 (SMP 3.2). (2026-11-30 변경. 이전에는 "control plane에서 `kubeadm token create --print-join-command`로 새로 받는다"였다) kubelet이 `node-labels`로 `node-role` 같은 예약 label은 못 붙이므로 그런 label은 쓰지 않는다.
 
 #### 4.1.4 worker node 빼기 (FR-5)
 
@@ -90,8 +90,8 @@ sequenceDiagram
   participant CP as kube-apiserver
   O->>N: setup.sh (containerd, kubelet, Tailscale, iSCSI, NFS)
   N->>TS: tailscale up (tag:k8s-node)
-  O->>CP: kubeadm token create
-  CP-->>O: join 명령 (token, CA hash)
+  O->>CP: bootstrap token Secret 만들기 (kubectl)
+  O->>CP: ca.crt 공개 키 sha256 (SSH)
   O->>N: kubeadm join (node-ip, node-labels)
   N->>CP: TLS bootstrap (Tailscale 위 6443)
   CP-->>N: kubelet 인증서
