@@ -40,7 +40,7 @@ SPMP 5가 "설계 전에 스파이크로 확인한다"고 적은 위험 둘과, 
 
 ### 3.3 Cilium Gateway API의 route별 access log와 backend 없을 때 응답
 
-- 질문: Cilium의 Gateway API 구현에서 (1) route나 namespace마다 요청 기록을 끌 수 있는가 (FR-17, FR-18), (2) backend Pod가 0개일 때 Gateway가 어떤 상태 코드를 주고 그것이 Tunnel을 거쳐 Worker에 어떤 코드로 닿는가 (FR-22).
+- 질문: Cilium의 Gateway API 구현에서 (1) route나 namespace마다 요청 기록을 끌 수 있는가 (FR-17, FR-18), (2) backend Pod가 0개일 때 Gateway가 어떤 상태 코드를 주고 그것이 Tunnel을 거쳐 Worker에 어떤 코드로 닿는가 (FR-22), (3) 기본 차단 namespace가 Gateway 요청만 받는 정책이 맞는가 (FR-9).
 - 결론: **아직 돌리지 않았다.**
 - 방법: cluster에 Cilium Gateway API를 켜고 시험 namespace 둘에 HTTPRoute를 단다. 한쪽만 기록을 끄고 각 10건을 보낸 뒤 Gateway(Envoy) 로그와 Hubble flow를 센다. 시험 Deployment의 replica를 0으로 줄이고 Tunnel을 거쳐 Worker 단위 테스트용으로 상태 코드를 기록한다.
 - 결과:
@@ -50,6 +50,7 @@ SPMP 5가 "설계 전에 스파이크로 확인한다"고 적은 위험 둘과, 
 | 1 | 기록을 끈 route의 Gateway 로그 줄 수 (목표 0) | 안 돌림 |
 | 2 | 기록을 끈 namespace의 Hubble L7 HTTP flow 수 (목표 0) | 안 돌림 |
 | 3 | replica 0일 때 Gateway 응답 코드와 Worker가 받는 코드 | 안 돌림 |
+| 4 | 기본 차단 namespace에 `reserved:ingress` 허용 CiliumNetworkPolicy만 두고 Gateway 경유 요청이 200인가 | 안 돌림 |
 
 - 설계에 반영한 사실: 없음.
 - 남은 선택: route별 기록 끄기가 안 되면 Gateway 구현을 Envoy Gateway로 바꿀지 (12.2). origin-down 코드 목록 (12.2).

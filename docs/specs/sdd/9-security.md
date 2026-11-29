@@ -7,7 +7,7 @@
   - 저장: Velero 백업은 Cloud Storage bucket의 기본 암호화(Google 관리 키)와 Kopia repository 암호화. 콘텐츠 백업은 Google Drive 기본 암호화.
 - 시크릿:
   - 목록과 자리는 10절이다. 값은 레포 밖(암호 관리자, 각 서비스 콘솔)과 SOPS 파일에만 있다.
-  - CI(GitHub Actions)는 cluster 자격 증명을 갖지 않는다 (NFR-5). CI가 가진 것은 Cloudflare API token(Worker 배포, zone 읽기)뿐이다.
+  - CI(GitHub Actions)는 cluster 자격 증명을 갖지 않는다 (NFR-5). CI가 가진 것은 Cloudflare 쪽 값(API token, 계정 ID, zone ID, Worker의 hostname 대응)뿐이다 (10절).
   - Image Updater의 deploy key는 이 레포 쓰기만 된다. 다른 레포에 쓰지 못한다.
   - 노출되면: 값을 지우는 것으로 끝내지 않고 교체한다(git 이력에 남는다). 교체 절차는 SMP.
 - 네트워크 접근:

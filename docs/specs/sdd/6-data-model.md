@@ -13,6 +13,7 @@
 | `namespace` | 문자열 | 폴더 이름과 같다. DNS label 형식 | DR-6, FR-27 |
 | `quota` | 객체 | `requests.cpu`, `requests.memory`, `limits.memory`, `pods` 필수 | FR-8, FR-12 |
 | `limitRange.defaultRequest` | 객체 | `cpu`, `memory` 필수 | FR-11, DR-10 |
+| `limitRange.default` | 객체 | `memory`만. CPU limit 기본값은 두지 않는다(12.1) | FR-11 |
 | `ingressFrom` | 문자열 목록 | `gateway`, `monitoring`, 다른 namespace 이름만 | FR-9 |
 | `egressTo` | 객체 목록 | CIDR이나 FQDN. 노드 IP 금지 | FR-10, DR-4 |
 | `route.service`, `route.port` | 문자열, 숫자 | `route`가 있으면 필수 | FR-16 |

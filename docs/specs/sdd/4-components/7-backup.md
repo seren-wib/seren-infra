@@ -5,7 +5,7 @@
 | 책임 | cluster의 Kubernetes resource와 고른 PV를 Cloud Storage bucket에, 블로그 콘텐츠 폴더를 Google Drive에 백업한다. 콘텐츠 백업의 마지막 성공 시각을 metric으로 낸다 |
 | 제공 인터페이스 | Velero Schedule `daily`, PV를 백업에 넣는 annotation `backup.velero.io/backup-volumes`, 콘텐츠 백업 CronJob과 contract 값(대상, 검사 규칙, 주기, 기준). FR-43 ~ FR-47 |
 | 의존 | cluster와 노드(`content=kibotos-blog` 노드), monitoring(Pushgateway, alert), GitOps(SOPS Secret) |
-| 구현 모듈 | `platform/velero/values.yaml`, `platform/velero/schedule.yaml`, `platform/velero/gcs.sops.yaml`, `platform/backup-content/cronjob.yaml`, `platform/backup-content/check.sh`(ConfigMap), `platform/backup-content/rclone.sops.yaml` |
+| 구현 모듈 | `platform/velero/values.yaml`, `platform/velero/schedule.yaml`, `platform/velero/gcs.sops.yaml`, `platform/backup-content/cronjob.yaml`, `platform/backup-content/check.sh`(ConfigMap), `platform/backup-content/rclone.sops.yaml`, `platform/storage/kibotos-blog-content-pv.yaml` |
 
 #### 4.7.1 구성
 
@@ -16,7 +16,7 @@
 | 콘텐츠 백업 | 블로그 콘텐츠 폴더 | Google Drive `current/`, 바뀐 파일은 `changed/<날짜>/` | contract 주기 (블로그는 하루 한 번) | `changed/` 정리 시점은 SMP |
 
 - bucket 이름과 프로젝트 ID는 레포에 없다. Velero의 `BackupStorageLocation`은 SOPS 파일에서 bucket 이름을 받는다.
-- Velero의 Google Cloud 인증은 bucket 하나에만 쓰기 권한이 있는 service account key다(SOPS Secret `velero-gcs`). cluster가 Google Cloud 밖(homelab)에서도 돌아 GKE Workload Identity를 쓸 수 없다. key 교체는 SMP. (Claude Opus 5.5 제안, 협의 전. 12.2)
+- Velero의 Google Cloud 인증은 bucket 하나에만 쓰기 권한이 있는 service account key다(SOPS Secret `velero-gcs`). cluster가 Google Cloud 밖(homelab)에서도 돌아 GKE Workload Identity를 쓸 수 없다. key 교체는 SMP. (Claude Opus 5.5 제안, 협의 전. 12.1)
 - Prometheus TSDB PV는 백업하지 않는다(annotation 없음). 15일 보관 metric은 잃어도 다시 쌓인다.
 - Velero 백업 안의 Secret은 bucket 안에서 평문이다. bucket은 비공개이고 접근은 그 service account와 운영자뿐이다. Velero가 쓰는 Kopia repository 암호화 키는 SOPS Secret이다.
 - etcd snapshot은 두지 않는다. 복구 길은 레포 + age 키 + Velero 백업이다 (NFR-17). SRS 7.2 미결을 이 설계로 닫지 않고 12.2에 둔다.
@@ -47,7 +47,7 @@
 
 - 직전 성공 때 글 수는 Job 사이에 남아야 해서 Drive의 `last-count` 파일에 둔다. 노드 디스크에 두지 않는 것은 노드가 바뀌어도 이어지게 하려는 것이다.
 - 응답: Job `Complete`, Pushgateway metric 갱신.
-- 오류: 실패하면 metric이 갱신되지 않고 26시간 뒤 `LastSuccessTooOld`가 운영자에게 간다 (FR-41). Job 실패 자체도 kube-state-metrics의 `kube_job_failed`로 alert한다.
+- 오류: 실패하면 metric이 갱신되지 않고 26시간 뒤 `LastSuccessTooOld`가 운영자에게 간다 (FR-41). Job 실패 자체도 alert한다(monitoring의 `JobFailed`).
 - rclone image는 `rclone/rclone` 버전 tag 고정이다. 노드에 rclone 패키지를 깔지 않는다.
 
 #### 4.7.5 시퀀스

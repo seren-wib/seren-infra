@@ -11,17 +11,19 @@ seren-infra/
     argocd/               #   Argo CD 설치 values와 root Application
   platform/               # cluster 공용 구성 요소. Argo CD가 적용한다 (DR-1)
     argocd/               #   Argo CD 자기 관리, ApplicationSet, KSOPS, Image Updater
-    cloudflared/          #   Tunnel connector Deployment, ingress ConfigMap, SOPS Secret (FR-14, FR-15, FR-20)
+    cloudflared/          #   Tunnel connector Deployment, tunnel.sops.yaml(ingress 규칙과 자격 증명) (FR-14, FR-15, FR-20)
     gateway/              #   Gateway 하나와 GatewayClass (FR-16)
     monitoring/           #   kube-prometheus-stack values, alert rule (FR-36 ~ FR-42)
     velero/               #   Velero values, Schedule (FR-43)
     backup-content/       #   rclone CronJob, 검사 스크립트 ConfigMap (FR-45 ~ FR-47)
-    storage/              #   local-path StorageClass
+    storage/              #   local-path StorageClass, 콘텐츠 폴더 local PV(kibotos-blog-content-pv.yaml) (FR-7)
   charts/
-    project/              # namespace template Helm chart: Namespace, ResourceQuota, LimitRange, NetworkPolicy, HTTPRoute (FR-8)
+    project/              # namespace template Helm chart: Namespace, ResourceQuota, LimitRange, NetworkPolicy, CiliumNetworkPolicy, HTTPRoute (FR-8)
+      values.schema.json  #   projects/<project>/values.yaml 검사 (6절)
   projects/
     <project>/            # 프로젝트마다 폴더 하나. 폴더를 더하면 Application이 생긴다 (FR-27)
       values.yaml         #   namespace template 값과 contract 값 (workload contract)
+      route-hostnames.sops.yaml  # HTTPRoute hostname. SOPS로 암호화 (DR-2)
       manifests/          #   그 프로젝트의 Deployment, Service 같은 workload manifest
   workers/
     maintenance/          # 공용 점검 Worker 코드와 프로젝트 설정 (FR-21 ~ FR-26)

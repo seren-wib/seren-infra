@@ -38,6 +38,7 @@ kube-prometheus-stack 하나로 Prometheus Operator, Prometheus, Alertmanager, n
 | `NodeMemoryHigh` | 노드 memory 사용률(`MemAvailable` 기준) > 90% | 10분 | FR-40 |
 | `ControlPlaneMemoryHigh` | control plane 노드 memory 사용률 > 80% | 30분 | NFR-12 |
 | `LastSuccessTooOld` | `time() - <metric> > <contract 기준>` | 0 | FR-41 |
+| `JobFailed` | `kube_job_failed{condition="true"} > 0` (platform과 프로젝트 namespace) | 0 | FR-46 |
 | `ArgoAppUnhealthy` | Application health가 `Degraded`이거나 sync 실패 | 15분 | FR-28 |
 | `Watchdog` | 늘 참 | | cluster 밖 확인 (아래 monitoring이 멈춘 것 알기) |
 
@@ -56,7 +57,7 @@ kube-prometheus-stack 하나로 Prometheus Operator, Prometheus, Alertmanager, n
 
 #### 4.6.6 dashboard (FR-42)
 
-- Grafana 기본 dashboard "Kubernetes / Compute Resources / Node", "… / Namespace (Pods)"를 쓴다. 접근은 `kubectl port-forward`나 Tailscale 안 Service로만 한다. admin 암호는 SOPS Secret `grafana-admin`.
+- Grafana 기본 dashboard "Kubernetes / Compute Resources / Node", "… / Namespace (Pods)"를 쓴다. 접근은 `kubectl port-forward`로만 한다(운영 접근). admin 암호는 SOPS Secret `grafana-admin`.
 
 #### 4.6.7 시퀀스
 

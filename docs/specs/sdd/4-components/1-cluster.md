@@ -53,7 +53,7 @@ skipPhases: [addon/kube-proxy]                # Cilium이 대신한다
 
 - 경로: 운영자가 새 노드에서 `bootstrap/node/setup.sh`를 돌리고 `kubeadm join --config join.yaml`을 돌린다.
 - 입력: 노드의 provider와 storage 값, control plane이 낸 bootstrap token(24시간 유효, 레포 밖).
-- 처리: `setup.sh`가 swap 끄기, containerd, kubelet·kubeadm, Tailscale(노드 tag `tag:k8s-node`), open-iscsi, NFS client를 깐다. homelab, Google Cloud, AWS 모두 같은 스크립트다. `join.yaml`의 `kubeletExtraArgs`가 `node-ip`(Tailscale 주소)와 `node-labels`(`provider=<값>,storage=<값>`)를 준다.
+- 처리: `setup.sh`가 swap 끄기, containerd, kubelet·kubeadm, Tailscale(노드 tag `tag:k8s-node`), open-iscsi, NFS client를 깔고, sshd를 Tailscale 주소에서만 듣게 하고, 호스트 방화벽(ufw)에서 `tailscale0` 말고 들어오는 연결을 막는다(운영 접근). homelab, Google Cloud, AWS 모두 같은 스크립트다. `join.yaml`의 `kubeletExtraArgs`가 `node-ip`(Tailscale 주소)와 `node-labels`(`provider=<값>,storage=<값>`)를 준다.
 - 응답: 노드 `Ready`, `InternalIP`가 `100.64.0.0/10` 안, `kubectl get nodes -L provider,storage`에 두 칸이 찬다.
 - 오류: token이 만료되면 control plane에서 `kubeadm token create --print-join-command`로 새로 받는다. kubelet이 `node-labels`로 `node-role` 같은 예약 label은 못 붙이므로 그런 label은 쓰지 않는다.
 

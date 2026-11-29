@@ -60,7 +60,7 @@ spec:
 - 경로: 프로젝트 CI가 GHCR에 image를 올린다 → Argo CD Image Updater가 2분마다 GHCR tag를 본다 → 새 tag가 있으면 이 레포 `main`에 커밋한다 → 자동 sync.
 - 입력: Application annotation `argocd-image-updater.argoproj.io/image-list`, tag 규칙(contract). 블로그는 `<코드 sha7>-<콘텐츠 hash7>`, 그 밖은 커밋 sha 전체.
 - 처리: tag가 sha라 순서가 없으므로 update strategy는 `newest-build`(image 생성 시각)다. write-back은 `git` 방식이고, `projects/<project>/manifests/.argocd-source-<project>.yaml` 한 파일만 바꾼다.
-- 오류: `main`의 branch protection(NFR-18)이 Image Updater의 직접 커밋을 막는다. Image Updater의 deploy key만 bypass 목록에 넣는다. 그 커밋은 tag 파일 하나만 바꾸고 CI 검사를 거치지 않는다. (Claude Opus 5.5 제안, 협의 전. 12.2)
+- 오류: `main`의 branch protection(NFR-18)이 Image Updater의 직접 커밋을 막는다. Image Updater의 deploy key만 bypass 목록에 넣는다. 그 커밋은 tag 파일 하나만 바꾸고 CI 검사를 거치지 않는다. (Claude Opus 5.5 제안, 협의 전. 12.1)
 - 되돌리기: 그 커밋을 revert하면 이전 tag로 sync된다. 그 뒤 Image Updater가 다시 새 tag로 올리지 않게, 되돌린 동안은 Application annotation에 `ignore-tags`를 넣는다 (SMP 절차).
 
 #### 4.5.6 rollout (FR-32)
@@ -69,11 +69,11 @@ spec:
 
 #### 4.5.7 운영자 화면 (FR-33)
 
-- Argo CD UI와 CLI는 Service `argocd-server`를 Tailscale 안에서만 연다(운영 접근). `argocd app list`에 sync, health가 나오고 image는 `argocd app get`의 summary에 나온다.
+- Argo CD UI와 CLI는 운영자가 `kubectl port-forward`로 `argocd-server`에 붙는다(운영 접근). Service를 밖에 내지 않는다. `argocd app list`에 sync, health가 나오고 image는 `argocd app get`의 summary에 나온다.
 
 #### 4.5.8 CI manifest 검사 (FR-35)
 
-- `.github/workflows/check.yml`이 PR마다 돈다: `kubeconform`(schema), 정책 검사(`tools/manifest-policy/`, readiness probe 없음·requests 없음·`latest`나 tag 없는 image·hostPath volume), SOPS 검사(`kind: Secret`인데 `sops` metadata가 없음, NFR-4), secret scan(gitleaks, NFR-3), CIDR 겹침(NFR-13). 정책 검사 도구(Kyverno CLI, conftest 중)는 STP가 고른다.
+- `.github/workflows/check.yml`이 PR마다 돈다. 정책 검사의 대상은 `projects/`의 프로젝트 manifest다(SRS FR-35). `platform/`의 구성 요소(콘텐츠 백업 CronJob의 hostPath 같은 것)는 정책 검사 대상이 아니고 schema 검사만 받는다: `kubeconform`(schema), 정책 검사(`tools/manifest-policy/`, readiness probe 없음·requests 없음·`latest`나 tag 없는 image·hostPath volume), SOPS 검사(`kind: Secret`인데 `sops` metadata가 없음, NFR-4), secret scan(gitleaks, NFR-3), CIDR 겹침(NFR-13). 정책 검사 도구(Kyverno CLI, conftest 중)는 STP가 고른다.
 
 #### 4.5.9 시퀀스
 

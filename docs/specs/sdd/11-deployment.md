@@ -5,7 +5,7 @@
 ### 11.1 브랜치와 반영
 
 - `main` 하나가 cluster의 원하는 상태다 (DR-1). 변경은 branch → PR → CI 검사 통과 → 머지다. 머지가 곧 배포다(Argo CD 자동 sync, FR-28).
-- `main`의 branch protection 필수 check: manifest 검사, SOPS 검사, secret scan, CIDR 검사 (NFR-18). 예외는 Image Updater의 tag 커밋 하나다 (GitOps, 12.2).
+- `main`의 branch protection 필수 check: manifest 검사, SOPS 검사, secret scan, CIDR 검사 (NFR-18). 예외는 Image Updater의 tag 커밋 하나다 (GitOps와 배포, 12.1).
 - `bootstrap/`은 머지해도 cluster에 바로 들어가지 않는다. 운영자가 SIP 절차로 손으로 적용한다.
 - 점검 Worker는 `workers/` 변경이 `main`에 들어오면 GitHub Actions가 `wrangler deploy`로 올린다. route는 운영자가 붙인다.
 - zone 설정은 운영자가 대시보드에서 바꾸고, CI의 zone 검사가 선언 파일과 맞는지 본다 (FR-19).

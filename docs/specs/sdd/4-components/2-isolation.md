@@ -5,7 +5,7 @@
 | 책임 | 프로젝트마다 namespace 하나와 그 안의 ResourceQuota, LimitRange, 기본 차단 NetworkPolicy를 한 template으로 만든다. 노드가 달라도 Pod끼리 통신하게 한다 |
 | 제공 인터페이스 | Helm chart `charts/project`의 values(아래 구성). FR-8 ~ FR-13 |
 | 의존 | cluster와 노드(Cilium), GitOps(ApplicationSet이 chart를 프로젝트마다 적용), 방문자 경로(Gateway에서 들어오는 허용 정책) |
-| 구현 모듈 | `charts/project/templates/namespace.yaml`, `resourcequota.yaml`, `limitrange.yaml`, `networkpolicy.yaml`, `httproute.yaml` |
+| 구현 모듈 | `charts/project/templates/namespace.yaml`, `resourcequota.yaml`, `limitrange.yaml`, `networkpolicy.yaml`, `ciliumnetworkpolicy.yaml`, `httproute.yaml`, `charts/project/values.schema.json` |
 
 #### 4.2.1 구성
 
@@ -32,7 +32,7 @@ egressTo: []                       # 기본 빈 목록. 필요한 대상은 프�
 #### 4.2.2 namespace 만들기 (FR-8)
 
 - 경로: `projects/<project>/` 폴더가 `main`에 들어오면 ApplicationSet이 그 프로젝트 Application을 만들고 Application이 `charts/project`를 적용한다 (GitOps).
-- 처리: Namespace, ResourceQuota 1개, LimitRange 1개, NetworkPolicy 3개(기본 차단, kube-dns 허용, `ingressFrom` 허용)가 같은 sync에 생긴다.
+- 처리: Namespace, ResourceQuota 1개, LimitRange 1개, NetworkPolicy 2개(기본 차단, kube-dns 허용), `ingressFrom`마다 허용 정책 하나(`gateway`는 CiliumNetworkPolicy, 나머지는 NetworkPolicy)가 같은 sync에 생긴다. `route.l7Flow: true`면 L7 규칙이 있는 CiliumNetworkPolicy가 하나 더 생긴다(방문자 경로).
 - 응답: Application `Synced`, `Healthy`.
 - 오류: values가 schema(`charts/project/values.schema.json`)에 안 맞으면 Helm이 렌더링을 거절하고 Application이 `Unknown`이다.
 
@@ -56,7 +56,7 @@ spec:
 ```
 
 - 표준 Kubernetes NetworkPolicy만 쓴다. Cilium 전용 CiliumNetworkPolicy는 L7 규칙이나 FQDN 규칙이 필요할 때만 프로젝트가 더한다.
-- Gateway(Cilium Gateway API)는 Cilium이 `reserved:ingress` identity로 보내므로 `ingressFrom: gateway`는 그 identity를 허용하는 CiliumNetworkPolicy 하나로 렌더링한다. 3.3에서 확인한다.
+- Gateway(Cilium Gateway API)는 Cilium이 `reserved:ingress` identity로 보내므로 `ingressFrom: gateway`는 그 identity를 허용하는 CiliumNetworkPolicy 하나로 렌더링한다. 이 정책으로 Gateway 요청이 들어오는지는 3.3의 시험 route에서 같이 본다.
 
 #### 4.2.4 LimitRange와 ResourceQuota (FR-11, FR-12)
 
