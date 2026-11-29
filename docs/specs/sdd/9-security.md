@@ -1,7 +1,22 @@
 ## 9. 보안과 개인정보
 
-- 해시:
+- 해시: 해당 없음. 이 레포는 사용자 계정이나 암호를 다루지 않는다.
 - 암호화:
+  - 레포 안: Secret 값과 hostname이 든 칸은 SOPS + age로 암호화한다 (DR-2, DR-3, NFR-4). age 비밀 키는 운영자의 암호 관리자와 Argo CD repo-server Secret `sops-age` 두 곳에만 있다. 키를 바꾸는 절차는 SMP.
+  - 전송: 방문자 ↔ Cloudflare는 HTTPS(Always Use HTTPS). Cloudflare ↔ `cloudflared`는 Tunnel(TLS). 노드 사이와 운영자 ↔ 노드는 Tailscale(WireGuard). cluster 안 Pod 사이는 VXLAN 평문이지만 그 아래 노드 사이 길이 Tailscale이다.
+  - 저장: Velero 백업은 Cloud Storage bucket의 기본 암호화(Google 관리 키)와 Kopia repository 암호화. 콘텐츠 백업은 Google Drive 기본 암호화.
 - 시크릿:
+  - 목록과 자리는 10절이다. 값은 레포 밖(암호 관리자, 각 서비스 콘솔)과 SOPS 파일에만 있다.
+  - CI(GitHub Actions)는 cluster 자격 증명을 갖지 않는다 (NFR-5). CI가 가진 것은 Cloudflare 쪽 값(API token, 계정 ID, zone ID, Worker의 hostname 대응)뿐이다 (10절).
+  - Image Updater의 deploy key는 이 레포 쓰기만 된다. 다른 레포에 쓰지 못한다.
+  - 노출되면: 값을 지우는 것으로 끝내지 않고 교체한다(git 이력에 남는다). 교체 절차는 SMP.
+- 네트워크 접근:
+  - 들어오는 길은 Tunnel(방문자)과 Tailscale(운영자) 둘뿐이다. 노드의 공인 주소와 공유기에 열린 포트가 없다 (NFR-1, NFR-2, 운영 접근).
+  - 프로젝트 namespace는 기본 차단 NetworkPolicy로 시작한다 (FR-9, FR-10).
+  - 레포 public: hostname, IP 주소, tailnet 주소, tunnel ID, 계정 ID를 넣지 않는다. CI의 gitleaks와 패턴 grep이 막는다 (DR-2, NFR-3).
 - 로그 규칙:
-- CSP:
+  - Gateway 요청 기록과 Hubble L7 flow는 프로젝트가 켜지 않으면 끔이다 (FR-17, FR-18. 기본값은 12.2). 방문자 IP와 경로가 cluster에 남지 않는 것이 기본이다.
+  - Hubble L3/L4 flow(어느 Pod가 어느 Pod에 연결했는지)는 켜 두고 Hubble relay 메모리에만 둔다(디스크에 쓰지 않는다).
+  - Prometheus metric label에 방문자 정보(IP, 경로, User-Agent)를 넣지 않는다.
+  - kube-apiserver audit log는 두지 않는다. 운영자가 한 명이고 변경은 git 이력에 남는다. 운영자가 늘면 다시 본다.
+- CSP: 해당 없음. HTML을 내는 것은 각 프로젝트와 점검 Worker다. 점검 HTML은 script를 부르지 않는다(workload contract).

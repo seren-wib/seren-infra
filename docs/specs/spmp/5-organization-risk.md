@@ -20,7 +20,7 @@
 | Google Cloud 체험 크레딧이 2027-02-28에 끝난다 | 체험 계정을 유료로 올리지 않으면 리소스가 멈춘다고 알고 있다(문서는 확인 전). control plane이 멈추면 cluster를 다룰 수 없다 | control plane은 크레딧이 끝난 뒤에도 계속 둔다 (8.1). 개발자가 늦어도 2027-02-13까지 billing account를 유료 계정으로 올린다 |
 | Google Cloud 지출이 무료 몫(달마다 10달러)을 넘는다 | control plane만으로 월 약 38.93달러(4.1 추정)라 무료 몫을 넘는 추가 지출이 생긴다 | 추가 지출은 개발자가 받아들였다 (8.1). 예산 알림을 무료 몫 10달러와 4.1의 월 추정액에 걸어, 추정을 넘으면 원인(트래픽, 디스크)을 본다 |
 | control plane에서 나가는 트래픽 양을 모른다 | 서울 → 한국 GiB당 0.19달러라 apiserver watch나 metric 수집이 많으면 비용이 예상보다 커진다 | cluster를 띄우고 1주 뒤 청구 보고서로 양을 잰다. 크면 metric 수집 경로를 SDD에서 다시 본다 |
-| homelab worker가 한 대뿐인 동안 | 그 노드가 꺼지면 workload와 Prometheus가 같이 멈춰 alert도 나가지 않는다 | 방문자에게는 점검 화면이 나간다. cluster 밖에서 확인하는 uptime check는 미결 (8.2) |
+| homelab worker가 한 대뿐인 동안 | 그 노드가 꺼지면 workload와 Prometheus가 같이 멈춰 alert도 나가지 않는다 | 방문자에게는 점검 화면이 나간다. cluster 밖 Google Cloud Monitoring uptime check가 메일로 알린다 (2026-11-30 변경. 이전에는 미결이었다, 8.1) |
 | 첫 homelab 노드(노트북) 배터리가 설계 용량의 43% | 정전 때 금방 꺼진다 | 꺼지면 점검 화면이 나간다. 배터리 교체는 운영자가 따로 판단한다 |
 | 가정 회선으로 서버를 밖에 여는 방식 | 공유기 포트를 열면 공격 면이 넓어지고, 회선 약관의 서버 운영 조항에 걸릴 수 있다 | Cloudflare Tunnel만 쓰고 공유기 포트를 열지 않는다(kibotos-blog 스파이크에서 확인한 방식). 회선 약관은 확인 전이다 |
 | 점검 화면을 Cloudflare Worker로 낸다 | 무료 한도(하루 요청 10만 건, zone 전체 합)를 넘으면 그날 점검 화면이 안 나온다. Stairno가 들어오면 합이 커진다 | 한도를 넘으면 Worker를 건너뛰고 원래 응답이 나가게 설정한다. 하루 요청 수를 7일 재서 한도의 절반을 넘으면 다시 정한다 (SDD 미결) |

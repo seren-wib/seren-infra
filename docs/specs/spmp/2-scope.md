@@ -15,7 +15,7 @@
 - GitOps: Argo CD(ApplicationSet으로 프로젝트마다 Application), Argo CD Image Updater가 image tag를 이 레포에 write-back
 - Secret: SOPS + age. Secret과 key 이름은 평문이라 민감 정보를 넣지 않는다
 - 프로젝트 격리: 프로젝트마다 namespace, ResourceQuota, LimitRange, 기본 차단 NetworkPolicy(ingress·egress 차단, kube-dns 53 egress만 허용)를 첫 workload부터 둔다
-- monitoring: Prometheus 계열, Prometheus는 homelab worker node에 둔다. alert 경로, 보관 기간, exporter, Grafana 위치는 SDD에서 정한다
+- monitoring: Prometheus 계열, Prometheus는 homelab worker node에 둔다. alert는 메일로 받고, homelab이 멈춘 것은 cluster 밖 Google Cloud Monitoring uptime check가 메일로 알린다 (2026-11-30 추가). 보관 기간, exporter, Grafana 위치는 SDD에서 정한다
 - 백업: cluster는 Velero로 Google Cloud Storage bucket에. 블로그 콘텐츠 백업은 rclone 실행과 OAuth client를 이 레포가 맡고, 마지막 백업 시각 metric에 monitoring alert를 건다
 - 운영 접근: `kubectl`은 운영자 노트북 → Tailscale → kube-apiserver 6443만. apiserver를 인터넷에 내지 않는다
 - workload contract: 각 프로젝트가 이 cluster에 올라오려고 지키는 값(port, health URL, 환경 변수 목록, image tag 규칙 `<코드 sha7>-<콘텐츠 hash7>`, Cache Rule·Redirect 목록 자리)을 SDD에 정한다
@@ -23,10 +23,22 @@
 
 ### 2.2 범위 밖
 
+(2026-11-30 변경. 이전에는 한 목록이었다. 개발자가 "나중에 구현 생각이 있는 범위 밖과 생각 없는 범위 밖"을 나누자고 했다)
+
+#### 2.2.1 다른 곳이 맡는 것
+
+이 프로젝트가 하지 않는다.
+
 - 블로그 앱 코드, Dockerfile, image 빌드 Job, 콘텐츠, 블로그 전용 Cache Rule: kibotos-blog가 맡는다
 - 블로그 콘텐츠 백업의 대상 폴더와 빈 폴더 검사: kibotos-blog가 맡는다 (rclone 실행 쪽은 2.1)
 - Stairno 앱 코드와 image: Stairno 레포들이 맡는다
 - homelab 컴퓨터 구매, 배터리 교체, 인터넷 회선 계약: 개발자가 따로 정한다
+
+#### 2.2.2 미룬 것
+
+나중에 할 생각이 있고 지금은 두지 않는다. 다시 볼 신호는 8절에 있다.
+
 - shared storage(Longhorn): 지금 두지 않는다. 8.1의 신호가 오면 개발자가 다시 정한다
 - Cluster Autoscaler, Karpenter: 지금 두지 않는다. 다시 넣는 것은 개발자가 정한다 (8.1)
 - control plane 다중화와 failover, overlay 단계 2(on-premises 사설 LAN + site-to-site VPN): 미결이고, 8.2의 신호가 오면 개발자가 다시 정한다
+- monitoring 이중화(Prometheus·Alertmanager를 여러 대 두기, monitoring 전용 노드, 사이트 workload와 다른 노드에 두기): 지금 두지 않는다. homelab이 멈춘 것은 Google Cloud Monitoring uptime check가 알린다(2.1). 다시 볼 신호는 8.1 (2026-11-30 추가)

@@ -68,7 +68,7 @@
 2. 운영자의 수신 채널에 alert가 온다 (FR-39, FR-40, FR-41, NFR-11).
 3. 운영자가 운영자 노트북에서 Tailscale로 `kubectl`과 dashboard를 본다 (FR-48, FR-42).
 4. 운영자가 노드를 다시 켜거나 빼고 (UC-3), 백업을 다시 돌린다.
-   - 4a. Prometheus가 있는 homelab 노드가 꺼진 것이면 alert가 오지 않는다. 이 경우는 SPMP 8.2의 cluster 밖 uptime check 미결에 걸려 있다.
+   - 4a. Prometheus가 있는 homelab 노드가 꺼진 것이면 alert가 오지 않는다. 이 경우는 cluster 밖 Google Cloud Monitoring uptime check가 메일로 알린다 (2026-11-30 변경. 이전에는 SPMP 8.2 미결이었다. SPMP 8.1).
 
 ### UC-9 cluster 다시 세우기
 

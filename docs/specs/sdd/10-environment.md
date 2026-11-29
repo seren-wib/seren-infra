@@ -2,6 +2,28 @@
 
 <!-- 이름과 어디 있는지만. 값은 절대 안 쓴다. -->
 
+환경은 cluster 하나다. 따로 staging cluster를 두지 않고, 시험은 시험 namespace에서 한다(STP). "레포 SOPS"는 `.sops.yaml` 규칙으로 암호화한 파일이고 Argo CD가 KSOPS로 푼다. Secret과 key 이름은 평문이다 (DR-3).
+
 | 이름 | 종류 | 설정 위치 | 환경 |
 | --- | --- | --- | --- |
-|  |  |  |  |
+| `sops-age` (ns `argocd`, key `keys.txt`) | 시크릿. age 비밀 키 | 운영자가 bootstrap 때 손으로 넣음. 원본은 운영자 암호 관리자. 레포에 없음 (FR-30) | cluster |
+| `.sops.yaml` age 공개 키 | 설정 (비밀 아님) | 레포 | 레포 |
+| `cloudflared-tunnel` (ns `cloudflared`, key `credentials.json`, `config.yaml`) | 시크릿. Tunnel 자격 증명과 ingress 규칙 | 레포 SOPS `platform/cloudflared/tunnel.sops.yaml` (FR-15, FR-20) | cluster |
+| `route-hostnames` (프로젝트마다) | 설정. HTTPRoute hostname | 레포 SOPS `projects/<project>/route-hostnames.sops.yaml` (DR-2) | cluster |
+| `alertmanager-receiver` (ns `monitoring`) | 시크릿. SMTP 서버·계정·앱 비밀번호, 받는 메일 주소 | 레포 SOPS `platform/monitoring/alertmanager.sops.yaml` | cluster |
+| `grafana-admin` (ns `monitoring`, key `admin-password`) | 시크릿 | 레포 SOPS | cluster |
+| `velero-gcs` (ns `velero`, key `cloud`) | 시크릿. bucket 하나에 쓰기만 되는 service account key | 레포 SOPS `platform/velero/gcs.sops.yaml`. bucket 이름도 같은 파일 | cluster |
+| `velero-repo-credentials` (ns `velero`) | 시크릿. Kopia repository 암호 | 레포 SOPS | cluster |
+| `rclone-drive` (ns `backup`, key `rclone.conf`) | 시크릿. OAuth client ID·secret과 refresh token, 범위 `drive.file` | 레포 SOPS `platform/backup-content/rclone.sops.yaml`. client는 백업 전용 Google Cloud 프로젝트 (12.1) | cluster |
+| `argocd-image-updater-git` (ns `argocd`) | 시크릿. 이 레포 쓰기 deploy key | 레포 SOPS. GitHub 레포 설정의 deploy key와 branch protection bypass 목록 (GitOps) | cluster |
+| `ghcr-pull` (프로젝트 ns, private image일 때만) | 시크릿. dockerconfigjson | 레포 SOPS `projects/<project>/manifests/` | cluster |
+| `CLOUDFLARE_API_TOKEN` | 시크릿. Worker 배포와 zone 읽기 권한 | GitHub Actions secret | CI |
+| `CLOUDFLARE_ACCOUNT_ID` | 계정 ID. 비밀은 아니지만 레포에 넣지 않음 (DR-2) | GitHub Actions secret | CI |
+| `CLOUDFLARE_ZONE_ID` | zone ID (DR-2) | GitHub Actions secret | CI |
+| `PROJECT_BY_HOST` | 설정. hostname → 프로젝트 이름 JSON | GitHub Actions secret, `wrangler deploy` 때 Worker 환경 변수로 넣음 (FR-21) | CI → Worker |
+| 고정 endpoint DNS 이름 | 설정. `controlPlaneEndpoint` | 운영자 DNS. `bootstrap/kubeadm/init.yaml`은 `envsubst` 자리만 가짐 | bootstrap |
+| kubeadm bootstrap token | 시크릿. 24시간 유효 | control plane에서 그때 만듦. 저장하지 않음 | bootstrap |
+| kubeconfig (운영자) | 시크릿. cluster-admin 인증서 | 운영자 노트북. 레포에 없음 | 운영자 |
+| Tailscale auth key | 시크릿. 노드를 tailnet에 붙임, `tag:k8s-node` | tailnet 관리 화면에서 그때 만듦(일회용). 저장하지 않음 | bootstrap |
+| Google Cloud와 AWS budget alert | 설정 (NFR-16) | 각 콘솔 | 레포 밖 |
+| uptime check와 alert policy, 메일 notification channel | 설정. 대상 hostname과 받는 주소가 들어감 | control plane과 같은 Google Cloud 프로젝트 콘솔 | 레포 밖 |
