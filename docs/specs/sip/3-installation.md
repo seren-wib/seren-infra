@@ -87,10 +87,10 @@ kibotos-blog 스파이크가 남긴 것을 지운다. 지운 리소스의 이름
 
 | 순서 | 하는 일 | 누가 | 상태 |
 | --- | --- | --- | --- |
-| 1 | alert를 보낼 메일 계정의 SMTP 앱 비밀번호를 만들고, SMTP 서버·계정·앱 비밀번호·받는 주소를 `platform/monitoring/alertmanager.sops.yaml`에 넣는다 (SDD 12.1 메일 결정) | 개발자, SOPS 파일은 운영자 | 안 함 |
-| 2 | Grafana admin 비밀번호를 만들어 SOPS Secret `grafana-admin`에 넣는다 | 운영자 | 안 함 |
-| 3 | `platform/monitoring/` PR을 머지하고 Prometheus, Alertmanager Pod가 `provider=homelab` 노드에 있는지 본다 (FR-38) | 운영자 | 안 함 |
-| 4 | control plane과 같은 Google Cloud 프로젝트에서 Cloud Monitoring 메일 notification channel을 만들고, 프로젝트마다 uptime check를 만든다: 대상은 프로젝트 contract의 `uptimeCheck.path`, 간격 5분, checker 지역 `USA`와 `ASIA_PACIFIC`, alert policy는 그 메일 channel. 콘솔 설정이라 레포 밖이다 (FR-51, SDD 4.6.5) | 개발자 | 안 함. 처음에는 `test-smoke` 하나 |
+| 1 | alert를 보낼 메일 계정의 SMTP 앱 비밀번호를 만들고, SMTP 서버·계정·앱 비밀번호·받는 주소를 `platform/monitoring/alertmanager.sops.yaml`에 넣는다 (SDD 12.1 메일 결정) | 개발자, SOPS 파일은 운영자 | 끝 (2026-11-30) |
+| 2 | Grafana admin 비밀번호를 만들어 SOPS Secret `grafana-admin`에 넣는다 | 운영자 | 끝 (2026-11-30) |
+| 3 | `platform/monitoring/` PR을 머지하고 Prometheus, Alertmanager Pod가 `provider=homelab` 노드에 있는지 본다 (FR-38) | 운영자 | 끝 (2026-11-30, PR #61. Prometheus·Alertmanager Pod가 homelab 노드. target 21/21 up, rule 9/9 정상. 시험 alert 메일이 31초 뒤 도착, 실패 0) |
+| 4 | control plane과 같은 Google Cloud 프로젝트에서 Cloud Monitoring 메일 notification channel을 만들고, 프로젝트마다 uptime check를 만든다: 대상은 프로젝트 contract의 `uptimeCheck.path`, 간격 5분, checker 지역 `USA`와 `ASIA_PACIFIC`, alert policy는 그 메일 channel. 콘솔 설정이라 레포 밖이다 (FR-51, SDD 4.6.5) | 개발자 | 끝 (2026-11-30, `test-smoke` 하나. 첫 결과 18건 중 12건 통과, 한 checker 지역의 실패는 SDD 12.2) |
 
 ### 3.9 백업 (구현 순서 4)
 
@@ -98,12 +98,12 @@ Velero는 Cloud Storage bucket, 콘텐츠 백업은 rclone CronJob이 Google Dri
 
 | 순서 | 하는 일 | 누가 | 상태 |
 | --- | --- | --- | --- |
-| 1 | control plane 프로젝트에 bucket을 만든다: 서울 region, Standard, 공개 접근 막음. 이름은 (운영 노트) | 개발자 | 안 함 |
-| 2 | service account를 만들고 그 bucket 하나에만 쓰기 권한을 준다. key를 하나 만들어 `platform/velero/gcs.sops.yaml`(Secret `velero-gcs`, bucket 이름도 같은 파일)에 넣고 노트북의 평문 key를 지운다. Kopia repository 암호를 만들어 `velero-repo-credentials`에 넣는다 (SDD 10) | 개발자, SOPS 파일은 운영자 | 안 함 |
-| 3 | `platform/velero/` PR을 머지하고 `velero backup create --from-schedule daily`로 한 번 돌려 `Completed`인지 본다 (FR-43) | 운영자 | 안 함 |
-| 4 | 백업 전용 Google Cloud 프로젝트를 만든다(billing account 연결 없음). OAuth 동의 화면을 사용자 유형 External로 만들고 범위 `drive.file`을 넣은 뒤 Production으로 게시한다. 게시할 때 앱 검증을 요구하지 않는지 화면에서 본다. Testing으로 두면 refresh token이 7일 뒤 끊긴다. 사용자 인증 정보에서 OAuth client(데스크톱 앱)를 만든다 (SDD 12.1 rclone 인증 결정) (2026-11-29 kibotos-blog SIP 3.4:46에서 옮김) | 개발자 | 안 함 |
-| 5 | 운영자 노트북에서 `rclone authorize "drive" <client ID> <client secret>`로 Google 로그인을 한 번 하고, 받은 token과 client ID·secret, 범위 `drive.file`로 `rclone.conf`를 만든다. 그 파일을 `platform/backup-content/rclone.sops.yaml`(Secret `rclone-drive`)에 넣고 평문 파일은 지운다 (2026-11-29 kibotos-blog SIP 3.4:47에서 옮김. 넣는 자리를 서버 `rclone config`에서 SOPS Secret으로 바꿨다) | 개발자, SOPS 파일은 운영자 | 안 함 |
-| 6 | `platform/backup-content/` PR을 머지하고 `kubectl create job --from=cronjob/content-backup -n backup content-backup-first`로 한 번 돌린다. Job `Complete`, Drive `current/`의 파일 목록이 콘텐츠 폴더와 같고, Pushgateway의 `content_backup_last_success_timestamp_seconds`가 갱신됐는지 본다 (FR-45, FR-47) (2026-11-29 kibotos-blog SIP 3.4:48 ~ 49에서 옮김. timer enable과 `deploy status` 확인을 CronJob과 metric으로 바꿨다) | 운영자 | 안 함 |
+| 1 | control plane 프로젝트에 bucket을 만든다: 서울 region, Standard, 공개 접근 막음. 이름은 (운영 노트) | 개발자 | 끝 (2026-11-30) |
+| 2 | service account를 만들고 그 bucket 하나에만 쓰기 권한을 준다. key를 하나 만들어 `platform/velero/gcs.sops.yaml`(Secret `velero-gcs`, bucket 이름도 같은 파일)에 넣고 노트북의 평문 key를 지운다. Kopia repository 암호를 만들어 `velero-repo-credentials`에 넣는다 (SDD 10) | 개발자, SOPS 파일은 운영자 | 끝 (2026-11-30) |
+| 3 | `platform/velero/` PR을 머지하고 `velero backup create --from-schedule daily`로 한 번 돌려 `Completed`인지 본다 (FR-43) | 운영자 | 끝 (2026-11-30, PR #58. 첫 backup `Completed` 573/573 7초. 시험 namespace를 지우고 되살리기 `Completed` 5/5 3초, 값의 hash 같음, warning 1. PV file system backup은 annotation을 단 PV가 없어 안 해 봄) |
+| 4 | 백업 전용 Google Cloud 프로젝트를 만든다(billing account 연결 없음). OAuth 동의 화면을 사용자 유형 External로 만들고 범위 `drive.file`을 넣은 뒤 Production으로 게시한다. 게시할 때 앱 검증을 요구하지 않는지 화면에서 본다. Testing으로 두면 refresh token이 7일 뒤 끊긴다. 사용자 인증 정보에서 OAuth client(데스크톱 앱)를 만든다 (SDD 12.1 rclone 인증 결정) (2026-11-29 kibotos-blog SIP 3.4:46에서 옮김) | 개발자 | 끝 (2026-11-30, Production 게시, 검증 요구 없음) |
+| 5 | 운영자 노트북에서 `rclone authorize "drive" <client ID> <client secret>`로 Google 로그인을 한 번 하고, 받은 token과 client ID·secret, 범위 `drive.file`로 `rclone.conf`를 만든다. 그 파일을 `platform/backup-content/rclone.sops.yaml`(Secret `rclone-drive`)에 넣고 평문 파일은 지운다 (2026-11-29 kibotos-blog SIP 3.4:47에서 옮김. 넣는 자리를 서버 `rclone config`에서 SOPS Secret으로 바꿨다) | 개발자, SOPS 파일은 운영자 | 끝 (2026-11-30, 일회용 스크립트로 함, SDD 12.1) |
+| 6 | `platform/backup-content/` PR을 머지하고 `kubectl create job --from=cronjob/content-backup -n backup content-backup-first`로 한 번 돌린다. Job `Complete`, Drive `current/`의 파일 목록이 콘텐츠 폴더와 같고, Pushgateway의 `content_backup_last_success_timestamp_seconds`가 갱신됐는지 본다 (FR-45, FR-47) (2026-11-29 kibotos-blog SIP 3.4:48 ~ 49에서 옮김. timer enable과 `deploy status` 확인을 CronJob과 metric으로 바꿨다) | 운영자 | PR #63 머지(2026-11-30). 시험 폴더(`.mdx` 10개)와 따로 둔 Drive 경로로 2회: 두 번째 Job `Complete` 34초, `current/` 차이 0, 바뀐 파일과 지운 파일 2개가 `changed/`에, Pushgateway metric 갱신. 실제 콘텐츠 백업은 안 함(폴더가 순서 5에 옴, CronJob suspend) |
 | 7 | 되살리기 확인은 4.2 | 운영자 | 안 함 |
 
 ### 3.10 프로젝트 올리기 (구현 순서 5의 블로그, 6의 Stairno)
