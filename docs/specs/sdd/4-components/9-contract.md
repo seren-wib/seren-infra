@@ -1,0 +1,46 @@
+### 4.9 workload contract (SRS 6.4)
+
+프로젝트가 이 cluster에 올라오며 주는 값과 cluster가 주는 값이다. 항목은 SRS 6.4가 원본이고 여기서는 자리와 형식, cluster 쪽 값을 정한다. 프로젝트 쪽 값은 그 프로젝트 문서가 정하고 `projects/<project>/values.yaml`에 적는다.
+
+| 항목 | 내용 |
+| --- | --- |
+| 책임 | 프로젝트와 cluster 사이에 오가는 값을 한 곳(`values.yaml`)에 모으고 형식을 schema로 검사한다 |
+| 제공 인터페이스 | `charts/project/values.schema.json`, 아래 두 표. FR-8, FR-16 ~ FR-18, FR-21, FR-31, FR-41, FR-45, FR-46 |
+| 의존 | 프로젝트 격리, 방문자 경로, 점검 Worker, GitOps, monitoring, 백업 |
+| 구현 모듈 | `charts/project/values.schema.json`, `projects/<project>/values.yaml`, `workers/maintenance/projects/<project>/` |
+
+#### 4.9.1 프로젝트 → cluster
+
+| 값 | `values.yaml` 자리 | 형식 | 블로그(kibotos-blog) |
+| --- | --- | --- | --- |
+| container port | `route.port` | 숫자 | 블로그 SDD가 정함 |
+| readiness·liveness 경로 | manifest의 probe | HTTP 경로 | 블로그 SDD가 정함 |
+| requests | manifest | CPU, memory (DR-10) | 블로그 SDD가 정함 |
+| 환경 변수와 Secret 이름 | `projects/<project>/manifests/*.sops.yaml` | Secret 이름과 key 이름은 평문(DR-3) | 블로그 SDD가 정함 |
+| image 이름과 tag 규칙 | `image.name`, `image.tagPattern` | GHCR 경로, 정규식 | `<코드 sha7>-<콘텐츠 hash7>` (12.1) |
+| hostname | `route.hostnamesFile` | SOPS 파일 | 레포 밖 |
+| 화면이 아닌 경로 패턴 | Worker 설정 `nonPagePrefixes`, `nonPageHeaders` | 경로 prefix 목록, 헤더 이름 | `/_next/`, `/data/`, `/og/`, `/static/`, 헤더 `RSC` |
+| 점검 HTML (언어별) | Worker 설정 `locales` | 외부 파일을 부르지 않는 HTML 하나 | 한·영 두 벌 |
+| 주소 → 언어 규칙 | Worker 설정 `pickLocale`, `defaultLocale` | prefix → 언어 | `/en` → `en`, 나머지 `kr` |
+| 백업 대상 폴더, 검사 규칙, 주기 | `backup.path`, `backup.check`, `backup.schedule` | 노드 경로, 스크립트 이름, cron | 콘텐츠 폴더, 백업 부품의 검사 규칙, 하루 한 번 |
+| 마지막 성공 시각 metric과 기준 | `alerts.lastSuccess[]` | metric 이름, 기준 시간 | `content_backup_last_success_timestamp_seconds`, 26시간 |
+| access log·L7 flow | `route.accessLog`, `route.l7Flow` | true/false, 기본 false | false (블로그 DR-12) |
+| Cache Rule·Redirect | 이 레포에 없음 | 프로젝트가 Cloudflare에 직접 둔다 | 블로그 SDD가 정함 |
+
+#### 4.9.2 cluster → 프로젝트
+
+| 값 | 내용 |
+| --- | --- |
+| namespace | 폴더 이름과 같다 |
+| Gateway와 route 형식 | Gateway `edge`(ns `gateway`), HTTP listener 80. 프로젝트는 `route` 값만 적고 HTTPRoute는 chart가 만든다 |
+| SOPS 공개 키 | `.sops.yaml`의 age 공개 키 |
+| StorageClass 이름 | `local-path` |
+| 콘텐츠 폴더 (블로그) | platform이 만드는 `local` PersistentVolume `kibotos-blog-content`(노드 경로, `content=kibotos-blog` node affinity, `ReadOnlyMany`). 블로그는 자기 ns의 PVC로 읽는다. hostPath를 쓰지 않는다(DR-8) |
+| node label 이름 | `provider`, `storage`, `content` (cluster와 노드) |
+| GHCR pull 권한 | public image는 없음. private image는 프로젝트 ns의 `ghcr-pull` Secret(SOPS, dockerconfigjson) |
+| zone 기본값 목록 | 방문자 경로의 zone 기본값 표 |
+| PodDisruptionBudget | replica 2 이상인 workload는 PDB `maxUnavailable: 1`을 manifest에 둔다(NFR-7) |
+| egress 허용 | 기본은 kube-dns뿐. 밖으로 나가야 하면 `egressTo`에 대상을 적는다 |
+
+- 블로그의 빌드 Job(콘텐츠 폴더를 읽어 image를 만드는 것)은 블로그 namespace에서 돌고 위 PVC를 mount한다. PV의 node affinity 때문에 Job은 콘텐츠 노드에 놓인다. 빌드 방식(BuildKit, Kaniko)과 GHCR push token은 블로그 SDD가 정한다. 공유 카드 cache 폴더처럼 Job 사이에 남아야 하는 것은 PVC(`local-path`)로 요청한다(블로그 NFR-35).
+- 블로그 Node.js 버전은 블로그 Dockerfile의 base image가 정한다. cluster는 버전을 묻지 않는다.

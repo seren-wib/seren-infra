@@ -1,0 +1,82 @@
+### 4.6 monitoring (FR-36 ~ FR-42)
+
+| 항목 | 내용 |
+| --- | --- |
+| 책임 | 노드와 Kubernetes object의 metric을 모으고, 기준을 넘으면 운영자에게 alert를 보내고, dashboard를 보여 준다. monitoring 자신이 멈춘 것도 cluster 밖에서 알게 한다 |
+| 제공 인터페이스 | Prometheus(scrape 대상은 ServiceMonitor·PodMonitor), alert rule(PrometheusRule), "마지막 성공 시각" metric 규칙(contract), Grafana(Tailscale 안). FR-36 ~ FR-42 |
+| 의존 | cluster와 노드(`provider=homelab` 노드, local-path PV), GitOps, 운영 접근(Grafana는 Tailscale로만) |
+| 구현 모듈 | `platform/monitoring/values.yaml`(kube-prometheus-stack Helm chart), `platform/monitoring/rules/`, `platform/monitoring/alertmanager.sops.yaml` |
+
+#### 4.6.1 구성
+
+kube-prometheus-stack 하나로 Prometheus Operator, Prometheus, Alertmanager, node-exporter(DaemonSet), kube-state-metrics, Grafana를 넣고, prometheus-pushgateway chart를 같은 폴더에 둔다.
+
+| 구성 요소 | 어디서 | 설정 |
+| --- | --- | --- |
+| Prometheus | `provider=homelab` 노드 (FR-38) | replica 1, 보관 15일, PV `local-path` 20 GiB, scrape 간격 30초 |
+| Alertmanager | `provider=homelab` 노드 | replica 1. 수신 채널은 12.2 |
+| node-exporter | 모든 노드 (control plane 포함, toleration) | FR-36 |
+| kube-state-metrics | `provider=homelab` 노드 | FR-37 |
+| Pushgateway | `provider=homelab` 노드 | 끝나고 사라지는 Job(CronJob)이 "마지막 성공 시각"을 push한다. Prometheus가 이것을 긁는다 (FR-41, FR-47) |
+| Grafana | `provider=homelab` 노드 | 기본 dashboard(노드, namespace별 compute resources). 외부 노출 없음 |
+| control plane 구성 요소 | control plane static Pod | etcd, scheduler, controller-manager metric 주소를 `0.0.0.0`이 아닌 Tailscale 주소로 열어 Prometheus가 긁는다 |
+
+- 보관 15일과 PV 20 GiB는 Prometheus 기본값과 노드 셋(1 + 1 + later) 규모의 추정이다. 재지 않았다. 첫 7일의 TSDB 크기를 보고 고친다 (12.2).
+- Prometheus를 control plane에 두지 않는 근거는 SPMP 8.1에 있다.
+
+#### 4.6.2 metric 모으기 (FR-36, FR-37)
+
+- 처리: node-exporter가 CPU, memory, disk, network를, kube-state-metrics가 Pod 재시작, Deployment ready replica, node condition을 낸다. 프로젝트 namespace의 기본 차단 NetworkPolicy가 Prometheus의 scrape를 막으므로, 프로젝트가 metric을 내면 `charts/project`가 ns `monitoring`의 Prometheus에서 오는 ingress를 metric 포트만 허용한다.
+- 오류: scrape 실패는 `up == 0` alert(`TargetDown`)로 나간다.
+
+#### 4.6.3 alert 기준 (FR-39, FR-40, FR-41)
+
+| alert | 조건 | 기준 시간 | 요구사항 |
+| --- | --- | --- | --- |
+| `NodeNotReady` | `kube_node_status_condition{condition="Ready",status="true"} == 0` | 5분 | FR-39 |
+| `NodeDiskHigh` | 노드 filesystem 사용률 > 85% | 10분 | FR-40 |
+| `NodeMemoryHigh` | 노드 memory 사용률(`MemAvailable` 기준) > 90% | 10분 | FR-40 |
+| `ControlPlaneMemoryHigh` | control plane 노드 memory 사용률 > 80% | 30분 | NFR-12 |
+| `LastSuccessTooOld` | `time() - <metric> > <contract 기준>` | 0 | FR-41 |
+| `ArgoAppUnhealthy` | Application health가 `Degraded`이거나 sync 실패 | 15분 | FR-28 |
+| `Watchdog` | 늘 참 | | cluster 밖 확인 (아래 monitoring이 멈춘 것 알기) |
+
+- 숫자는 Claude Opus 5.5 제안이고 협의 전이다. kube-prometheus-stack 기본 rule(노드 NotReady 15분 같은 것)보다 짧게 잡은 것은 노드가 한두 대라 노드 하나가 곧 서비스 전부이기 때문이다. 첫 한 달 alert 수를 보고 고친다 (12.2).
+- `LastSuccessTooOld`의 metric 이름과 기준은 workload contract에서 받는다. 콘텐츠 백업은 `content_backup_last_success_timestamp_seconds`, 기준 26시간이다(하루 한 번 + 2시간 여유, 백업).
+
+#### 4.6.4 alert 보내기 (NFR-11)
+
+- Alertmanager `group_wait` 30초, `group_interval` 5분, `repeat_interval` 12시간. NFR-11(조건 뒤 5분 안)은 `group_wait`와 전송 시간이 받는다.
+- 수신 채널은 정하지 않았다 (12.2). 채널의 URL이나 token은 SOPS 파일 `alertmanager.sops.yaml`에 둔다.
+
+#### 4.6.5 monitoring이 멈춘 것 알기
+
+- homelab이 한 대인 동안 그 노드가 멈추면 Prometheus와 Alertmanager도 같이 멈춰 alert가 나가지 않는다 (SPMP 8.2).
+- 안: Alertmanager가 늘 울리는 `Watchdog` alert를 1분마다 cluster 밖 heartbeat 서비스(healthchecks.io 무료 플랜 같은 것)에 보낸다. heartbeat가 끊기면 그 서비스가 운영자에게 메일을 보낸다. (Claude Opus 5.5 제안, 협의 전. 12.2)
+
+#### 4.6.6 dashboard (FR-42)
+
+- Grafana 기본 dashboard "Kubernetes / Compute Resources / Node", "… / Namespace (Pods)"를 쓴다. 접근은 `kubectl port-forward`나 Tailscale 안 Service로만 한다. admin 암호는 SOPS Secret `grafana-admin`.
+
+#### 4.6.7 시퀀스
+
+장애 alert (UC-8).
+
+```mermaid
+sequenceDiagram
+  participant N as 노드
+  participant P as Prometheus
+  participant AM as Alertmanager
+  participant CH as 수신 채널
+  participant HB as heartbeat 서비스
+  participant O as 운영자
+  P->>N: scrape (30초)
+  Note over P: 조건이 기준 시간 동안 참
+  P->>AM: alert firing
+  AM->>CH: group_wait 30초 뒤 전송
+  CH-->>O: 알림
+  loop 1분마다
+    AM->>HB: Watchdog ping
+  end
+  Note over HB: ping이 끊기면 운영자에게 메일
+```
