@@ -34,7 +34,7 @@ spec:
 ```
 
 - `platform/*`도 같은 방식의 ApplicationSet `platform` 하나가 폴더마다 Application을 만든다.
-- `selfHeal: false`: cluster에 직접 한 변경을 Argo CD가 바로 덮지 않고 `OutOfSync`로 남겨 운영자가 보게 한다(DR-1의 drift를 숨기지 않는다). 레포 변경은 자동으로 적용된다. (Claude Opus 5.5 제안, 협의 전)
+- `selfHeal: false`: cluster에 직접 한 변경을 Argo CD가 바로 덮지 않고 `OutOfSync`로 남겨 운영자가 보게 한다(DR-1의 drift를 숨기지 않는다). 레포 변경은 자동으로 적용된다. (협의 결정)
 - 레포는 public이라 Argo CD가 읽는 데 자격 증명이 없다. 쓰기(Image Updater write-back)만 deploy key를 쓴다.
 - 레포 확인 주기는 Argo CD 기본 3분이다. NFR-10(5분)을 못 맞추면 GitHub webhook을 단다(SRS 7.2).
 
@@ -60,7 +60,7 @@ spec:
 - 경로: 프로젝트 CI가 GHCR에 image를 올린다 → Argo CD Image Updater가 2분마다 GHCR tag를 본다 → 새 tag가 있으면 이 레포 `main`에 커밋한다 → 자동 sync.
 - 입력: Application annotation `argocd-image-updater.argoproj.io/image-list`, tag 규칙(contract). 블로그는 `<코드 sha7>-<콘텐츠 hash7>`, 그 밖은 커밋 sha 전체.
 - 처리: tag가 sha라 순서가 없으므로 update strategy는 `newest-build`(image 생성 시각)다. write-back은 `git` 방식이고, `projects/<project>/manifests/.argocd-source-<project>.yaml` 한 파일만 바꾼다.
-- 오류: `main`의 branch protection(NFR-18)이 Image Updater의 직접 커밋을 막는다. Image Updater의 deploy key만 bypass 목록에 넣는다. 그 커밋은 tag 파일 하나만 바꾸고 CI 검사를 거치지 않는다. (Claude Opus 5.5 제안, 협의 전. 12.1)
+- 오류: `main`의 branch protection(NFR-18)이 Image Updater의 직접 커밋을 막는다. Image Updater의 deploy key만 bypass 목록에 넣는다. 그 커밋은 tag 파일 하나만 바꾸고 CI 검사를 거치지 않는다. (협의 결정. 12.1)
 - 되돌리기: 그 커밋을 revert하면 이전 tag로 sync된다. 그 뒤 Image Updater가 다시 새 tag로 올리지 않게, 되돌린 동안은 Application annotation에 `ignore-tags`를 넣는다 (SMP 절차).
 
 #### 4.5.6 rollout (FR-32)

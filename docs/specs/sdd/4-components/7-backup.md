@@ -16,7 +16,7 @@
 | 콘텐츠 백업 | 블로그 콘텐츠 폴더 | Google Drive `current/`, 바뀐 파일은 `changed/<날짜>/` | contract 주기 (블로그는 하루 한 번) | `changed/` 정리 시점은 SMP |
 
 - bucket 이름과 프로젝트 ID는 레포에 없다. Velero의 `BackupStorageLocation`은 SOPS 파일에서 bucket 이름을 받는다.
-- Velero의 Google Cloud 인증은 bucket 하나에만 쓰기 권한이 있는 service account key다(SOPS Secret `velero-gcs`). cluster가 Google Cloud 밖(homelab)에서도 돌아 GKE Workload Identity를 쓸 수 없다. key 교체는 SMP. (Claude Opus 5.5 제안, 협의 전. 12.1)
+- Velero의 Google Cloud 인증은 bucket 하나에만 쓰기 권한이 있는 service account key다(SOPS Secret `velero-gcs`). cluster가 Google Cloud 밖(homelab)에서도 돌아 GKE Workload Identity를 쓸 수 없다. key 교체는 SMP. (협의 결정. 12.1)
 - Prometheus TSDB PV는 백업하지 않는다(annotation 없음). 15일 보관 metric은 잃어도 다시 쌓인다.
 - Velero 백업 안의 Secret은 bucket 안에서 평문이다. bucket은 비공개이고 접근은 그 service account와 운영자뿐이다. Velero가 쓰는 Kopia repository 암호화 키는 SOPS Secret이다.
 - etcd snapshot은 두지 않는다. 복구 길은 레포 + age 키 + Velero 백업이다 (NFR-17). SRS 7.2 미결을 이 설계로 닫지 않고 12.2에 둔다.

@@ -26,7 +26,7 @@ ingressFrom:                       # 기본 차단에 더하는 허용
 egressTo: []                       # 기본 빈 목록. 필요한 대상은 프로젝트가 적는다
 ```
 
-- CPU limit을 기본으로 두지 않는 것은 CPU throttling이 응답 지연을 만들기 때문이다. memory는 limit을 둬서 노드 OOM을 막는다. (Claude Opus 5.5 제안, 협의 전. 값은 첫 workload 뒤 다시 본다)
+- CPU limit을 기본으로 두지 않는 것은 CPU throttling이 응답 지연을 만들기 때문이다. memory는 limit을 둬서 노드 OOM을 막는다. (협의 결정. 값은 첫 workload 뒤 다시 본다)
 - quota 기본값은 homelab 한 대(할당 가능 자원을 아직 안 쟀다)에 프로젝트 둘이 들어간다는 가정의 잠정값이다. 노드 자원을 잰 뒤 고친다 (12.2).
 
 #### 4.2.2 namespace 만들기 (FR-8)

@@ -14,7 +14,7 @@ kube-prometheus-stack 하나로 Prometheus Operator, Prometheus, Alertmanager, n
 | 구성 요소 | 어디서 | 설정 |
 | --- | --- | --- |
 | Prometheus | `provider=homelab` 노드 (FR-38) | replica 1, 보관 15일, PV `local-path` 20 GiB, scrape 간격 30초 |
-| Alertmanager | `provider=homelab` 노드 | replica 1. 수신 채널은 12.2 |
+| Alertmanager | `provider=homelab` 노드 | replica 1. 수신 채널은 메일 (12.1) |
 | node-exporter | 모든 노드 (control plane 포함, toleration) | FR-36 |
 | kube-state-metrics | `provider=homelab` 노드 | FR-37 |
 | Pushgateway | `provider=homelab` 노드 | 끝나고 사라지는 Job(CronJob)이 "마지막 성공 시각"을 push한다. Prometheus가 이것을 긁는다 (FR-41, FR-47) |
@@ -42,13 +42,13 @@ kube-prometheus-stack 하나로 Prometheus Operator, Prometheus, Alertmanager, n
 | `ArgoAppUnhealthy` | Application health가 `Degraded`이거나 sync 실패 | 15분 | FR-28 |
 | `Watchdog` | 늘 참 | | cluster 밖 확인 (아래 monitoring이 멈춘 것 알기) |
 
-- 숫자는 Claude Opus 5.5 제안이고 협의 전이다. kube-prometheus-stack 기본 rule(노드 NotReady 15분 같은 것)보다 짧게 잡은 것은 노드가 한두 대라 노드 하나가 곧 서비스 전부이기 때문이다. 첫 한 달 alert 수를 보고 고친다 (12.2).
+- 숫자는 Claude Opus 5.5가 내고 개발자가 동의했다(협의 결정). kube-prometheus-stack 기본 rule(노드 NotReady 15분 같은 것)보다 짧게 잡은 것은 노드가 한두 대라 노드 하나가 곧 서비스 전부이기 때문이다. 첫 한 달 alert 수를 보고 고친다 (12.2).
 - `LastSuccessTooOld`의 metric 이름과 기준은 workload contract에서 받는다. 콘텐츠 백업은 `content_backup_last_success_timestamp_seconds`, 기준 26시간이다(하루 한 번 + 2시간 여유, 백업).
 
 #### 4.6.4 alert 보내기 (NFR-11)
 
 - Alertmanager `group_wait` 30초, `group_interval` 5분, `repeat_interval` 12시간. NFR-11(조건 뒤 5분 안)은 `group_wait`와 전송 시간이 받는다.
-- 수신 채널은 정하지 않았다 (12.2). 채널의 URL이나 token은 SOPS 파일 `alertmanager.sops.yaml`에 둔다.
+- 수신 채널은 메일이다(`email_configs`, 개발자 결정, 12.1). SMTP 서버, 계정, 앱 비밀번호, 받는 주소는 SOPS 파일 `alertmanager.sops.yaml`에 둔다. 받는 주소는 개인정보라 평문으로 두지 않는다.
 
 #### 4.6.5 monitoring이 멈춘 것 알기
 
@@ -68,14 +68,14 @@ sequenceDiagram
   participant N as 노드
   participant P as Prometheus
   participant AM as Alertmanager
-  participant CH as 수신 채널
+  participant CH as 메일 (SMTP)
   participant HB as heartbeat 서비스
   participant O as 운영자
   P->>N: scrape (30초)
   Note over P: 조건이 기준 시간 동안 참
   P->>AM: alert firing
   AM->>CH: group_wait 30초 뒤 전송
-  CH-->>O: 알림
+  CH-->>O: 메일
   loop 1분마다
     AM->>HB: Watchdog ping
   end
