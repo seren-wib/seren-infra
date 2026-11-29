@@ -1,5 +1,6 @@
 # local-path-provisioner v0.0.37, deploy/local-path-storage.yaml (Apache-2.0). Changed here: privileged label,
-# resource requests, node path under the storage partition, default class limited to local-disk nodes (FR-7).
+# resource requests, node path under the storage partition, default class limited to local-disk nodes (FR-7),
+# and local type volumes so Velero can back them up (FR-43).
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -151,6 +152,8 @@ metadata:
   name: local-path
   annotations:
     storageclass.kubernetes.io/is-default-class: "true"
+    # Without this the provisioner makes hostPath volumes, which Velero file system backup skips (FR-43).
+    defaultVolumeType: local
 provisioner: rancher.io/local-path
 allowedTopologies:
   - matchLabelExpressions:
