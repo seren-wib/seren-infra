@@ -1,6 +1,6 @@
 ## 1. 정기 작업
 
-주기가 있는 일과 날짜가 정해진 일이다. 출처(SDD, SPMP, STP)를 적지 않은 주기와 기준은 모두 Claude Opus 5.5가 낸 안이고 협의 전이다. 큰 것에는 행마다 표시를 달았다. 구현 뒤 한 번씩 해 보고 걸린 시간을 적은 다음 주기를 다시 정한다.
+주기가 있는 일과 날짜가 정해진 일이다. 출처(SDD, SPMP, STP)를 적지 않은 주기와 기준은 모두 Claude Opus 5.5가 낸 안이고 협의 전이다. 1.3의 시크릿 교체 주기는 예외로 SDD 12.1에서 정했다. 큰 것에는 행마다 표시를 달았다. 구현 뒤 한 번씩 해 보고 걸린 시간을 적은 다음 주기를 다시 정한다.
 
 ### 1.1 의존성 업데이트
 
@@ -29,15 +29,15 @@
 
 ### 1.3 시크릿 교체
 
-노출되면 값을 지우는 것으로 끝내지 않고 교체한다(git 이력에 남는다, SDD 9). 아래 "언제"에 노출은 모두 들어간다. 새 값은 SOPS 파일에 넣고, 평문 파일은 노트북에서 지운다.
+노출되면 값을 지우는 것으로 끝내지 않고 교체한다(git 이력에 남는다, SDD 9). 아래 "언제"에 노출은 모두 들어간다. 정기 교체 주기는 SDD 12.1의 2026-11-30 "시크릿 교체 주기" 항목이 정했다: 밖에서 그대로 쓸 수 있는 장기 key인 Velero service account key와 Cloudflare API token만 90일마다 바꾸고, 만료가 있는 것은 만료 전에, 나머지는 노출 때 바꾼다. 매달 1.5의 점검에서 두 key의 만든 날을 본다. 새 값은 SOPS 파일에 넣고, 평문 파일은 노트북에서 지운다.
 
 | 시크릿 | 언제 | 절차 |
 | --- | --- | --- |
 | age 키 (`sops-age`, `.sops.yaml`) | 노출, 운영자가 바뀔 때 | 새 키 쌍을 만든다 → `.sops.yaml`에 새 공개 키를 더하고 `sops updatekeys`로 모든 `*.sops.yaml`을 다시 암호화한 PR → cluster의 `sops-age` Secret에 새 비밀 키를 넣는다 → 모든 Application이 `Synced`인지 본다 → `.sops.yaml`에서 옛 공개 키를 빼고 다시 `updatekeys` → 새 비밀 키를 cluster 밖 두 곳에 두고 옛 사본을 지운다. 옛 키는 git 이력의 옛 파일을 계속 풀 수 있으므로, 옛 키가 새어 나갔으면 아래 모든 시크릿 값도 교체한다 |
-| `velero-gcs` (bucket 쓰기 service account key) | 1년마다와 노출 (Claude Opus 5.5 제안, 협의 전) | 같은 service account에 새 key 만들기 → SOPS 파일 교체 PR → `velero backup create --from-schedule daily`가 `Completed`인지 본다 → 콘솔에서 옛 key 지우기 (SDD 4.7.1) |
+| `velero-gcs` (bucket 쓰기 service account key) | 90일마다와 노출 (Claude Opus 5.5 결정, 개발자 위임) | 같은 service account에 새 key 만들기 → SOPS 파일 교체 PR → `velero backup create --from-schedule daily`가 `Completed`인지 본다 → 콘솔에서 옛 key 지우기 (SDD 4.7.1) |
 | `velero-repo-credentials` (Kopia 암호) | 노출 | 그 자리에서 암호를 바꾸는 절차가 Velero에 있는지는 그때 Velero 문서로 본다. 없으면 새 bucket 경로로 새 repository를 시작하고, 옛 경로는 보관 30일이 지난 뒤 지운다 |
 | `cloudflared-tunnel` (Tunnel 자격 증명) | 노출 | 새 Tunnel을 만든다 → 자격 증명과 같은 ingress 규칙을 SOPS 파일에 넣은 PR → connector 2개가 붙은 것을 본 뒤 hostname마다 `cloudflared tunnel route dns --overwrite-dns <새 tunnel> <hostname>` → 옛 Tunnel 지우기. 바꾸는 동안 두 Tunnel이 같이 떠 있어 요청이 끊기지 않는다 |
-| `CLOUDFLARE_API_TOKEN` | 1년마다와 노출 (Claude Opus 5.5 제안, 협의 전) | 대시보드에서 같은 권한으로 다시 만들어 GitHub Actions secret을 바꾸고 옛 token을 지운다. CI `zone` 한 번 돌려 확인 |
+| `CLOUDFLARE_API_TOKEN` | 90일마다와 노출 (Claude Opus 5.5 결정, 개발자 위임) | 대시보드에서 같은 권한으로 새 token을 만들어 GitHub Actions secret을 바꾸고 옛 token을 지운다. 대시보드의 Roll은 옛 token을 바로 무효로 만들어 그 사이 CI가 실패하므로 쓰지 않는다. CI `zone` 한 번 돌려 확인 |
 | `argocd-image-updater-git` (deploy key) | 노출 | 새 key 쌍 → 레포 deploy key와 bypass 목록을 새 key로 → SOPS 교체 → 옛 deploy key 지우기. STP 8 순서 3을 돈다 |
 | `rclone-drive` (OAuth client와 token) | 노출, token이 끊겼을 때 | client secret이 새면 콘솔에서 secret을 다시 만들고 SIP 3.9의 5를 다시 한다. token만 끊겼으면(`invalid_grant`) SIP 3.9의 5만 |
 | `alertmanager-receiver` (SMTP 앱 비밀번호) | 노출, 메일 계정 비밀번호를 바꿨을 때 | 메일 계정에서 앱 비밀번호를 새로 만들고 옛 것을 취소 → SOPS 교체 → 시험 alert로 메일 도착 확인 (STP 8 순서 6) |
@@ -50,7 +50,7 @@
 
 | 날짜 | 하는 일 | 누가 |
 | --- | --- | --- |
-| 2026-12-29 전 | 지운 kibotos-blog Google Cloud 프로젝트에 콘텐츠 백업 OAuth client가 없었는지 확인한다. 2026-12-29가 그 프로젝트를 복구할 수 있는 마지막 날이다. kibotos-blog SIP 3.4의 순서 1(client 만들기)은 "안 함"이었다. Google 계정의 연결된 서드 파티 앱 목록에 rclone 연결이 없으면 client와 token이 만들어진 적이 없다고 보고 SPMP 3의 그 행을 닫는다. 있으면 그 전에 프로젝트를 복구해 본다 (2026-11-29 kibotos-blog `sdd/12-rationale.md:143`에서 옮김) | 개발자 |
+| 2026-12-29 전 | 끝 (2026-11-30 확인). 지운 kibotos-blog Google Cloud 프로젝트에 콘텐츠 백업 OAuth client가 없었는지 본다. 개발자 Google 계정의 연결된 앱 목록(Google 계정으로 로그인 34개, 계정 액세스 권한 보유 10개)에 rclone이나 백업 client가 0개였고, kibotos-blog SIP 3.4의 순서 1(client 만들기)도 "안 함"이었다. client와 token이 만들어진 적이 없어 프로젝트를 복구하지 않는다 (2026-11-29 kibotos-blog `sdd/12-rationale.md:143`에서 옮김) | 개발자 확인, Claude |
 | 2027-02-13까지 | billing account를 체험에서 유료 계정으로 올린다. control plane은 체험 크레딧이 끝난(2027-02-28) 뒤에도 유지한다 (SPMP 8.1, SIP 3.2의 7) | 개발자 |
 | 2027-02-28 전 | Google Cloud worker VM을 붙였다면 크레딧이 끝난 뒤에도 유지할지 정한다 (SPMP 8.2) | 개발자 |
 | AWS 크레딧 만료일 전 | 만료일은 확인 전이다 (SPMP 3). EC2 worker를 유지할지, 빼고 지울지 정한다 | 개발자 |

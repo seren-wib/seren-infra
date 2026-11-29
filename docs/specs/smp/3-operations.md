@@ -46,7 +46,7 @@ control plane과 모든 worker를 잃었거나 overlay 단계 2로 옮길 때다
 
 #### control plane VM 바꾸기 (디스크가 바뀜)
 
-SDD 12.2대로 정기 etcd snapshot은 두지 않는다. 계획해서 바꿀 때만 그 자리에서 snapshot을 한 번 뜨고, 계획 없이 디스크를 잃으면 위의 다시 세우기로 간다. (Claude Opus 5.5 제안, 협의 전. SDD 4.1.5가 "etcd snapshot 복원, 절차는 SMP"로 넘긴 것과 SDD 12.2의 "etcd snapshot 백업은 두지 않는다"를 같이 지키는 안이다)
+정기 etcd snapshot은 두지 않는다(SDD 12.2). 계획해서 바꿀 때만 그 자리에서 snapshot을 한 번 뜨고, 계획 없이 디스크를 잃으면 위의 다시 세우기로 간다. 결정과 버린 안은 SDD 12.1의 2026-11-30 "control plane VM 교체" 항목이다.
 
 계획한 교체(옛 VM이 살아 있음):
 

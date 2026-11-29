@@ -81,4 +81,4 @@ preview 환경은 두지 않는다. 프로젝트 레포의 preview는 그 프로
 | `wrangler` | CI, 운영자 노트북 | 레포 `package.json`의 개발 의존성 |
 | `cloudflared` CLI, `sops`, `age`, `helm`, `velero`, `argocd`, `gcloud` | 운영자 노트북 | 각 배포본. Tunnel 만들기와 DNS route(`cloudflared tunnel ...`)는 노트북에서 한다 |
 
-- 2026-11-30: 노드에는 `cloudflared`, Node.js, nginx, rclone을 깔지 않는다. 각각 cluster 안 `cloudflared` Deployment(SDD 4.3.2), 프로젝트 container image(블로그 Node.js 버전은 블로그 Dockerfile, workload contract), Gateway(SDD 4.3), rclone container image(SDD 4.7.4)가 대신한다. 버린 것: kibotos-blog SIP 1.2의 노드 설치 방식(`cloudflared` apt 저장소와 systemd 서비스, NodeSource Node.js 24, 배포판 nginx, 배포판 rclone, 추가 노드 swap 2 GB) (Argo CD가 관리하지 않는 설정이 노드마다 남고, 노드를 더할 때마다 같은 설치를 되풀이하고, 노드끼리 버전이 어긋난다. swap은 kubelet이 꺼야 한다). 이유: 유지보수성, 확장성. (협의 결정. SDD 4.3.2, 4.7.4와 SDD 12.1 요청 경로의 협의 결정을 노드 설치 쪽에서 한 번 이름 붙인 것이고, 새로 정한 것은 없다) (2026-11-29 kibotos-blog SIP 1.2:44 ~ 48에서 옮김)
+- 노드에는 `cloudflared`, Node.js, nginx, rclone을 깔지 않는다. 결정과 버린 안은 SDD 12.1의 2026-11-30 "노드 설치물" 항목이다.
