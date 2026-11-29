@@ -150,6 +150,28 @@ configure_ufw() {
   ufw --force enable
 }
 
+# tailscaled turns net.ipv4.conf.all.src_valid_mark on whenever it manages netfilter (its connmark
+# rp_filter workaround, for strict rp_filter and exit nodes; these nodes use neither). With it on, the
+# kernel checks the source of a Pod's reply to the Gateway proxy with Cilium's proxy mark, finds the
+# "local default" route of that mark and drops the reply, so every Gateway request ends in 503 (SDD 12.1).
+configure_src_valid_mark() {
+  mkdir -p "$ROOT/etc/systemd/system"
+  cat > "$ROOT/etc/systemd/system/seren-src-valid-mark.service" <<'UNIT'
+[Unit]
+Description=Keep net.ipv4.conf.all.src_valid_mark at 0 (Cilium Gateway with Tailscale)
+After=tailscaled.service
+
+[Service]
+ExecStart=/bin/sh -c 'while :; do [ "$$(sysctl -n net.ipv4.conf.all.src_valid_mark)" = 0 ] || { sysctl -qw net.ipv4.conf.all.src_valid_mark=0; echo "set src_valid_mark back to 0"; }; sleep 5; done'
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+  systemctl daemon-reload
+  systemctl enable --now seren-src-valid-mark.service
+}
+
 main() {
   [ "$(id -u)" = 0 ] || die "run as root"
   grep -q '^ID=ubuntu' /etc/os-release || die "Ubuntu only (SIP 1.1)"
@@ -183,6 +205,7 @@ main() {
   log "sshd on ${address}"; configure_sshd "$address"; apply_sshd
   ss -Htln "sport = :22" | grep -q "${address}:22" || die "sshd is not listening on ${address}:22"
   log "ufw"; configure_ufw "$POD_CIDR"
+  log "src_valid_mark"; configure_src_valid_mark
   log "done. Node IP ${address}"
 }
 
