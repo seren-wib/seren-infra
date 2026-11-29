@@ -8,6 +8,6 @@ Google Docs: https://docs.google.com/document/d/1kl7p4QIgMbx7XdvVhgg25ouxbC_pZ77
 | --- | --- | --- |
 | [1-environments.md](1-environments.md) | 환경 | DR-2, DR-5, FR-2 ~ FR-4, FR-38, NFR-5 |
 | [2-deployment.md](2-deployment.md) | 배포 절차 | DR-1, FR-19, FR-28, FR-29, FR-31, FR-32, FR-34, NFR-10 |
-| [3-installation.md](3-installation.md) | 설치 절차 | DR-2, FR-1 ~ FR-4, FR-13 ~ FR-15, FR-19 ~ FR-21, FR-27, FR-30, FR-38, FR-43, FR-45, FR-47, FR-48, FR-50, FR-51, NFR-5, NFR-14, NFR-16, UC-4 |
+| [3-installation.md](3-installation.md) | 설치 절차 | DR-2, FR-1 ~ FR-4, FR-13 ~ FR-15, FR-19 ~ FR-21, FR-27, FR-30, FR-38, FR-43, FR-45, FR-47, FR-48, FR-50, FR-51, FR-53, NFR-5, NFR-14, NFR-16, UC-4 |
 | [4-installation-test.md](4-installation-test.md) | 설치 테스트 | FR-45, FR-48, FR-49, NFR-1, NFR-2, NFR-15, UC-2 |
 | [5-compatibility.md](5-compatibility.md) | 호환 확인 기록 | FR-17, NFR-13, NFR-14 |

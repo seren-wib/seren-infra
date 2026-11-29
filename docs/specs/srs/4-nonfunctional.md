@@ -22,3 +22,4 @@
 | NFR-16 | 비용 | Google Cloud와 AWS에는 SPMP 4.1의 추정 월 비용에 맞춘 budget alert가 걸려 있다. | 두 콘솔의 budget 목록에 금액이 SPMP 4.1 추정값인 budget이 있고, 알림 대상이 운영자다 |
 | NFR-17 | 유지보수 | 빈 cluster에 레포, age 비밀 키, 마지막 Velero 백업만으로 모든 workload를 다시 세운다. | 시험 cluster에서 bootstrap 절차를 돌린 뒤 모든 Argo CD Application이 `Synced`이고 `Healthy`, 걸린 시간을 기록 |
 | NFR-18 | 유지보수 | `main`에 합치려면 CI의 manifest 검사(FR-35), SOPS 검사(NFR-4), secret scan(NFR-3), CIDR 검사(NFR-13)가 통과해야 한다. | branch protection의 필수 check 목록에 네 검사가 있다 |
+| NFR-19 | 가용성 | origin이 응답하지 못할 때 cache에 없는 주소의 점검 응답은 요청한 지 5초 안에 온다. (2026-11-30 추가. kibotos-blog NFR-33에서 옮김. 그쪽은 "서버가 응답하지 못할 때"였고, 여기서는 점검 Worker가 맡는 모든 프로젝트 hostname으로 넓혔다. 5초는 잠정값, 7.2) | 시험 hostname에서 origin을 내린 상태로 cache에 없는 주소 5개(화면 주소와 화면 아닌 주소를 섞음)의 `curl` 전체 시간이 전부 5초 이하 |

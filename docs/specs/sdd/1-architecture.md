@@ -9,7 +9,7 @@ cluster는 upstream Kubernetes(kubeadm) 하나다. Google Cloud 서울 region의
 | 단위 | 어디서 도는가 | 하는 일 | 관련 요구사항 |
 | --- | --- | --- | --- |
 | Cloudflare edge | Cloudflare (무료 플랜) | DNS, TLS 종료, 응답 cache, WAF. zone 기본값은 이 레포가 두고 프로젝트별 규칙(Cache Rule, Redirect)은 각 프로젝트가 둔다 | FR-19, NFR-15 |
-| 공용 점검 Worker | Cloudflare Workers (무료 플랜) | 프로젝트 hostname 전체(`/*`)에 route를 걸고 요청을 그대로 넘긴다. origin에 닿지 못한 화면 요청만 그 프로젝트의 점검 HTML(503)로 바꾼다. 경로 패턴과 점검 HTML은 프로젝트마다 설정으로 받는다 | FR-21 ~ FR-26 |
+| 공용 점검 Worker | Cloudflare Workers (무료 플랜) | 프로젝트 hostname 전체(`/*`)에 route를 걸고 요청을 그대로 넘긴다. origin에 닿지 못한 화면 요청만 점검 화면(503)으로 바꾼다. 점검 화면은 모든 프로젝트가 같이 쓰고, 화면 아닌 경로 규칙과 locale prefix 목록은 프로젝트마다 설정으로 받는다 (2026-11-30 변경. 이전에는 "그 프로젝트의 점검 HTML(503)로 바꾼다. 경로 패턴과 점검 HTML은 프로젝트마다 설정으로 받는다"였다) | FR-21 ~ FR-26, FR-50, FR-52, FR-53, NFR-19 |
 | Cloudflare Tunnel | Cloudflare와 cluster 사이 | cluster 안 `cloudflared`가 Cloudflare로 먼저 연결을 열고, 요청이 그 연결을 타고 들어온다. 어느 사이트의 공유기에도 들어오는 포트가 없다 | FR-15, NFR-1 |
 | `cloudflared` | worker node, Deployment (replica 2 이상) | Tunnel connector. ingress 규칙과 자격 증명은 SOPS로 암호화한 Secret 하나다 (2026-11-29 변경. 이전에는 ingress 규칙을 git의 ConfigMap이라고 적었다. 규칙에 든 hostname을 평문으로 둘 수 없다, DR-2). 노드마다 Tunnel을 두지 않고 replica가 같은 Tunnel에 붙는다 | FR-14, FR-15, FR-20, NFR-6 |
 | Gateway API (ingress controller) | worker node | `cloudflared`가 넘긴 요청을 HTTPRoute에 따라 프로젝트 Service로 보낸다 | FR-16, FR-17 |

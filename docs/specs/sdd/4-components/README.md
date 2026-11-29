@@ -9,7 +9,7 @@ SRS 3의 기능 영역마다 파일 하나이고, 프로젝트와 주고받는 �
 | [1-cluster.md](1-cluster.md) | cluster와 노드 | FR-1 ~ FR-7 |
 | [2-isolation.md](2-isolation.md) | 프로젝트 격리와 Pod 네트워크 | FR-8 ~ FR-13 |
 | [3-edge.md](3-edge.md) | 방문자 경로 | FR-14 ~ FR-20 |
-| [4-maintenance-worker.md](4-maintenance-worker.md) | 점검 Worker | FR-21 ~ FR-26, FR-50 |
+| [4-maintenance-worker.md](4-maintenance-worker.md) | 점검 Worker | FR-21 ~ FR-26, FR-50, FR-52, FR-53, NFR-19 |
 | [5-gitops.md](5-gitops.md) | GitOps와 배포 | FR-27 ~ FR-35 |
 | [6-monitoring.md](6-monitoring.md) | monitoring | FR-36 ~ FR-42, FR-51 |
 | [7-backup.md](7-backup.md) | 백업 | FR-43 ~ FR-47 |
