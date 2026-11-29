@@ -64,7 +64,7 @@ kibotos-blog 스파이크가 남긴 것을 지운다. 지운 리소스의 이름
 | 2 | `kubectl create secret generic sops-age -n argocd --from-file=keys.txt=<비밀 키 파일>`. 레포에 넣지 않는다 (FR-30) | 운영자 | 안 함 |
 | 3 | `bootstrap/argocd/`로 Argo CD(KSOPS 포함)를 Helm으로 넣고 root Application을 적용한다. 이 뒤의 `platform/`은 전부 Argo CD가 넣는다 (SDD 4.1.2) | 운영자 | 안 함 |
 | 4 | Image Updater용 deploy key를 만든다. 공개 키는 레포 설정의 deploy key(쓰기)로, 비밀 키는 SOPS Secret `argocd-image-updater-git`으로 넣는다 (SDD 10) | 개발자, 운영자 | 안 함 |
-| 5 | GitHub Actions secret을 등록한다: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ZONE_ID`(3.7의 6에서 받는다), `HOSTNAME_DENYLIST`(운영 도메인을 줄마다 하나, control plane endpoint 이름 포함), `PROJECT_BY_HOST`(3.10에서 채운다) (SDD 10) | 개발자 | 안 함 |
+| 5 | GitHub Actions secret을 등록한다: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ZONE_ID`(3.7의 6에서 받는다), `HOSTNAME_DENYLIST`(운영 도메인을 줄마다 하나, control plane endpoint 이름 포함), `PROJECT_BY_HOST`(3.10에서 채운다) (SDD 10) | 개발자 | 끝 (2026-11-30, `HOSTNAME_DENYLIST` 빼고. 그것을 읽는 `check:addresses`가 아직 없다. `PROJECT_BY_HOST`는 `{}`로 넣었다) |
 | 6 | `check.yml`이 `main`에 들어가 check 이름이 생긴 뒤, `main` branch protection에 필수 check 여섯(`secrets`, `sops`, `cidr`, `manifests`, `unit`, `cluster`)을 걸고 bypass 목록에 4의 deploy key만 넣는다 (STP 7.2, SDD 4.5.5) | 개발자 | 안 함 |
 | 7 | 레포 설정에서 Actions runner가 GitHub 호스팅만인지 본다. self-hosted runner를 등록하지 않는다 (NFR-5) | 개발자 | 안 함 |
 | 8 | 모든 Application이 `Synced`, `Healthy`이고 `projects/test-smoke/`를 넣는 PR로 namespace와 Application이 생기는지 본다 (FR-27, UC-4) | 운영자 | 안 함 |
@@ -78,10 +78,10 @@ kibotos-blog 스파이크가 남긴 것을 지운다. 지운 리소스의 이름
 | 1 | 운영 Tunnel 하나를 locally managed로 만든다(`cloudflared tunnel create <이름>`). 생긴 자격 증명 JSON을 `platform/cloudflared/tunnel.sops.yaml`(Secret `cloudflared-tunnel`의 `credentials.json`)에 넣고 노트북의 평문 파일은 지운다. ingress 규칙(`config.yaml`)은 같은 SOPS 파일이고 처음에는 시험 hostname 한 줄과 마지막 `http_status:404`만 둔다 (FR-15, FR-20, SDD 4.3.1) (2026-11-29 kibotos-blog SIP 3.3:27에서 옮김. 자격 증명 자리를 서버 설정 폴더에서 SOPS Secret으로 바꿨다) | 개발자, SOPS 파일은 운영자 | 안 함 |
 | 2 | 시험 hostname의 DNS 레코드를 `cloudflared tunnel route dns <tunnel> <hostname>`으로 만든다. 대시보드 Tunnel 화면의 public hostname은 쓰지 않는다 (SDD 4.3.3) | 개발자 | 안 함 |
 | 3 | 1의 PR을 머지하고 `cloudflared tunnel info`에 connector가 2개인지 본다 (FR-14) | 운영자 | 안 함 |
-| 4 | zone 기능 설정을 SDD 4.3.6 표대로 둔다: Always Use HTTPS 켬, Browser Cache TTL은 Respect Existing Headers, Bot Fight Mode·Email Obfuscation·Rocket Loader·Automatic HTTPS Rewrites·관리형 robots.txt와 AI 봇 차단은 끔. 켜야 할 것이 생기면 SDD 4.3.6 표를 먼저 고친다 (2026-11-29 kibotos-blog SIP 3.3:30에서 옮김. 원문의 블로그 쪽 이유(쿠키, CSP)는 블로그 contract가 갖는다) | 개발자 | 안 함 |
-| 5 | `cloudflare/zone.yaml`이 들어간 뒤 `npm run check:zone`이 차이 0건인지 본다 (FR-19) | 운영자 | 안 함 |
-| 6 | Cloudflare API token을 Workers 편집과 그 zone 읽기 권한(Zone Settings 읽기, Bot Management 읽기. `check:zone`이 두 API를 읽는다, 2026-11-30 추가)만으로 만들고, account ID, zone ID와 함께 3.6의 5에 넣는다 (SDD 10) | 개발자 | 안 함 |
-| 7 | `workers/`가 `main`에 들어가면 `worker-deploy.yml`이 Worker를 올린다. route는 시험 hostname(`<hostname>/*`)에 대시보드나 CLI로 붙이고, 한도를 넘었을 때 Fail open으로 둔다 (SDD 4.4.1) | 개발자 | 안 함 |
+| 4 | zone 기능 설정을 SDD 4.3.6 표대로 둔다: Always Use HTTPS 켬, Browser Cache TTL은 Respect Existing Headers, Bot Fight Mode·Email Obfuscation·Rocket Loader·Automatic HTTPS Rewrites·관리형 robots.txt와 AI 봇 차단은 끔. 켜야 할 것이 생기면 SDD 4.3.6 표를 먼저 고친다 (2026-11-29 kibotos-blog SIP 3.3:30에서 옮김. 원문의 블로그 쪽 이유(쿠키, CSP)는 블로그 contract가 갖는다) | 개발자 | 끝 (2026-11-30, 블로그 zone 하나(SDD 12.1). 개발자 승인 "고쳐". 바꾼 것 4개: Always Use HTTPS off → on, Browser Cache TTL 4시간 → Respect Existing Headers, Email Obfuscation on → off, Automatic HTTPS Rewrites on → off. Bot Fight Mode, Rocket Loader, 관리형 robots.txt, AI 봇 차단은 이미 끔. 바꾼 뒤 블로그 첫 화면 200, `http://` 요청은 HTTPS로 308, 첫 화면 HTML의 `http://` src·href 0건) |
+| 5 | `cloudflare/zone.yaml`이 들어간 뒤 `npm run check:zone`이 차이 0건인지 본다 (FR-19) | 운영자 | 끝 (2026-11-30, PR #39 CI `zone` job: 바꾸기 전 차이 4건, 바꾼 뒤 0건) |
+| 6 | Cloudflare API token을 Workers 편집과 그 zone 읽기 권한(Zone Settings 읽기, Bot Management 읽기. `check:zone`이 두 API를 읽는다, 2026-11-30 추가)만으로 만들고, account ID, zone ID와 함께 3.6의 5에 넣는다 (SDD 10) | 개발자 | 끝 (2026-11-30, 개발자가 User API Token `seren-infra-ci`로 만듦. Account policy Workers Scripts Edit, Zone policy 블로그 zone 한정 Zone Settings Read·Bot Management Read, 만료 90일) |
+| 7 | `workers/`가 `main`에 들어가면 `worker-deploy.yml`이 Worker를 올린다. route는 시험 hostname(`<hostname>/*`)에 대시보드나 CLI로 붙이고, 한도를 넘었을 때 Fail open으로 둔다 (SDD 4.4.1) | 개발자 | 진행 중 (2026-11-30 Worker 올림: PR #36 머지 뒤 `worker-deploy` 20초 성공, route 0개. 시험 hostname route는 안 붙임) |
 
 ### 3.8 monitoring (구현 순서 4)
 
