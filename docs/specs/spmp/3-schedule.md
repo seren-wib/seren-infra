@@ -34,7 +34,7 @@
 | Tailscale tailnet과 노드 tag | 구현 순서 1 | tailnet은 있다(2026-11-29 개발자 PC에서 `tailscale status` 확인, 연결된 기기 4대). cluster 노드용 tag는 안 함 |
 | Cloudflare zone의 Tunnel·Worker·규칙 권한 | 구현 순서 3 | kibotos-blog 스파이크에서 시험용 hostname으로 돌려 봤다. cluster용 Tunnel은 안 함 |
 | Cloud Storage bucket (Velero) | 구현 순서 4 | 안 함 |
-| Google Drive OAuth client (콘텐츠 백업) | 구현 순서 4 | 안 함. 지운 kibotos-blog Google Cloud 프로젝트에 백업 client가 없었는지 확인 전 (SMP에서 확인) |
+| Google Drive OAuth client (콘텐츠 백업) | 구현 순서 4 | 안 함. 지운 kibotos-blog Google Cloud 프로젝트에는 백업 client가 없었다(2026-11-30 확인, SMP 1.4) (2026-11-30 변경. 이전에는 "확인 전 (SMP에서 확인)"이었다) |
 | billing account를 체험에서 유료 계정으로 올리기 | 늦어도 2027-02-13 (control plane 유지, 8.1) | 안 함 |
 | AWS 크레딧 잔액과 만료일 확인 | 구현 순서 6 | 확인 전 |
 | age 키 쌍 만들기와 cluster 밖 보관 | 구현 순서 2 | 안 함 |
