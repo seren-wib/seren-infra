@@ -17,8 +17,8 @@
 
 1. Open an issue for the work, or pick up an existing one. A one-line fix nobody else needs
    to know about (a typo, one link) can go straight to a pull request.
-2. Branch off `main`. Branch names describe the work: `docs-endpoint-record`,
-   `docs-maintenance-screen`.
+2. Branch off `main`. Branch names start with the kind of work and describe it:
+   `docs/…`, `feat/…`, `fix/…` ([STP 7](docs/specs/stp/7-ci.md)).
 3. Open a pull request that links the issue (`Fixes #N`, or `Part of #N` when the issue
    spans several pull requests).
 4. Merge with a merge commit into `main`, then delete the branch.
@@ -26,7 +26,8 @@
 - Keep branches short-lived: one task per pull request, merged before the next one opens.
   Documentation-only pull requests that touch different files may be open together; the
   later one states the merge order.
-- Never push directly to `main`.
+- Never push directly to `main`. The one planned exception is the Argo CD Image Updater,
+  which commits image tag changes to `main` itself ([SDD 4.5.5](docs/specs/sdd/4-components/5-gitops.md)).
 - No cluster configuration is committed before the SRS and SDD are confirmed (both are).
 
 ## Pull requests

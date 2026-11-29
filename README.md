@@ -16,7 +16,7 @@ seren-infra is **one Kubernetes cluster for the seren-wib projects** (the blog k
 
 ## Updates
 
-- [2026/11/30] **External preparation started.** The control plane VM exists in Seoul and has joined the tailnet. The endpoint DNS record and the tailnet policy are in place. The leftovers of the homelab spike are removed ([#20](https://github.com/seren-wib/seren-infra/pull/20), [#24](https://github.com/seren-wib/seren-infra/pull/24) ~ [#28](https://github.com/seren-wib/seren-infra/pull/28)).
+- [2026/11/30] **External preparation started.** The control plane VM exists in Seoul and has joined the tailnet. The tailnet policy ([#20](https://github.com/seren-wib/seren-infra/pull/20)) and the endpoint DNS record ([#27](https://github.com/seren-wib/seren-infra/pull/27)) are in place. The spike leftovers on the homelab laptop are removed ([#26](https://github.com/seren-wib/seren-infra/pull/26)). The Cloudflare spike resources are still there.
 - [2026/11/30] **Maintenance page requirements moved in from kibotos-blog.** The page is now shared by every project ([#22](https://github.com/seren-wib/seren-infra/pull/22)).
 - [2026/11/30] **All six stage documents merged.** The SDD and STP ([#12](https://github.com/seren-wib/seren-infra/pull/12), [#14](https://github.com/seren-wib/seren-infra/pull/14)) and the SIP and SMP ([#18](https://github.com/seren-wib/seren-infra/pull/18)) went in.
 - [2026/11/29] **Plan and requirements merged.** The SPMP ([#6](https://github.com/seren-wib/seren-infra/pull/6)) and SRS ([#10](https://github.com/seren-wib/seren-infra/pull/10)) went in, along with the system architecture diagram ([#2](https://github.com/seren-wib/seren-infra/pull/2)).
@@ -40,12 +40,12 @@ seren-infra is **one Kubernetes cluster for the seren-wib projects** (the blog k
 
 ## Status
 
-Implementation has not started. No cluster configuration is committed yet: only `docs/` and `.github/` exist.
+Implementation has not started. No cluster configuration is committed yet: the repository holds only documents, root files and `.github/`.
 
 | Step (SPMP 3) | Contents | State |
 | --- | --- | --- |
 | Stage documents | SPMP, SRS, SDD, STP, SIP, SMP | Merged |
-| External preparation (SIP 3) | Google Cloud project and control plane VM, tailnet policy, endpoint DNS record, homelab spike cleanup | Mostly done. See the status column of [SIP 3](docs/specs/sip/3-installation.md) |
+| External preparation (SIP 3) | Google Cloud project and control plane VM, tailnet policy, endpoint DNS record, homelab spike cleanup | Partly done: the Cloudflare spike resources, the external IPv4 decision and the SDD 3 spikes remain. See the status column of [SIP 3](docs/specs/sip/3-installation.md) |
 | Implementation order 1 | control plane VM, `kubeadm init`, homelab worker join, Cilium | Not started |
 | 2 | Argo CD, SOPS + age, namespace template | Not started |
 | 3 | `cloudflared`, Gateway, maintenance Worker, zone settings | Not started |
@@ -84,7 +84,7 @@ Design details are in the [SDD](docs/specs/sdd/README.md).
 
 ## Repository layout
 
-This is the planned layout from [SDD 2](docs/specs/sdd/2-directories.md). Only `docs/` and `.github/` exist today.
+This is the planned layout from [SDD 2](docs/specs/sdd/2-directories.md), abridged (SDD 2 also lists `spikes/`, `.sops.yaml`, `package.json` and the planned workflows). Only `docs/` and `.github/` exist today.
 
 ```
 bootstrap/    applied once by hand before Argo CD: kubeadm, node setup, Cilium, Argo CD
