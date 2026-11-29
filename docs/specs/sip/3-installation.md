@@ -25,6 +25,7 @@ kibotos-blog 스파이크가 남긴 것을 지운다. 지운 리소스의 이름
 | 5 | VPC firewall rule에서 `0.0.0.0/0` 허용 ingress를 모두 지운다(기본 `default-allow-ssh`, `default-allow-rdp` 같은 것). Tailscale은 나가는 연결만 쓴다. Tailscale이 끊겼을 때 쓸 직렬 콘솔 접근을 켜 둔다 (SDD 4.8.3, SRS 7.1) | 개발자 | 끝 (2026-11-30. 4보다 먼저 해 VM의 SSH가 인터넷에 열리는 구간을 두지 않았다(개발자 승인). `0.0.0.0/0` 허용 ingress rule 3개를 지웠고 남은 것은 `default-allow-internal`(VPC 내부 대역)뿐이다. 직렬 콘솔은 설정만 켰고 로그인은 안 해 봤다(4.1)) |
 | 6 | SDD 3의 스파이크 셋(etcd fsync, Tailscale 지연·MTU, Cilium Gateway)을 VM을 만든 직후 돌린다. 3.1(etcd fsync)은 3의 디스크 결정보다 먼저다 (SDD 3 머리말, SDD 12.2) | Claude, 개발자 승인 | 일부. 3.1의 1·2단계(`fio`)만 끝 (2026-11-30, SDD 3.1). 3.1의 3단계, 3.2, 3.3은 안 함 |
 | 7 | billing account를 체험에서 유료 계정으로 올린다. 늦어도 2027-02-13 (SPMP 8.1, SMP 1.4) | 개발자 | 끝 (2026-11-30. 콘솔 결제 개요가 "유료 계정"이다. 크레딧 만료 2027-02-28은 그대로다) |
+| 8 | 3.4의 1 전에 IAP TCP forwarding용 임시 ingress rule 하나를 만든다: tcp:22, source는 Google 문서의 IAP 대역(https://docs.cloud.google.com/iap/docs/using-tcp-forwarding). 3.4의 1에서 `gcloud compute ssh --tunnel-through-iap`으로 들어가고, tailnet으로 SSH가 되면 이 rule을 지운다. 지운 뒤 3.2의 5 상태(`0.0.0.0/0` 허용 ingress 없음, `default-allow-internal`만)인지 본다 (SDD 4.8.3, SDD 12.1) (2026-11-30 추가) | 개발자 승인, Claude | 일부. rule을 만들었다(2026-11-30, 방화벽 정책 목록과 Compute Engine operation 로그에서 생성과 tag 갱신 DONE). 대상은 target tag로 control plane VM 하나다. 접속 성공 확인과 삭제는 전이다 |
 
 ### 3.3 Tailscale (구현 순서 1)
 
@@ -38,7 +39,7 @@ kibotos-blog 스파이크가 남긴 것을 지운다. 지운 리소스의 이름
 
 | 순서 | 하는 일 | 누가 | 상태 |
 | --- | --- | --- | --- |
-| 1 | VM에서 `bootstrap/node/setup.sh`를 돌린다(swap 끄기, containerd, kubelet·kubeadm, Tailscale `tag:k8s-node`, open-iscsi, NFS client, sshd `ListenAddress`를 Tailscale 주소로, ufw는 `tailscale0`만). 스크립트 안에서 3.3의 2 auth key로 `tailscale up` | 운영자 | 안 함 |
+| 1 | VM에 3.2의 8 IAP 경로로 들어가 Tailscale만 먼저 손으로 깔고, 3.3의 2 auth key(개발자가 join 직전에 만들어 직접 넣는다)로 `tag:k8s-node`를 달아 `tailscale up`을 한다. Tailscale SSH(`--ssh`)는 켜지 않는다. 운영자 노트북에서 tailnet으로 SSH가 되면 3.2의 8 rule을 지운다. 그다음 VM에서 `bootstrap/node/setup.sh`를 돌린다(swap 끄기, containerd, kubelet·kubeadm, open-iscsi, NFS client, sshd `ListenAddress`를 Tailscale 주소로, ufw는 `tailscale0`만). 스크립트는 이미 붙은 노드에서 `tailscale up`을 건너뛴다 (SDD 4.1.3, SDD 12.1). (2026-11-30 변경. 이전에는 "VM에서 `bootstrap/node/setup.sh`를 돌린다(swap 끄기, containerd, kubelet·kubeadm, Tailscale `tag:k8s-node`, … ufw는 `tailscale0`만). 스크립트 안에서 3.3의 2 auth key로 `tailscale up`"이었다) | 운영자 | 안 함 |
 | 2 | `bootstrap/kubeadm/init.yaml`을 `envsubst`로 채운다(endpoint DNS 이름, 이 노드의 Tailscale 주소). 채운 파일은 커밋하지 않는다 (DR-2) | 운영자 | 안 함 |
 | 3 | `kubeadm init --config <채운 파일>`. Cilium 전이라 노드가 `NotReady`인 것은 정상이다 (SDD 4.1.2) | 운영자 | 안 함 |
 | 4 | admin kubeconfig를 운영자 노트북으로 옮기고 VM에서는 지운다. 노트북에서 tailnet으로 `kubectl get nodes`가 되는지 본다 (FR-48) | 운영자 | 안 함 |
