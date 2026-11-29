@@ -52,6 +52,8 @@ workers/maintenance/pages/   # 모든 프로젝트가 같이 쓰는 점검 화�
 - 오류: Worker가 던지면 `passThroughOnException` 때문에 origin 응답이 나간다 (FR-26).
 - hostname이 `PROJECT_BY_HOST`에 없으면 origin 응답을 그대로 준다(점검 응답을 내지 않는다).
 
+- (2026-11-30 추가) 위 목록 밖에서, 본문이 `upstream connect error or disconnect/reset before headers`나 `no healthy upstream`으로 시작하는 503(Gateway가 backend에 닿지 못해 스스로 낸 것)도 origin에 닿지 못한 것으로 친다. 그 밖의 503은 그대로 보낸다 (12.1).
+
 #### 4.4.3 점검 응답 (FR-21, FR-22, FR-23, FR-24, FR-52, FR-53)
 
 - `pickLocale(path, config)`: 경로가 `localePrefixes` 중 하나로 시작하면 그 언어, 아니면 `defaultLocale`이다 (FR-53). `/en`처럼 끝 slash가 없는 경로는 prefix에 맞지 않아 기본 언어다.

@@ -11,6 +11,9 @@ export interface HandleConfig {
 /** Status codes that mean the request never reached a working origin (SDD 4.4.2). */
 const ORIGIN_DOWN = new Set([502, 504, 520, 521, 522, 523, 524, 525, 526, 527, 530]);
 
+/** How the Gateway (Envoy) starts the body of a 503 it makes itself, without the project's answer. */
+const GATEWAY_503 = ["upstream connect error or disconnect/reset before headers", "no healthy upstream"];
+
 export const RETRY_AFTER_SECONDS = 60;
 
 export function isOriginDown(status: number): boolean {
@@ -30,6 +33,13 @@ export function isPageRequest(request: Request, project: Project): boolean {
 export function pickLocale(path: string, project: Project): string {
   const prefix = project.localePrefixes.find((p) => path.startsWith(p));
   return prefix === undefined ? project.defaultLocale : prefix.slice(1, -1);
+}
+
+/** A 503 is passed on when the project sent it. It means "origin down" only when the Gateway made it. */
+async function isGatewayUnavailable(response: Response): Promise<boolean> {
+  if (response.status !== 503) return false;
+  const body = await response.clone().text();
+  return GATEWAY_503.some((start) => body.startsWith(start));
 }
 
 export function maintenanceResponse(request: Request, project: Project): Response {
@@ -56,5 +66,6 @@ export async function handle(request: Request, origin: typeof fetch, config: Han
   } catch {
     return maintenanceResponse(request, project);
   }
-  return isOriginDown(response.status) ? maintenanceResponse(request, project) : response;
+  const down = isOriginDown(response.status) || (await isGatewayUnavailable(response));
+  return down ? maintenanceResponse(request, project) : response;
 }

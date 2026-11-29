@@ -37,6 +37,26 @@ describe("maintenance Worker handle", () => {
     expect(res).toBe(origin);
   });
 
+  it("FR-22 handle shows the page for a 503 that the Gateway made itself", async () => {
+    // Cilium Gateway (Envoy) answers this way when the backend has no Pod or cannot be reached.
+    for (const body of [
+      "upstream connect error or disconnect/reset before headers. reset reason: connection timeout",
+      "no healthy upstream",
+    ]) {
+      const res = await handle(get(HOST_A, "/kr/post"), async () => new Response(body, { status: 503 }), config);
+      expect(res.status, body).toBe(503);
+      expect(res.headers.get("retry-after")).toBe("60");
+      expect(await res.text()).toBe(pages.kr);
+    }
+  });
+
+  it("FR-22 handle passes a 503 that the project made itself", async () => {
+    const own = new Response("busy, try later: upstream connect error", { status: 503, headers: { "Retry-After": "5" } });
+    const res = await handle(get(HOST_A, "/kr/post"), async () => own, config);
+    expect(res).toBe(own);
+    expect(await res.text()).toBe("busy, try later: upstream connect error");
+  });
+
   it("FR-22 handle returns 503 with the page when the origin is down", async () => {
     for (const status of DOWN) {
       const res = await handle(get(HOST_A, "/kr/post"), originReturning(status), config);
