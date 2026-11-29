@@ -1,0 +1,20 @@
+# The one Application the operator applies by hand after the Helm install (SIP 3.6).
+# Everything else comes from platform/argocd/ through it (SDD 4.5.1).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/seren-wib/seren-infra
+    targetRevision: main
+    path: platform/argocd
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: false

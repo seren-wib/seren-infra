@@ -1,0 +1,78 @@
+# One Application per folder (SDD 4.5.1, 4.5.2). selfHeal is off so a direct change shows as
+# OutOfSync instead of being overwritten (FR-29, DR-1).
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: projects
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/seren-wib/seren-infra
+        revision: main
+        directories:
+          - path: projects/*
+  template:
+    metadata:
+      name: "{{ .path.basename }}"
+    spec:
+      project: projects
+      sources:
+        # Namespace template (FR-8). The values file sits next to the manifests.
+        - repoURL: https://github.com/seren-wib/seren-infra
+          targetRevision: main
+          path: charts/project
+          helm:
+            releaseName: "{{ .path.basename }}"
+            valueFiles:
+              - "../../projects/{{ .path.basename }}/values.yaml"
+        # Workload manifests. A kustomization with a KSOPS generator decrypts *.sops.yaml (FR-30).
+        - repoURL: https://github.com/seren-wib/seren-infra
+          targetRevision: main
+          path: "projects/{{ .path.basename }}/manifests"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ .path.basename }}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: false
+        syncOptions:
+          - CreateNamespace=false
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/seren-wib/seren-infra
+        revision: main
+        directories:
+          - path: platform/*
+          - path: platform/argocd
+            exclude: true # the root Application syncs this folder
+  template:
+    metadata:
+      name: "{{ .path.basename }}"
+    spec:
+      project: platform
+      source:
+        repoURL: https://github.com/seren-wib/seren-infra
+        targetRevision: main
+        path: "{{ .path.path }}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ .path.basename }}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: false
+        syncOptions:
+          - CreateNamespace=true

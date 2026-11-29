@@ -1,0 +1,27 @@
+# Argo CD manages itself with the same values the operator installed it with (SIP 1.2, SMP 1.1).
+# A version bump is a pull request that changes targetRevision.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd
+  namespace: argocd
+spec:
+  project: platform
+  sources:
+    - repoURL: https://argoproj.github.io/argo-helm
+      chart: argo-cd
+      targetRevision: 10.20.0 # Argo CD v3.6.3
+      helm:
+        releaseName: argocd
+        valueFiles:
+          - $values/bootstrap/argocd/values.yaml
+    - repoURL: https://github.com/seren-wib/seren-infra
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    # Not automated: a version bump is synced by hand after CI (SDD 11.2).
+    syncOptions:
+      - ServerSideApply=true
