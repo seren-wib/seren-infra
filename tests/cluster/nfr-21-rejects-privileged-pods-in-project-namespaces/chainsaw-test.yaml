@@ -1,0 +1,16 @@
+# NFR-21 (STP 3). The checks are in check.sh next to this file.
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: nfr-21-rejects-privileged-pods-in-project-namespaces
+  labels:
+    kind: "true"
+    live: "true"
+spec:
+  steps:
+    - try:
+        - script:
+            content: bash ./check.sh
+      finally:
+        - script:
+            content: bash ./check.sh cleanup

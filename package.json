@@ -11,7 +11,8 @@
     "check:zone": "node tools/zone-check/cli.ts",
     "check:sops": "node tools/sops-check/cli.ts",
     "rehearse:cross-site": "node tools/rehearsal/cross-site-cli.ts",
-    "rehearse:node-loss": "node tools/rehearsal/node-loss-cli.ts"
+    "rehearse:node-loss": "node tools/rehearsal/node-loss-cli.ts",
+    "test:cluster:kind": "bash tests/cluster/kind/run.sh"
   },
   "devDependencies": {
     "vitest": "5.1.2",
