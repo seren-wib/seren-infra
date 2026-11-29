@@ -1,0 +1,30 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+    name: web
+    namespace: test-smoke
+spec:
+    parentRefs:
+        - name: edge
+          namespace: gateway
+    hostnames:
+        - ENC[AES256_GCM,data:+bgwWLycjmJLpzP8ugJhrGx8xi+0,iv:PQv/Sn/m8BnIeZmXYszPqfswJQDN0jhhQCBCvd9QXe4=,tag:FlVGMXDgOhJJcRDydn2bsg==,type:str]
+    rules:
+        - backendRefs:
+            - name: web
+              port: 8080
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAwamlLR3FXaU9vV3RISDNJ
+            Mk5aeENtTGNkT09pNmJaekorVnkwOXkwbmp3CnN2aG04SnZaOVFQZEdVQVpXSWx5
+            d2pmd2cycDNFYWp5ZVBVclJNTDloejAKLS0tIDdIcDZ2QW5zNVI0Qm1kT093Tlo5
+            UTJVTjQrdmRpMjVYTkQ5cmdHS0phWW8KiRhfvxi1OjnFhZP1VJipTdaZ/pY8ltRy
+            qczFcJ0D849Rt/9dbziabBF+g/7dWFqBxGAknfDK6d30FQ7Qg/FFkA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1eju393d50uh4sfqp4904hkgfyjf5gdw596fdv29tx8x6q8cxyufs4y24a8
+    encrypted_regex: ^(data|stringData|hostnames)$
+    lastmodified: "2026-11-29T22:15:28Z"
+    mac: ENC[AES256_GCM,data:eF4WlXWekCaKYXrn/nd57gWKX/CDAWSi3rvrxLVg2yCBMdQ/MTUeb83PbxxCxuH2eOyuG8dzMVluWGHFnjPH5EDS37StdopvOMeWH12bNxxofGNyng1arL1Yy1gxTAq0u6GpGDz7I/n8d7zF3rFU62/CxHTi8MjghA0FvrsU8sg=,iv:IOb2SWxhzKF9+ZOebWuSWEchTVKy4JsAqZRSMLgUQXc=,tag:zozUcbF+SKzXvULxxE+vwA==,type:str]
+    version: 3.13.3
