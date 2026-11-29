@@ -163,6 +163,7 @@
 #### 점검 Worker를 cluster 앞에서 재고 정한 것 (2026-11-30)
 
 - 2026-11-30: backend replica 0인 시험 route에 Cilium Gateway는 5.02초 뒤 503 `upstream connect error or disconnect/reset before headers. reset reason: connection timeout`을 냈다(25초, 55초, 100초 뒤 세 번 같음, EndpointSlice에 endpoint 없음). 공용 Worker 목록(4.4.2)에 503이 없어 점검 화면이 안 나갔다. 4.4.2의 "origin에 닿지 못함"에 "본문이 Gateway의 자체 503 문구로 시작하는 503"을 더한다. 앱이 낸 503은 그대로 보낸다. 버린 것: 503 전부를 목록에 넣기 (앱의 503과 그 `Retry-After`를 점검 화면이 덮는다), `x-envoy-upstream-service-time` header가 없는 것으로 가르기 (header가 꺼지거나 바뀌면 모든 503이 점검 화면이 된다). 걸림: Envoy의 문구가 바뀌면 점검 화면이 안 나간다. STP 8 순서 4가 잡는다. 이 항목이 12.2의 "Gateway가 backend 없을 때 내는 응답 코드"를 닫는다. (Claude Sonnet 5.5 결정, 개발자 위임)
+- 2026-11-30 STP 8 순서 4 다시 잼(PR #65 배포 뒤, 시험 hostname, replica 0): 화면 주소 3/3이 503 점검 화면이고 언어가 주소를 따랐다(`/kr/`와 접두어 없는 주소 `ko`, `/en/` `en`). 화면 아닌 주소 3/3(`/static/`, `/data/`, `RSC` header)은 본문 0 byte 503이다. 6/6에 `Retry-After: 60`, `Cache-Control: no-store`가 있었다. 되돌린 뒤 200이다. 전체 시간은 15.71, 6.04, 5.64, 6.00, 5.69, 5.66초라 NFR-19(5초)를 못 넘었다. 15.71초는 Pod를 지운 직후 첫 요청이다(원인 안 잼). FR-26의 "예외 뒤 origin 응답"은 `wrangler dev` 4.169.1 로컬 runtime이 500과 예외를 그대로 내서 확인하지 못했다. "다시 시도" 브라우저 클릭과 STP 8 순서 2의 "규칙을 더하고 지우는 PR"은 안 돌렸다.
 - 2026-11-30 남은 것(NFR-19): 같은 상태에서 공개 hostname의 `curl` 전체 시간이 6건 5.62 ~ 5.92초였다. 5.0초는 Gateway의 backend 연결 timeout이라 Worker만으로는 5초 안에 못 든다. Envoy 연결 timeout을 줄이는 설정, HTTPRoute `timeouts`, Worker `fetch` timeout 중 무엇으로 할지 안 정했다(협의 전).
 
 ### 12.2 미결
