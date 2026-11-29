@@ -1,10 +1,27 @@
 ## 8. 리허설
 
-<!-- 가짜만으로 확인 못 하는 것(결제 등). 도구 코드는 tools/<name>/. -->
+가짜만으로 확인할 수 없는 것을 운영 cluster와 실제 외부 서비스로 본다: Cloudflare Tunnel과 Worker, GHCR와 Image Updater, Google Drive와 Cloud Storage, alert 수신 채널, VM, 사이트의 공인 주소. 결과는 9절에 날짜와 잰 값으로 적는다. 공인 주소, hostname, tunnel ID, 계정 ID는 결과에도 적지 않는다 (DR-2).
 
-- 도구: 
-- 한 번 하는 준비: 
+- 도구: `tools/rehearsal/`. `probe`는 주소 하나에 1초 간격으로 요청을 보내며 상태 코드별 수와 5xx가 난 시각을 센다(주소는 환경 변수로 받고 출력에 넣지 않는다). `timer`는 시작 조건(커밋 push, alert 조건 성립)부터 끝 조건(cluster 값 바뀜, 수신 채널 도착)까지 시간을 잰다. 리허설 도구가 닿는 경로(Tunnel, Worker, Image Updater, 백업)를 바꾸는 release 뒤에는 그 순서를 다시 돈다.
+- 한 번 하는 준비: 시험 hostname 하나를 zone에 두고 Tunnel로 가는 DNS 레코드를 만든다(운영자). 시험 프로젝트 `projects/test-smoke/`를 PR로 넣는다(시험 image, replica 2, route, access log 끔). 시험 image용 GHCR package를 만든다.
 
 | 순서 | 인수 항목 | 하는 일 | 확인 | 개발자 몫 |
 | --- | --- | --- | --- | --- |
-|  |  |  |  |  |
+| 1 | 포트 (NFR-1, NFR-2) | 노드가 있는 사이트 밖 회선에서 각 사이트 공인 주소와 Google Cloud·AWS 노드 공인 주소의 TCP 22, 80, 443, 6443을 스캔한다. Google Cloud firewall rule과 AWS security group 목록을 본다 | 전부 닫힘이다. `0.0.0.0/0`에서 들어오는 TCP 허용 규칙이 0개다. 주소는 어디에도 적지 않는다 (kibotos-blog STP 8.1 순서 16에서 옮김) | 사이트 밖 회선에서 직접 돌리기, 콘솔 보기 |
+| 2 | Tunnel (FR-14, FR-15, FR-20) | `cloudflared tunnel info`로 connector를 본다. Tunnel 자격 증명 파일이 레포에서 SOPS로 암호화돼 있는지 본다. 시험 hostname 규칙을 Tunnel SOPS 파일에 더한 PR을 머지하고 그 hostname을 `curl`한다. 규칙을 지운 PR을 머지하고 다시 `curl`한다 | connector가 2개 이상이고 자격 증명 파일에 `sops` metadata가 있다. 더한 뒤 시험 Service 응답이, 지운 뒤 404가 온다. 노드의 systemd unit에 `cloudflared`가 없다 | DNS 레코드 만들기 |
+| 3 | 새 image 배포 (FR-31, FR-32, UC-5) | 시험 image에 새 tag를 GHCR에 올린다 | Image Updater 커밋이 `main`에 생기고(조회 주기 2분, SDD 4.5.5), sync 뒤 `test-smoke` Deployment의 image가 새 tag다. 걸린 시간을 적는다 | GHCR package, deploy key 등록 |
+| 4 | 점검 Worker (FR-21 ~ FR-26, UC-7) | Worker route를 시험 hostname에 붙인다. `test-smoke`를 replica 0으로 줄이고 cache에 없는 화면 주소, `/en/` 주소, 화면 아닌 주소를 `curl`한다. replica를 되돌리고 같은 주소를 받는다. 예외는 `wrangler dev`(로컬 Workers runtime)에서 `handle`이 던지게 만든 빌드로 본다 | 화면 주소는 503과 설정의 HTML이고 언어가 주소를 따른다. `Retry-After: 60`, `Cache-Control: no-store`다. 화면 아닌 주소는 HTML 없는 503이다. 되돌린 뒤 200이다. 예외를 낸 빌드의 응답이 origin 응답이다. replica 0일 때 Gateway가 낸 코드와 Worker가 받은 코드를 적는다 (SDD 3.3, 12.2) | Worker route 붙이기 |
+| 5 | zone 기본값 (FR-19) | 대시보드에서 Rocket Loader를 켜고 `npm run check:zone`을 돈다. 되돌리고 다시 돈다 | 켠 동안 차이 1건, 되돌린 뒤 0건 | 대시보드 바꾸기 |
+| 6 | alert 전송 (FR-39, FR-40, FR-41, NFR-11, UC-8) | 시험 worker의 kubelet을 멈춘다. 기준을 낮춘 시험 rule로 disk alert를 낸다. 시험 Job이 오래된 마지막 성공 시각을 Pushgateway에 push한다. Alertmanager를 replica 0으로 줄인다 | 셋 다 수신 채널에 온다. 기준 시간이 지난 시각부터 도착까지 5분 이하다(잰 값을 적는다). Alertmanager를 줄인 뒤 heartbeat 서비스가 운영자에게 메일을 보낸다. 수신 채널이 정해지기 전(SDD 12.2)에는 돌릴 수 없다 | 수신 채널과 heartbeat 계정 |
+| 7 | dashboard (FR-42) | `kubectl port-forward`로 Grafana를 열고 노드별, namespace별 dashboard를 본다. 같은 시각의 값을 Prometheus에서 조회한다 | 두 dashboard에 그래프가 있고 고른 값 셋이 조회 값과 같다 | 눈으로 보기 |
+| 8 | 백업 (FR-43, FR-45, FR-46, FR-47) | `velero backup get`과 bucket 목록을 본다. `kubectl create job --from=cronjob/content-backup`으로 한 번 돌린다. 콘텐츠 폴더 이름을 잠시 바꾸고 다시 돌린 뒤 되돌린다 | 마지막 `Completed` 백업이 24시간 안이고 bucket에 있다. Drive `current/` 파일 목록이 폴더와 같다. 이름을 바꾼 동안 Job이 실패하고 Drive `current/` 파일 수가 그대로다. metric 값과 Job 끝난 시각 차이가 1분 안이다 (kibotos-blog STP 8.1 순서 17의 cluster판) | Drive OAuth 동의, bucket 만들기 |
+| 9 | 다시 세우기 (FR-44, NFR-17, UC-9) | 운영자 노트북에 kind 시험 cluster를 띄우고 worker에 운영과 같은 label을 붙인다. `bootstrap/`의 Argo CD와 age 키를 넣고, Velero를 bucket에 읽기 전용으로 붙여 마지막 백업을 restore한다. `cloudflared`와 Image Updater는 시험 cluster에서 replica 0으로 둔다. 실제 Tunnel에 connector가 붙어 방문자 요청을 받거나 `main`에 커밋하면 안 되기 때문이다 | 모든 Application이 `Synced`, `Healthy`이고 시험 namespace와 resource가 생긴다. 시작부터 끝까지 걸린 시간을 적는다 | age 키 꺼내기 |
+| 10 | 가용성 (NFR-6, NFR-9, FR-6) | `test-smoke`의 cache에 없는 시험 주소로 `probe`를 돌리며 `cloudflared` Pod 하나를 지우고, 다음에 다른 Pod의 container를 SIGKILL한다. 다음으로 control plane VM을 10분 멈추고, 멈춘 동안 machine type을 바꿔 다시 켠다 | 앞의 두 경우 5xx 0건. VM이 멈춘 10분 동안 5xx 0건. 다시 켠 뒤 모든 노드 `Ready`, `controlPlaneEndpoint`와 Application 목록이 같다 | VM 멈추기와 machine type 바꾸기 |
+| 11 | 반영 시간 (NFR-10) | `test-smoke`의 시험 ConfigMap 값을 바꾼 PR을 다섯 번 머지하고 `timer`로 잰다 | 머지 시각부터 cluster 값이 바뀐 시각까지 다섯 번의 최댓값이 5분 이하다 | PR 머지 |
+| 12 | 사이트가 다른 노드 (FR-13, NFR-14) | Google Cloud나 AWS worker가 붙은 뒤, 집 노드와 cloud 노드의 시험 Pod 사이에서 `curl`과 10 MB 응답을 10번 받는다 | `curl` 200, 10 MB 10번 전부 끝까지 받는다. Cilium 설정 MTU가 1230 이하다 (SDD 3.2) | cloud worker 붙이기 |
+| 13 | 요청 기록 (FR-17, FR-18) | `test-smoke` route에 cluster 밖에서 요청 10개를 보낸다 | Gateway 로그와 Hubble L7 flow에 그 hostname이 0줄이다. SDD 3.3 뒤에 돈다 | |
+| 14 | 운영 접근 (FR-48, FR-49) | tailnet에 붙은 노트북에서 `kubectl get nodes`와 노드 SSH를 한다. 노트북을 tailnet에서 끊고 다시 한다. 사이트 밖 회선에서 노드 공인 주소로 SSH를 시도한다 | 붙은 동안 둘 다 되고, 끊은 뒤와 공인 주소로는 연결되지 않는다 | tailnet 끊기 |
+| 15 | 비용 (NFR-15, NFR-16) | Cloudflare, GitHub, Tailscale 요금제 화면과 Workers 하루 요청 수 7일을 본다. Google Cloud와 AWS budget 목록을 본다 | 셋 다 무료 플랜, Workers 하루 요청 최댓값이 5만 건 이하다. budget 금액이 SPMP 4.1 추정값이고 알림 대상이 운영자다 | 각 콘솔 보기 |
+| 16 | control plane memory (NFR-12) | 첫 workload를 올린 뒤 7일 동안 Prometheus에서 control plane 노드 memory 사용률(page cache 제외) 최댓값을 조회한다 | 80% 이하다. 넘으면 machine type을 올리고 순서 10의 FR-6 절차를 쓴다 | |
+| 17 | branch protection (NFR-18, NFR-5) | `gh api`로 `main` protection의 필수 check와 레포의 self-hosted runner 목록을 본다. 노드마다 프로세스 목록에서 runner(`Runner.Listener`)를 찾는다 | 필수 check에 `secrets`, `sops`, `cidr`, `manifests`가 있다(7.2). 레포의 self-hosted runner와 노드의 runner 프로세스가 모두 0개다 | protection 걸기 |
+| 18 | 노드 하나가 빠질 때 (NFR-7, NFR-8) | worker 두 대가 된 뒤, replica 2 시험 workload에 `probe`를 돌리며 한 노드를 drain한다. 다음에 다른 노드의 네트워크를 끊는다 | drain 동안 5xx 0건. 끊은 지 60초 뒤부터 5xx 0건. worker가 한 대인 동안은 돌리지 않는다 (SRS 7.1) | 두 번째 worker |

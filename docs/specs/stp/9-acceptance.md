@@ -1,5 +1,27 @@
 ## 9. 인수 체크리스트
 
-<!-- 차수가 없으면 소절 없이 목록 하나. 차수가 생기면 ### 9.1 1차처럼 차수별로 나눈다. -->
+구현과 배포(SPMP 3의 구현 순서 1 ~ 5)가 끝났을 때 다 채운다. 구현 순서 6(cloud worker, 두 번째 worker)을 기다리는 항목은 미룬다고 적고 그때 채운다. 항목마다 날짜와 근거(테스트 통과 수, 잰 값, 손으로 본 것, 미룬 것과 이유)를 적는다. 아직 구현 전이라 전부 비어 있다.
 
-- ☐ <항목>: YYYY-MM-DD, <근거: 테스트 수, 손으로 본 것, 미룬 것과 이유>
+- ☐ 단위 테스트 (2절): CI `unit`, `manifests` 통과. 근거로 적을 것: Vitest·Kyverno·promtool 각각의 통과 수와 실패 0
+- ☐ 통합 테스트 (3절): CI `cluster` 통과. 근거로 적을 것: Chainsaw 통과 수, 걸린 시간
+- ☐ 정적 검사 (NFR-3, NFR-4, NFR-13, FR-30, NFR-5): CI `secrets`, `sops`, `cidr` 통과. 근거로 적을 것: gitleaks 0건, 주소 패턴 0건, SOPS 없는 Secret 0개, CIDR 겹침 0건
+- ☐ 운영 cluster 종단 (5.1, 5.2): `npm run test:cluster:live` 통과. 근거로 적을 것: 통과 수, 건너뛴 테스트와 이유(worker 한 대면 `fr-13`)
+- ☐ 사용사례 UC-1 ~ UC-9 (5.3): 시나리오마다 날짜와 결과
+- ☐ 포트 (NFR-1, NFR-2): 8절 순서 1. 사이트 수와 스캔한 포트 수, 전부 닫힘. 주소는 적지 않는다
+- ☐ Tunnel (FR-14, FR-15, FR-20): 8절 순서 2. connector 수
+- ☐ 새 image 배포 (FR-31, FR-32): 8절 순서 3. GHCR push부터 Deployment image 바뀜까지 걸린 시간
+- ☐ 점검 Worker (FR-21 ~ FR-26): 8절 순서 4. 주소 종류별 상태 코드, replica 0일 때 Gateway 응답 코드
+- ☐ zone 기본값 (FR-19): 8절 순서 5. 차이 1건 → 0건
+- ☐ alert 전송 (FR-39 ~ FR-41, NFR-11): 8절 순서 6. 도착까지 걸린 시간 셋, heartbeat 메일. 수신 채널이 정해질 때까지 돌릴 수 없다 (SDD 12.2)
+- ☐ dashboard (FR-42): 8절 순서 7
+- ☐ 백업 (FR-43, FR-45 ~ FR-47): 8절 순서 8. 마지막 백업 시각과의 차이, Drive 파일 수, metric 시각 차이
+- ☐ 다시 세우기 (FR-44, NFR-17): 8절 순서 9. 걸린 시간
+- ☐ 가용성 (NFR-6, NFR-9, FR-6): 8절 순서 10. 경우마다 요청 수와 5xx 수
+- ☐ 반영 시간 (NFR-10): 8절 순서 11. 다섯 번의 값과 최댓값
+- ☐ 사이트가 다른 노드 (FR-13, NFR-14): 8절 순서 12. cloud worker가 붙을 때까지 미룬다
+- ☐ 요청 기록 (FR-17, FR-18): 8절 순서 13. SDD 3.3 스파이크 뒤
+- ☐ 운영 접근 (FR-48, FR-49): 8절 순서 14
+- ☐ 비용 (NFR-15, NFR-16): 8절 순서 15. Workers 하루 요청 7일 최댓값, budget 금액
+- ☐ control plane memory (NFR-12): 8절 순서 16. 7일 최댓값
+- ☐ branch protection (NFR-18, NFR-5): 8절 순서 17. 필수 check 목록
+- ☐ 노드 하나가 빠질 때 (NFR-7, NFR-8): 8절 순서 18. 두 번째 worker를 붙일 때까지 미룬다 (SRS 7.1)
