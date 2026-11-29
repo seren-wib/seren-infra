@@ -51,6 +51,49 @@ jobs:
       - name: SOPS files and age secret keys (NFR-4, FR-30)
         run: npm run check:sops
 
+  # STP 3: Chainsaw tests on a kind cluster built like the operating one. Required check (STP 7.2).
+  cluster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      KIND_VERSION: v0.33.0
+      KIND_SHA256: aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
+      KUBECTL_VERSION: v1.36.7
+      KUBECTL_SHA256: b08f96b43904747897fe569b3c51056b00ddfc67847f6db1bf9fe0c9583a2d26
+      CHAINSAW_VERSION: v0.2.15
+      CHAINSAW_SHA256: 295d226c89f126c0a97775d364be149f47a810c8a3f9829ee410583d0c1abe3c
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.1
+
+      - name: Install kind, kubectl and Chainsaw (pinned, checksum verified)
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/bin"
+          curl -fsSLo "$HOME/bin/kind" "https://github.com/kubernetes-sigs/kind/releases/download/$KIND_VERSION/kind-linux-amd64"
+          echo "$KIND_SHA256  $HOME/bin/kind" | sha256sum -c -
+          curl -fsSLo "$HOME/bin/kubectl" "https://dl.k8s.io/release/$KUBECTL_VERSION/bin/linux/amd64/kubectl"
+          echo "$KUBECTL_SHA256  $HOME/bin/kubectl" | sha256sum -c -
+          curl -fsSLo /tmp/chainsaw.tar.gz "https://github.com/kyverno/chainsaw/releases/download/$CHAINSAW_VERSION/chainsaw_linux_amd64.tar.gz"
+          echo "$CHAINSAW_SHA256  /tmp/chainsaw.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/chainsaw.tar.gz -C "$HOME/bin" chainsaw
+          chmod +x "$HOME/bin/kind" "$HOME/bin/kubectl" "$HOME/bin/chainsaw"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Cluster tests on kind (STP 3)
+        run: npm run test:cluster:kind
+
+      - name: Upload the Chainsaw report and events
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cluster-report
+          path: artifacts/cluster
+          retention-days: 7
+
   # FR-19. Daily, and on pushes and same-repo PRs that change cloudflare/. Not a required check (STP 7.2).
   zone:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
