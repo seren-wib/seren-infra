@@ -10,7 +10,7 @@ kibotos-blog 스파이크가 남긴 것을 지운다. 지운 리소스의 이름
 
 | 순서 | 하는 일 | 누가 | 상태 |
 | --- | --- | --- | --- |
-| 1 | homelab 노트북에 남은 스파이크를 지운다: 시험용 `cloudflared` 서비스(systemd unit 포함), 스파이크 앱 사본, 스파이크용 Node.js 22.22.1. 스파이크 때 바꾼 서버 설정은 서버 구축 기록(레포 밖)과 대조해 되돌린다. 이 노트북은 3.5에서 worker node가 되므로 노드에 남는 패키지가 1.2 표와 같아야 한다 (2026-11-29 kibotos-blog SIP 3.2:15에서 옮김) | 운영자, 개발자 확인 | 안 함 |
+| 1 | homelab 노트북에 남은 스파이크를 지운다: 시험용 `cloudflared` 서비스(systemd unit 포함), 스파이크 앱 사본, 스파이크용 Node.js 22.22.1. 스파이크 때 바꾼 서버 설정은 서버 구축 기록(레포 밖)과 대조해 되돌린다. 이 노트북은 3.5에서 worker node가 되므로 노드에 남는 패키지가 1.2 표와 같아야 한다 (2026-11-29 kibotos-blog SIP 3.2:15에서 옮김) | 운영자, 개발자 확인 | 끝 (2026-11-30, 개발자 승인 "지워"). 지운 것: `cloudflared` systemd unit 3개(서비스, 업데이트 서비스와 timer), `cloudflared` 패키지와 apt source, keyring, Tunnel token 파일, 실행 파일 링크, `nodejs`·`nodejs-doc`·`npm`을 포함한 패키지 458개(설치 패키지 1329 → 871, 전부 2026-11-28 스파이크 때 apt로 깐 것), 스파이크 앱 사본, npm cache, 스파이크 user unit의 failed 상태, linger. 지운 뒤 `cloudflared`·`node`·`npm` 실행 파일 0개, 관련 unit 0개, `dpkg --audit` 0건, `/` 사용 14 GB → 13 GB이고, `tailscaled`·`ssh`·`ufw`·`acpid`가 active이며 새 SSH 접속이 됐다. 남은 것: 같은 때 깐 빌드 도구 102개(build-essential, gcc, make 등)는 승인 범위 밖이라 두었고, 노드 패키지를 1.2 표와 맞추는 것은 3.5의 2 전에 한다. 서버 설정 대조는 스파이크 명령 기록 기준으로 했고, 기록에 있던 서버 변경은 위가 전부다 |
 | 2 | Cloudflare에 남은 스파이크 리소스를 지운다: Tunnel 2개, 시험용 subdomain의 DNS 레코드 3개, 스파이크 Worker와 그 route. 그 hostname에 건 Cache Rule과 Single Redirect는 블로그 몫이라 블로그 SIP가 지운다. 지운 뒤 zone의 DNS 레코드, Tunnel, Worker 목록에 스파이크 것이 없는지 본다 (2026-11-29 kibotos-blog SIP 3.3:26에서 옮김) | 개발자 승인, Claude | 안 함 |
 | 3 | kibotos-blog Google Cloud 프로젝트와 그 안의 시험용 VM | 개발자 | 끝 (2026-11-29 프로젝트 삭제. 2026-12-29까지 복구할 수 있다). 그 프로젝트에 백업 OAuth client가 없었는지는 SMP 1.4 |
 
