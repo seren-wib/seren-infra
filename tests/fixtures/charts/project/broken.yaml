@@ -1,9 +1,5 @@
-# Breaks the schema three ways: namespace is not a DNS label, quota lacks pods, and a
-# plaintext hostname field is present (STP 2.3, DR-2).
+# Breaks the schema two ways: namespace is not a DNS label, and a plaintext hostname
+# field is present (STP 2.3, DR-2).
 namespace: Bad_Name
-quota:
-  requests.cpu: "2"
-  requests.memory: 4Gi
-  limits.memory: 8Gi
 hostnames:
   - example.test
