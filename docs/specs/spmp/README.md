@@ -1,6 +1,6 @@
 # seren-infra 프로젝트 계획서 (SPMP)
 
-아직 작성 전이다. 이 문서가 확정되면 SRS로 넘어간다.
+작성일 2026-11-29. 이 문서는 seren-infra의 시스템 정의, 범위, 일정, 비용, 위험, 결정 기록을 한 벌로 적는다. kibotos-blog 문서에 있던 인프라 몫(homelab 서버, Cloudflare Tunnel, Google Cloud VM, 점검 화면 Worker, 백업 실행)은 이 레포로 옮겨 왔고, 옮긴 결정은 8절에 출처 줄과 함께 적었다. 이 문서가 확정되면 SRS로 넘어간다.
 
 Google Docs: https://docs.google.com/document/d/1w-F4-2speX5EdQvcQ5kxhEETOMW0FFCSJceNX0n8EBo/edit
 
