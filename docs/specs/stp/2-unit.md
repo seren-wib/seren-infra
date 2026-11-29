@@ -1,5 +1,103 @@
 ## 2. 단위 테스트
 
+cluster 없이 도는 테스트다. CI의 `unit` 작업(2.1, 2.3 ~ 2.7)과 `manifests` 작업(2.2)이 돌린다 (7절).
+
+### 2.1 점검 Worker (`workers/maintenance/`)
+
+`handle(request, fetch, config)`에 가짜 `fetch`와 시험 프로젝트 설정 둘을 넣는다. 시험 설정의 점검 HTML은 `tests/fixtures/maintenance/`의 짧은 HTML이다. 프로젝트의 실제 HTML 내용(문구, 언어, 외부 파일을 부르지 않는지)은 그 프로젝트의 테스트가 본다 (SRS 3.4). kibotos-blog STP 2.7(301a0e7)의 FR 행 7개 중 6개를 옮긴 것이다. 문구를 보던 부분과 kibotos-blog FR-235(점검 HTML이 다른 파일을 부르지 않음) 테스트는 블로그에 남기고, 대비 hostname 테스트 4개(kibotos-blog NFR-38)는 대비 경로를 버렸으므로 옮기지 않는다 (SDD 4.4).
+
 | 테스트 | SRS | 기대 |
 | --- | --- | --- |
-|  |  |  |
+| `FR-21 handle serves each project its own maintenance page by host` | FR-21 | `PROJECT_BY_HOST`에 시험 프로젝트 둘이 있고 `fetch`가 530을 주면, 각 hostname의 응답 본문이 자기 설정의 HTML이다 |
+| `FR-21 handle passes the origin response through for a host with no project` | FR-21 | `PROJECT_BY_HOST`에 없는 hostname은 `fetch`가 530을 줘도 응답이 그 530 그대로다 |
+| `FR-22 handle returns 503 with the page when the origin is down` | FR-22 | `fetch`가 던지거나 502, 504, 520 ~ 527, 530을 주면 상태가 503이고 본문이 설정의 HTML이다. 코드 목록은 SDD 4.4.2의 것이고, Gateway의 backend 없음 코드가 정해지면(SDD 3.3) 이 행에 더한다 (kibotos-blog FR-232 테스트에서 옮김) |
+| `FR-22 pickLocale follows the locale rules of the config` | FR-22 | `/en/...` 화면 요청은 `en` HTML, `/kr/...`와 `/`는 `defaultLocale`의 HTML이다 (kibotos-blog FR-233 테스트에서 옮김) |
+| `FR-23 maintenanceResponse sets Retry-After and no-store` | FR-23 | 점검 응답에 `Retry-After: 60`, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`가 있다 (kibotos-blog FR-234 테스트에서 옮김) |
+| `FR-24 maintenanceResponse returns a bare 503 for non-page requests` | FR-24 | `nonPagePrefixes`로 시작하는 경로, 마지막 조각에 점이 있는 경로, `RSC` 헤더가 있는 요청은 503이고 `Content-Type`이 `text/plain`이며 본문이 비었다 (kibotos-blog FR-236 테스트에서 옮김) |
+| `FR-25 handle passes responses outside the down list through` | FR-25 | `fetch`가 200, 301, 304, 404, 500, 503을 주면 상태 코드, 헤더, 본문 바이트가 받은 것과 같다 (kibotos-blog FR-237 테스트에서 옮김) |
+| `FR-25 handle returns the origin response again once the origin answers` | FR-25 | 가짜 `fetch`가 530을 주다가 200을 주기 시작하면 같은 주소의 다음 응답이 200이고 본문이 origin의 것이다 (kibotos-blog FR-248 테스트에서 옮김) |
+| `FR-26 the fetch handler calls passThroughOnException before handle` | FR-26 | 가짜 `ctx`가 호출 순서를 기록한다. `handle`이 던지게 만든 요청에서 `passThroughOnException`이 `handle`보다 먼저 한 번 불렸다. 예외 뒤 실제로 origin 응답이 나가는지는 Workers runtime의 일이라 이 테스트가 못 본다 (8절 순서 4) |
+
+### 2.2 manifest 정책 (`tools/manifest-policy/`)
+
+`tests/policy/kyverno-test.yaml`이 정책과 fixture와 기대 결과(통과, 실패)를 묶는다. fixture는 규칙마다 어긴 것 하나와 지킨 것 하나다. 정책은 `projects/*/manifests/`와 `charts/project`의 렌더링 결과에 걸고, `platform/`에는 schema 검사만 건다. 콘텐츠 백업 CronJob의 hostPath는 platform namespace라 규칙 밖이다 (SDD 4.7.4).
+
+| 테스트 | SRS | 기대 |
+| --- | --- | --- |
+| `FR-35 rejects a container without a readiness probe` | FR-35 | readiness probe 없는 Deployment fixture가 실패, 있는 것이 통과 |
+| `FR-35, DR-10 rejects a container without cpu and memory requests` | FR-35, DR-10 | CPU나 memory requests가 빠진 container(init container 포함)가 실패 |
+| `FR-35, DR-9 rejects latest and untagged images` | FR-35, DR-9 | `:latest`, tag 없음이 실패. 고정 tag와 `@sha256:` digest가 통과 |
+| `FR-35, DR-8 rejects hostPath volumes in project namespaces` | FR-35, DR-8 | 프로젝트 manifest의 hostPath volume이 실패. PVC volume이 통과 |
+| `FR-35 kubeconform rejects a manifest that breaks the schema` | FR-35 | 필드 이름이 틀린 Deployment와 CRD schema에 안 맞는 HTTPRoute가 실패 |
+| `FR-35 passes a manifest that keeps every rule` | FR-35 | 다섯 규칙을 다 지킨 fixture가 정책과 schema 검사를 모두 통과 |
+| `DR-6 rejects a project manifest that names another namespace` | DR-6 | `projects/<p>/manifests/`의 resource가 `metadata.namespace`에 `<p>` 말고 다른 값을 적으면 실패 |
+| `DR-4, DR-7 rejects pinning a project workload to a node name or address` | DR-4, DR-7 | 프로젝트 manifest의 `nodeName`, `kubernetes.io/hostname` nodeSelector나 affinity, IP 주소가 든 `hostAliases`가 실패. `content` label nodeSelector는 통과 |
+
+### 2.3 namespace template (`charts/project`)
+
+Vitest가 `helm template charts/project -f <fixture values>`를 돌리고 결과 YAML을 읽는다. fixture values는 기본값만 쓴 것, route가 있는 것, `l7Flow: true`인 것, schema를 어긴 것 넷이다.
+
+| 테스트 | SRS | 기대 |
+| --- | --- | --- |
+| `FR-8 renders a namespace with one quota, one limit range and three network policies` | FR-8 | Namespace 1, ResourceQuota 1, LimitRange 1, NetworkPolicy 2(기본 차단, kube-dns 허용)와 `ingressFrom` 허용 정책 1. 허용 정책의 종류는 SDD 4.2.2(NetworkPolicy)와 4.2.3(Gateway용 CiliumNetworkPolicy)이 다르게 적어, SDD가 맞춰지면 종류를 적는다 |
+| `FR-8 rejects values that break the schema` | FR-8 | `values.schema.json`에 안 맞는 values에서 `helm template`이 0이 아닌 코드로 끝난다 |
+| `FR-9, FR-10 the default policy denies ingress and egress for every pod` | FR-9, FR-10 | 기본 차단 정책이 `podSelector: {}`이고 `policyTypes`가 Ingress, Egress 둘이며 규칙이 없다 |
+| `FR-10 the dns policy allows only kube-dns on port 53` | FR-10 | 허용 대상이 `kube-system`의 `k8s-app: kube-dns`뿐이고 포트가 53 UDP, 53 TCP뿐이다 |
+| `FR-11 the limit range carries the default requests and memory limit` | FR-11 | `defaultRequest`가 CPU 100m, memory 128Mi, `default`가 memory 256Mi이고 CPU limit이 없다 |
+| `FR-12 the resource quota carries the chart defaults` | FR-12 | ResourceQuota의 `hard`가 SDD 4.2.1의 기본값과 같고, values로 바꾸면 그 값이다 |
+| `FR-16 renders an HTTPRoute on Gateway edge from the route values` | FR-16 | HTTPRoute의 `parentRefs`가 ns `gateway`의 `edge`이고 backend가 `route.service`와 `route.port`다. `hostnames`는 SOPS 파일에서 오고 렌더링 결과에 평문 값이 없다 |
+| `FR-18 renders an L7 policy only when l7Flow is on` | FR-18 | 기본 values에는 L7 규칙이 있는 CiliumNetworkPolicy가 0개, `l7Flow: true`면 1개다 |
+| `FR-17 renders no access log setting unless accessLog is on` | FR-17 | 기본 values에서 route에 요청 기록을 켜는 설정이 없다. 켜는 방법이 SDD 3.3에서 정해지면 그 설정의 모양으로 기대를 적는다 |
+
+### 2.4 레포 검사 (`tools/`)
+
+검사 함수는 fixture 문자열로 시험하고, 같은 명령을 CI가 레포 전체에 돌린다 (7절).
+
+| 테스트 | SRS | 기대 |
+| --- | --- | --- |
+| `NFR-13 cidrOverlap finds overlaps with the reserved ranges` | NFR-13 | Pod·Service CIDR 안 두 값은 겹침 없음. 세 예약 대역 안에 하나씩 둔 값은 각각 겹침. 세 대역의 경계 바로 밖과 안의 값이 맞게 갈린다. 시험 값은 테스트 코드 안에서 octet 숫자로 만들어 레포에 주소 문자열을 남기지 않는다 (`check:addresses`에 걸리지 않게) |
+| `NFR-13 the kubeadm config CIDRs overlap no reserved range` | NFR-13 | `bootstrap/kubeadm/init.yaml`의 `podSubnet`, `serviceSubnet`이 세 대역과 겹침 0건 |
+| `NFR-3, DR-2 findAddresses reports tailnet addresses, tunnel IDs and IPv4 literals` | NFR-3, DR-2 | 테스트 코드가 octet 숫자로 만든 100.64.0.0/10 안 개별 주소, 사설·공인 IPv4 주소, 무작위로 만든 UUID 모양 문자열이 보고된다. 대역 표기 `100.64.0.0/10`과 kubeadm `networking`의 CIDR 선언, 문서 예시 대역(`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`)은 보고되지 않는다 |
+| `NFR-4, DR-3 findUnencryptedSecrets reports a Secret without sops metadata` | NFR-4, DR-3 | `kind: Secret`인데 `sops` 블록이 없는 파일과 `*.sops.yaml`인데 `ENC[` 값이 없는 파일이 보고된다 |
+| `FR-30 the repository holds no age secret key` | FR-30 | 레포 전체에서 `AGE-SECRET-KEY-` 0건. fixture에 넣은 키 모양 문자열은 보고된다 |
+| `NFR-5 no workflow runs on a self-hosted runner` | NFR-5 | `.github/workflows/*.yml`의 `runs-on`에 `self-hosted`가 0건. fixture의 `self-hosted`는 보고된다 |
+| `FR-1, FR-2 the kubeadm init config uses a DNS name and keeps the control plane taint` | FR-1, FR-2 | `init.yaml`을 시험 이름으로 `envsubst`한 결과의 `controlPlaneEndpoint` 호스트 부분이 IP 형식이 아니고, `nodeRegistration.taints`에 `node-role.kubernetes.io/control-plane:NoSchedule`이 있다 |
+| `FR-3, FR-4 the join config sets the node ip and both labels` | FR-3, FR-4 | `join.yaml`의 `kubeletExtraArgs`에 `node-ip`와 `node-labels`(`provider=`, `storage=`)가 있다 |
+| `FR-14 the node setup script installs no cloudflared` | FR-14 | `bootstrap/node/setup.sh`에 `cloudflared` 설치 줄이 0건 |
+
+### 2.5 zone 검사 (`tools/zone-check`)
+
+Cloudflare API 응답은 `tests/fixtures/cloudflare/`의 JSON이다. zone ID와 계정 ID 자리에는 가짜 값을 둔다.
+
+| 테스트 | SRS | 기대 |
+| --- | --- | --- |
+| `FR-19 zoneDiff reports a setting that differs from zone.yaml` | FR-19 | Rocket Loader가 켜진 응답에서 차이 1건(항목 이름, 원하는 값, 실제 값)이 나온다 |
+| `FR-19 zoneDiff reports nothing when the zone matches` | FR-19 | SDD 4.3.6 표와 같은 응답에서 차이 0건 |
+| `FR-19 zone-check exits non-zero and lists every difference` | FR-19 | 차이 2건인 응답에서 명령이 0이 아닌 코드로 끝나고 두 항목을 모두 출력한다 |
+
+### 2.6 alert rule (`platform/monitoring/rules/`)
+
+`tests/rules/*.test.yaml`이 가짜 시계열과 평가 시각, 기대 alert를 적는다. 기준 시간 직전에는 firing이 없고 직후에는 있는지를 함께 본다.
+
+| 테스트 | SRS | 기대 |
+| --- | --- | --- |
+| `FR-39 NodeNotReady fires after five minutes not ready` | FR-39 | Ready 조건이 0이 된 지 4분 59초에는 없고 5분에 `NodeNotReady`가 그 노드 label로 firing |
+| `FR-40 NodeDiskHigh fires above 85 percent for ten minutes` | FR-40 | 86%가 10분 이어지면 firing, 84%면 없음 |
+| `FR-40 NodeMemoryHigh fires above 90 percent for ten minutes` | FR-40 | `MemAvailable` 기준 91%가 10분 이어지면 firing, 89%면 없음 |
+| `FR-41, FR-47 LastSuccessTooOld fires when the content backup is older than 26 hours` | FR-41, FR-47 | `content_backup_last_success_timestamp_seconds`가 26시간 1분 전 값이면 firing, 25시간 59분 전이면 없음. metric 이름과 기준은 contract 값을 읽는다 |
+| `NFR-12 ControlPlaneMemoryHigh fires above 80 percent for 30 minutes` | NFR-12 | control plane 노드 81%가 30분 이어지면 firing, worker 노드 81%면 없음. NFR-12의 측정(7일 최댓값)은 8절 순서 16이 본다 |
+| `FR-28 ArgoAppUnhealthy fires after 15 minutes degraded or failing to sync` | FR-28 | `argocd_app_info`의 health가 `Degraded`이거나 sync 상태가 실패로 15분이면 firing, 14분이면 없음. SDD 4.6.3이 이 alert를 FR-28에 붙였다 |
+| `FR-43 the Velero backup alert fires 26 hours after the last success` | FR-43 | `velero_backup_last_successful_timestamp`가 26시간 넘게 그대로면 firing. FR-43의 검증(마지막 `Completed`가 24시간 안)은 8절 순서 8이 본다 |
+
+### 2.7 콘텐츠 백업 Job (`platform/backup-content/`)
+
+Vitest가 Job의 스크립트를 임시 폴더에서 `sh`로 돌린다. 콘텐츠 폴더는 `tests/fixtures/content/`를 복사한 것, remote는 rclone local backend의 임시 폴더, Pushgateway는 테스트 안 HTTP 서버다. `BACKUP_NOW`를 고정한다.
+
+| 테스트 | SRS | 기대 |
+| --- | --- | --- |
+| `FR-46 the check fails when the folder or category-tree.json is missing` | FR-46 | 폴더가 없거나 `category-tree.json`이 없으면 0이 아닌 코드로 끝난다 |
+| `FR-46 the check fails when the post count drops below half of the last success` | FR-46 | remote의 `last-count`가 10이고 `.mdx`가 4개면 실패, 5개면 통과 |
+| `FR-46 a failed check sends nothing to the remote` | FR-46 | 검사가 실패한 실행 뒤 remote의 파일 목록과 내용이 실행 전과 같고 Pushgateway가 받은 요청이 0건 |
+| `FR-45 a run mirrors the folder to current and keeps changed files under changed/<date>` | FR-45 | 실행 뒤 `current/`의 파일 목록이 콘텐츠 폴더와 같고, 바뀌거나 지운 파일의 이전 판이 `changed/<BACKUP_NOW 날짜>/`에 있다 |
+| `FR-45 a run deletes nothing when more than 50 files would go` | FR-45 | 콘텐츠 폴더에서 51개를 지우고 돌리면 0이 아닌 코드로 끝나고 remote에서 지워진 파일이 0개다 |
+| `FR-47 a successful run pushes the last success time and the post count` | FR-47 | Pushgateway가 받은 `content_backup_last_success_timestamp_seconds` 값이 `BACKUP_NOW`이고 remote `last-count`가 `.mdx` 수다 |
