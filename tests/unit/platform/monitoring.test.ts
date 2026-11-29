@@ -14,6 +14,8 @@ describe("platform/storage", () => {
     expect(storageClass.metadata.name).toBe("local-path");
     expect(storageClass.metadata.annotations["storageclass.kubernetes.io/is-default-class"]).toBe("true");
     expect(storageClass.volumeBindingMode).toBe("WaitForFirstConsumer");
+    // Velero file system backup skips hostPath volumes and still reports Completed (FR-43, FR-44).
+    expect(storageClass.metadata.annotations.defaultVolumeType).toBe("local");
     expect(storageClass.allowedTopologies).toEqual([{ matchLabelExpressions: [{ key: "storage", values: ["local-disk"] }] }]);
     const config = JSON.parse(all.find((d) => d.kind === "ConfigMap").data["config.json"]);
     expect(config.nodePathMap).toEqual([{ node: "DEFAULT_PATH_FOR_NON_LISTED_NODES", paths: ["/srv/local-path/volumes"] }]);
