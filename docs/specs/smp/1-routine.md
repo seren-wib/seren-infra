@@ -1,6 +1,6 @@
 ## 1. 정기 작업
 
-주기가 있는 일과 날짜가 정해진 일이다. 주기 중 개발자가 정하지 않은 것은 제안으로 적었다. 구현 뒤 한 번씩 해 보고 걸린 시간을 적은 다음 주기를 다시 정한다.
+주기가 있는 일과 날짜가 정해진 일이다. 출처(SDD, SPMP, STP)를 적지 않은 주기와 기준은 모두 Claude Opus 5.5가 낸 안이고 협의 전이다. 큰 것에는 행마다 표시를 달았다. 구현 뒤 한 번씩 해 보고 걸린 시간을 적은 다음 주기를 다시 정한다.
 
 ### 1.1 의존성 업데이트
 
@@ -17,8 +17,8 @@
 | local-path-provisioner | minor마다 | `platform/storage/` PR | STP 3의 FR-7 |
 | 노드 OS 패키지 | 보안 갱신은 `unattended-upgrades`로 매일. kubelet, kubeadm, kubectl, containerd는 hold라 빠진다 | kernel 갱신 뒤 재부팅은 노드 하나씩 `kubectl drain` → 재부팅 → `uncordon` | SIP 4.2의 재부팅 확인 |
 | Tailscale | 나오면 | apt 갱신. 노드 하나씩 | SDD 3.2 |
-| Ubuntu LTS 판 올리기 | 쓰는 LTS의 표준 지원이 끝나기 1년 전 (Claude Opus 5.5 제안, 협의 전) | 노드를 새 판으로 다시 깔고 SMP 2의 "노드 더하기"로 다시 붙인 뒤 옛 노드를 뺀다. 그 자리에서 판을 올리지 않는다 | SIP 5의 OS 행 다시 |
-| 점검 Worker 의존성(`wrangler`, Workers 타입) | 분기마다 | `package.json` PR. CI 8이 올린다 | STP 8 순서 4 |
+| Ubuntu LTS 판 올리기 | 쓰는 LTS의 표준 지원이 끝나기 1년 전 (Claude Opus 5.5 제안, 협의 전) | 노드를 새 판으로 다시 깔고 2절의 "worker node 더하기"로 다시 붙인 뒤 옛 노드를 뺀다. 그 자리에서 판을 올리지 않는다 | SIP 5의 OS 행 다시 |
+| 점검 Worker 의존성(`wrangler`, Workers 타입) | 분기마다 | `package.json` PR. STP 7.1의 8(Worker 배포)이 올린다 | STP 8 순서 4 |
 
 ### 1.2 스키마 변경
 

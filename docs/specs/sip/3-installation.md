@@ -2,7 +2,7 @@
 
 서비스마다 한 번 하는 일이다. 순서는 SPMP 3의 구현 순서이고, 표의 앞 행이 뒤 행이 쓰는 값을 만든다. 끝나면 상태 칸에 날짜를 적는다. "누가"의 개발자는 개발자 계정(Google Cloud, AWS, Cloudflare, GitHub, Tailscale)이 있어야 하는 일이고, 운영자는 cluster와 노드에서 하는 일이다. 시크릿은 이름만 적고(이름과 자리는 SDD 10), 계정 쪽 실제 이름(프로젝트 ID, VM 이름, bucket 이름, DNS 레코드 이름, tailnet 기기 이름)은 레포에 적지 않는다 (DR-2). 각 단계가 끝난 뒤의 확인은 4절이다.
 
-이 레포가 public이라 운영자만 보면 되는 값(실제 이름, 주소, 콘솔에서 고른 값)은 이 문서에 두지 않는다. 그 자리는 `(Google Docs에만 있음)`이다.
+이 레포가 public이라 운영자만 보면 되는 값(실제 이름, 주소, 콘솔에서 고른 값)은 이 문서와 Google Docs 사본 어디에도 두지 않는다. Google Docs는 이 레포에서 한 방향으로 덮어쓰므로 Docs에만 둘 수 있는 자리가 없다. 그런 값은 "레포 밖"으로 적고, 실제 값은 각 콘솔과 운영자 기록에 있다.
 
 ### 3.1 남은 스파이크 정리
 
@@ -21,9 +21,9 @@ kibotos-blog 스파이크가 남긴 것을 지운다. 지운 리소스의 이름
 | 1 | control plane용 프로젝트를 만들고 체험 크레딧이 남은 billing account에 연결한다 (SPMP 3 외부 선행 조건) | 개발자 | 안 함 |
 | 2 | budget alert를 SPMP 4.1의 추정 월 비용으로 걸고 알림 대상을 운영자로 둔다 (NFR-16) | 개발자 | 안 함 |
 | 3 | 부팅 디스크 종류와 외부 IPv4 주소 여부를 정한다. 둘 다 SDD 12.2 미결이고, 디스크는 SDD 3.1 스파이크, 주소는 Cloud NAT 단가와 Tailscale 지연을 본 뒤 정한다. 정한 것은 SDD 12.1에 새 항목으로 단다 | 개발자, Claude | 안 함 |
-| 4 | control plane VM을 만든다: asia-northeast3, e2-medium, Ubuntu Server 26.04 LTS(1.1). VM 이름과 zone은 (Google Docs에만 있음) | 개발자 | 안 함 |
+| 4 | control plane VM을 만든다: asia-northeast3, e2-medium, Ubuntu Server 26.04 LTS(1.1). VM 이름과 zone은 레포 밖 | 개발자 | 안 함 |
 | 5 | VPC firewall rule에서 `0.0.0.0/0` 허용 ingress를 모두 지운다(기본 `default-allow-ssh`, `default-allow-rdp` 같은 것). Tailscale은 나가는 연결만 쓴다. Tailscale이 끊겼을 때 쓸 직렬 콘솔 접근을 켜 둔다 (SDD 4.8.3, SRS 7.1) | 개발자 | 안 함 |
-| 6 | SDD 3의 스파이크 셋(etcd fsync, Tailscale 지연·MTU, Cilium Gateway)을 VM을 만든 직후 돌린다. 3.1(etcd fsync)은 3의 디스크 결정보다 먼저다 (STP 9) | Claude, 개발자 승인 | 안 함 |
+| 6 | SDD 3의 스파이크 셋(etcd fsync, Tailscale 지연·MTU, Cilium Gateway)을 VM을 만든 직후 돌린다. 3.1(etcd fsync)은 3의 디스크 결정보다 먼저다 (SDD 3 머리말, SDD 12.2) | Claude, 개발자 승인 | 안 함 |
 | 7 | billing account를 체험에서 유료 계정으로 올린다. 늦어도 2027-02-13 (SPMP 8.1, SMP 1.4) | 개발자 | 안 함 |
 
 ### 3.3 Tailscale (구현 순서 1)
@@ -32,7 +32,7 @@ kibotos-blog 스파이크가 남긴 것을 지운다. 지운 리소스의 이름
 | --- | --- | --- | --- |
 | 1 | tailnet 정책에 `tag:k8s-node`의 `tagOwners`와 SDD 4.8.1 모양의 ACL(노드끼리 전부, 운영자 기기 → 노드 6443·22)을 넣는다. 실제 정책 파일은 tailnet 관리 화면에만 있다 | 개발자 | 안 함. tailnet은 있다(2026-11-29 개발자 PC에서 `tailscale status`, 연결된 기기 4대) |
 | 2 | 노드마다 붙이기 직전에 `tag:k8s-node`가 붙은 일회용 auth key를 만든다. 저장하지 않는다 (SDD 10). tag가 붙은 기기는 key 만료가 꺼져 있는지 관리 화면에서 본다 | 개발자 | 노드마다 |
-| 3 | control plane VM이 tailnet에 붙은 뒤, 운영자 DNS에 고정 endpoint DNS 이름을 만들고 VM의 Tailscale 주소를 가리키게 한다(Tailscale MagicDNS 이름 아님, SDD 4.1.1). 이름은 (Google Docs에만 있음) | 개발자 | 안 함 |
+| 3 | control plane VM이 tailnet에 붙은 뒤, 운영자 DNS에 고정 endpoint DNS 이름을 만들고 VM의 Tailscale 주소를 가리키게 한다(Tailscale MagicDNS 이름 아님, SDD 4.1.1). 이름은 레포 밖 | 개발자 | 안 함 |
 
 ### 3.4 control plane (구현 순서 1)
 
@@ -59,7 +59,7 @@ kibotos-blog 스파이크가 남긴 것을 지운다. 지운 리소스의 이름
 
 | 순서 | 하는 일 | 누가 | 상태 |
 | --- | --- | --- | --- |
-| 1 | 운영자 노트북에서 `age-keygen`으로 키 쌍을 만든다. 비밀 키는 cluster 밖 두 곳에 둔다(운영자 암호 관리자와 오프라인 사본 하나. 두 곳의 실제 위치는 (Google Docs에만 있음)). 공개 키만 `.sops.yaml`에 넣는다 (SDD 9, SPMP 5) | 개발자 | 안 함 |
+| 1 | 운영자 노트북에서 `age-keygen`으로 키 쌍을 만든다. 비밀 키는 cluster 밖 두 곳에 둔다(운영자 암호 관리자와 오프라인 사본 하나. 두 곳의 실제 위치는 레포 밖). 공개 키만 `.sops.yaml`에 넣는다 (SDD 9, SPMP 5) | 개발자 | 안 함 |
 | 2 | `kubectl create secret generic sops-age -n argocd --from-file=keys.txt=<비밀 키 파일>`. 레포에 넣지 않는다 (FR-30) | 운영자 | 안 함 |
 | 3 | `bootstrap/argocd/`로 Argo CD(KSOPS 포함)를 Helm으로 넣고 root Application을 적용한다. 이 뒤의 `platform/`은 전부 Argo CD가 넣는다 (SDD 4.1.2) | 운영자 | 안 함 |
 | 4 | Image Updater용 deploy key를 만든다. 공개 키는 레포 설정의 deploy key(쓰기)로, 비밀 키는 SOPS Secret `argocd-image-updater-git`으로 넣는다 (SDD 10) | 개발자, 운영자 | 안 함 |
@@ -97,7 +97,7 @@ Velero는 Cloud Storage bucket, 콘텐츠 백업은 rclone CronJob이 Google Dri
 
 | 순서 | 하는 일 | 누가 | 상태 |
 | --- | --- | --- | --- |
-| 1 | control plane 프로젝트에 bucket을 만든다: 서울 region, Standard, 공개 접근 막음. 이름은 (Google Docs에만 있음) | 개발자 | 안 함 |
+| 1 | control plane 프로젝트에 bucket을 만든다: 서울 region, Standard, 공개 접근 막음. 이름은 레포 밖 | 개발자 | 안 함 |
 | 2 | service account를 만들고 그 bucket 하나에만 쓰기 권한을 준다. key를 하나 만들어 `platform/velero/gcs.sops.yaml`(Secret `velero-gcs`, bucket 이름도 같은 파일)에 넣고 노트북의 평문 key를 지운다. Kopia repository 암호를 만들어 `velero-repo-credentials`에 넣는다 (SDD 10) | 개발자, SOPS 파일은 운영자 | 안 함 |
 | 3 | `platform/velero/` PR을 머지하고 `velero backup create --from-schedule daily`로 한 번 돌려 `Completed`인지 본다 (FR-43) | 운영자 | 안 함 |
 | 4 | 백업 전용 Google Cloud 프로젝트를 만든다(billing account 연결 없음). OAuth 동의 화면을 사용자 유형 External로 만들고 범위 `drive.file`을 넣은 뒤 Production으로 게시한다. 게시할 때 앱 검증을 요구하지 않는지 화면에서 본다. Testing으로 두면 refresh token이 7일 뒤 끊긴다. 사용자 인증 정보에서 OAuth client(데스크톱 앱)를 만든다 (SDD 12.1 rclone 인증 결정) (2026-11-29 kibotos-blog SIP 3.4:46에서 옮김) | 개발자 | 안 함 |

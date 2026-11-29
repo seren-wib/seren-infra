@@ -4,7 +4,7 @@
 
 ### 4.1 control plane VM을 만든 직후
 
-- ☐ SDD 3의 스파이크 셋(etcd fsync, Tailscale 지연·MTU, Cilium Gateway)을 돌렸고 결과를 SDD 3에 적었다 (3.2의 6, STP 9).
+- ☐ SDD 3의 스파이크 셋(etcd fsync, Tailscale 지연·MTU, Cilium Gateway)을 돌렸고 결과를 SDD 3에 적었다 (3.2의 6, SDD 3 머리말).
 - ☐ VM의 VPC firewall rule에 `0.0.0.0/0` 허용 ingress가 없다. 직렬 콘솔로 VM에 들어갈 수 있다 (3.2의 5). 포트 스캔 자체는 4.2의 STP 8 순서 1이다.
 
 ### 4.2 첫 설치가 끝난 뒤 (구현 순서 1 ~ 5)
@@ -29,6 +29,6 @@
 
 ### 4.4 노드를 붙인 뒤
 
-- ☐ STP 5.3의 UC-2가 통과한다(`fr-3-fr-4`와 5.1).
+- ☐ STP 5.3의 UC-2가 통과한다(STP 5.2의 `fr-3-fr-4`와 STP 5.1).
 - ☐ cloud worker면 3.11의 4 ~ 5(STP 8 순서 12, 순서 1 다시).
 - ☐ worker가 둘 이상이 되면 STP 8 순서 18. 그 뒤 `fr-13`이 건너뛰지 않고 돈다 (STP 5.1).

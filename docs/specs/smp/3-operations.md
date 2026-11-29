@@ -14,7 +14,7 @@ alert는 메일로 오고(SDD 4.6.4), homelab이 통째로 멈춘 것은 cluster
 | control plane VM이 멈춤 (디스크는 그대로) | 떠 있는 workload는 계속 응답한다 (NFR-9). 배포, 재배치, 장애 노드 Pod 옮기기가 멈춘다. Prometheus의 `TargetDown`(control plane 대상) 메일 | Google Cloud 콘솔에서 VM 상태를 보고 다시 시작한다. Tailscale로 닿지 않으면 직렬 콘솔로 들어간다. 다시 켠 뒤 모든 노드 `Ready`, Application 목록이 같은지 본다 |
 | control plane VM 디스크를 잃음 | 위와 같은데 VM을 다시 켤 수 없다 | 3.2의 "control plane VM 바꾸기"의 계획 없는 경우 |
 | Tailscale(SaaS) 장애 | 방문자 경로는 Tunnel이라 이미 연결된 노드는 계속 응답한다. 노드끼리 새 연결과 운영자 접근이 안 된다 | 기다린다. 급하면 control plane은 직렬 콘솔, homelab은 노드 앞에서. 공인 주소에 포트를 여는 우회는 하지 않는다 (NFR-1, NFR-2) |
-| 새 image가 readiness를 통과하지 못함 | 이전 Pod가 요청을 계속 받는다. 600초 뒤 `ArgoAppUnhealthy` 메일 (FR-32) | 3.2의 "image 되돌리기" |
+| 새 image가 readiness를 통과하지 못함 | 이전 Pod가 요청을 계속 받는다. 600초 뒤 health `Degraded`가 되고 15분 더 이어지면 `ArgoAppUnhealthy` 메일 (FR-32, SDD 4.6.3) | 3.2의 "image 되돌리기" |
 | sync 실패 | `ArgoAppUnhealthy` 메일. 그 Application은 이전 상태다 | SIP 2.1 |
 | `NodeDiskHigh`, `NodeMemoryHigh` | 메일 | 어느 Pod인지 Grafana node dashboard로 본다. disk면 image 정리(`crictl rmi --prune`)와 Prometheus TSDB 크기, memory면 requests와 실제 사용을 견준다. 반복되면 2절의 alert 기준값이나 노드 더하기 |
 | `ControlPlaneMemoryHigh` | 메일 (NFR-12, 80% 30분) | 2절의 "control plane machine type 바꾸기" |

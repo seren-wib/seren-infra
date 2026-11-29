@@ -13,7 +13,7 @@
 1. 작업 브랜치에서 바꾸고 PR을 연다. PR 본문에 SRS ID를 적는다.
 2. CI의 필수 check(`secrets`, `sops`, `cidr`, `manifests`, `unit`, `cluster`, STP 7.2)가 통과한 뒤 머지한다. `projects/<project>/` 폴더를 지우는 PR은 prune으로 그 namespace의 resource가 다 지워지므로 운영자가 따로 한 번 더 확인한다 (SDD 4.5.2).
 3. 머지 뒤 5분 안에 Argo CD에서 바뀐 Application이 `Synced`, `Healthy`인지 본다(NFR-10의 5분). 새 platform 구성 요소나 버전 올림이면 먼저 시험 namespace와 수동 sync로 본다 (SDD 11.2).
-4. 4.2의 릴리스 확인을 돈다.
+4. 4.3의 릴리스 확인을 돈다.
 
 ### 2.1 멈추는 조건
 
@@ -32,7 +32,7 @@
 | --- | --- | --- |
 | manifest, chart 값 | 그 커밋을 `git revert`한 PR을 머지한다 (FR-34) | 지운 PV의 데이터는 되돌아오지 않는다. Velero 백업에서 되살린다 (SMP 3) |
 | 프로젝트 image | Image Updater 커밋을 revert하고, 되돌린 동안 Application annotation에 `ignore-tags`를 넣는다 (SDD 4.5.5) | 절차는 SMP 3.2 |
-| 점검 Worker | `wrangler rollback`으로 직전 버전. 급하면 그 프로젝트 route를 먼저 뗀다 (SDD 4.4.1) | route를 떼면 origin 응답이 그대로 나가지만 origin이 멈춘 동안 Cloudflare 오류 화면이 된다 |
+| 점검 Worker | `wrangler rollback`으로 직전 버전 (SDD 4.4.1). 급하면 그 프로젝트 route를 먼저 뗀다 | route를 떼면 origin 응답이 그대로 나가지만 origin이 멈춘 동안 Cloudflare 오류 화면이 된다 |
 | Tunnel ingress 규칙 | SOPS 파일 변경을 revert한 PR을 머지한다. `cloudflared`가 Secret 해시 annotation으로 다시 뜬다 (SDD 4.3.3) | DNS 레코드는 따로 지우지 않으면 남는다 |
 | zone 설정 | 대시보드에서 되돌리고 CI `zone`을 다시 돌린다 | |
-| `bootstrap/` (Cilium values, Argo CD 설치 values) | 이전 values로 `helm upgrade`, 또는 `helm rollback` | kubeadm 설정 변경은 되돌리지 않고 SMP 1의 절차로 다시 적용한다 |
+| `bootstrap/` (Cilium values, Argo CD 설치 values) | 이전 values로 `helm upgrade`, 또는 `helm rollback` | kubeadm 설정(endpoint, CIDR, etcd)은 cluster를 만든 뒤 그 자리에서 바꾸지 않는다. 바꿔야 하면 SMP 3.2의 "운영 cluster를 통째로 다시 세우기"다 |
