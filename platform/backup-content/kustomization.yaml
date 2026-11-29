@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - cronjob.yaml
+generators:
+  - ksops.yaml
+configMapGenerator:
+  - name: content-backup-scripts
+    namespace: backup
+    files:
+      - check.sh
+      - run.sh
