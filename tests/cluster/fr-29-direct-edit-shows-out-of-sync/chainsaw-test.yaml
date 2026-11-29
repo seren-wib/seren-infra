@@ -7,6 +7,9 @@ metadata:
     kind: "true"
     gitops: "true"
 spec:
+  # Alone: any new commit to main changes the revision, and automated sync then reapplies the
+  # ConfigMap over the edit even with selfHeal off (SDD 12.2). This test checks the case with no new commit.
+  concurrent: false
   timeouts:
     exec: 10m
   steps:
