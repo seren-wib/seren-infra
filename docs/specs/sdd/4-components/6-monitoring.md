@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 | --- | --- |
 | 책임 | 노드와 Kubernetes object의 metric을 모으고, 기준을 넘으면 운영자에게 alert를 보내고, dashboard를 보여 준다. monitoring 자신이 멈춘 것도 cluster 밖에서 알게 한다 |
-| 제공 인터페이스 | Prometheus(scrape 대상은 ServiceMonitor·PodMonitor), alert rule(PrometheusRule), "마지막 성공 시각" metric 규칙(contract), Grafana(Tailscale 안), cluster 밖 uptime check. FR-36 ~ FR-42, FR-51 |
+| 제공 인터페이스 | Prometheus(scrape 대상은 ServiceMonitor·PodMonitor), alert rule(PrometheusRule), "마지막 성공 시각" metric 규칙(contract), Grafana(Tailscale 안), cluster 밖 uptime check(2026-11-30 추가). FR-36 ~ FR-42, FR-51 |
 | 의존 | cluster와 노드(`provider=homelab` 노드, local-path PV), GitOps, 운영 접근(Grafana는 Tailscale로만) |
 | 구현 모듈 | `platform/monitoring/values.yaml`(kube-prometheus-stack Helm chart), `platform/monitoring/rules/`, `platform/monitoring/alertmanager.sops.yaml` |
 

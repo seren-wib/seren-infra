@@ -4,7 +4,7 @@
 
 - ☐ 단위 테스트 (2절): CI `unit`, `manifests` 통과. 근거로 적을 것: Vitest·Kyverno·promtool 각각의 통과 수와 실패 0
 - ☐ 통합 테스트 (3절): CI `cluster` 통과. 근거로 적을 것: Chainsaw 통과 수, 걸린 시간
-- ☐ 정적 검사 (NFR-3, NFR-4, NFR-13, FR-30, NFR-5): CI `secrets`, `sops`, `cidr` 통과. 근거로 적을 것: gitleaks 0건, 주소 패턴 0건, SOPS 없는 Secret 0개, CIDR 겹침 0건
+- ☐ 정적 검사 (NFR-3, NFR-4, NFR-13, FR-30, NFR-5): CI `secrets`, `sops`, `cidr` 통과. 근거로 적을 것: gitleaks 0건, 주소 패턴 0건, `HOSTNAME_DENYLIST` hostname 0건, SOPS 없는 Secret 0개, CIDR 겹침 0건, 점검 HTML 외부 파일 0건(FR-50, CI `unit`) (2026-11-30 변경. 이전에는 hostname과 점검 HTML 근거가 없었다)
 - ☐ 운영 cluster 종단 (5.1, 5.2): `npm run test:cluster:live` 통과. 근거로 적을 것: 통과 수, 건너뛴 테스트와 이유(worker 한 대면 `fr-13`)
 - ☐ 사용사례 UC-1 ~ UC-9 (5.3): 시나리오마다 날짜와 결과
 - ☐ 포트 (NFR-1, NFR-2): 8절 순서 1. 사이트 수와 스캔한 포트 수, 전부 닫힘. 주소는 적지 않는다

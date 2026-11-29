@@ -31,7 +31,7 @@ kind의 노드는 한 runner 안의 container라 사이트가 다른 노드, Tai
 | `fr-10-allows-dns-and-blocks-other-egress` (`env=kind,live`) | FR-10 | 시험 Pod에서 `nslookup kubernetes.default`가 답을 받고, 노드 주소의 `hostNetwork` 시험 서버(운영 cluster에서는 cluster 밖 주소)로 `curl`이 5초 안에 연결되지 않는다 |
 | `fr-11-fills-default-requests` (`env=kind,live`) | FR-11 | requests 없이 만든 시험 Pod의 spec에 CPU 100m, memory 128Mi requests와 memory 256Mi limit이 들어 있다 |
 | `fr-12-rejects-pod-over-quota` (`env=kind,live`) | FR-12 | quota를 넘는 requests의 시험 Pod 생성이 `exceeded quota`로 거절된다 |
-| `fr-13-pods-on-two-workers-reach-each-other` (`env=kind,live`) | FR-13 | 서로 다른 worker에 하나씩 둔 시험 Pod 사이에서 Pod IP로 `curl`이 200이다. kind에서는 같은 runner 안이라 사이트가 다른 경우는 5절 |
+| `fr-13-pods-on-two-workers-reach-each-other` (`env=kind,live`) | FR-13 | 서로 다른 worker에 하나씩 둔 시험 Pod 사이에서 Pod IP로 `curl`이 200이다. kind에서는 같은 runner 안이라 사이트가 다른 경우는 cloud worker를 붙인 뒤 8절 순서 12 (SRS 7.1) (2026-11-30 변경. 이전에는 "5절"이었다) |
 
 ### 3.3 Gateway와 요청 기록
 

@@ -1,8 +1,8 @@
 ## 8. 리허설
 
-가짜만으로 확인할 수 없는 것을 운영 cluster와 실제 외부 서비스로 본다: Cloudflare Tunnel과 Worker, GHCR와 Image Updater, Google Drive와 Cloud Storage, alert 메일과 cluster 밖 uptime check, VM, 사이트의 공인 주소. 결과는 9절에 날짜와 잰 값으로 적는다. 공인 주소, hostname, tunnel ID, 계정 ID는 결과에도 적지 않는다 (DR-2).
+가짜만으로 확인할 수 없는 것을 운영 cluster와 실제 외부 서비스로 본다: Cloudflare Tunnel과 Worker, GHCR와 Image Updater, Google Drive와 Cloud Storage, alert 메일과 cluster 밖 uptime check(2026-11-30 변경. 이전에는 "alert 수신 채널"이었다), VM, 사이트의 공인 주소. 결과는 9절에 날짜와 잰 값으로 적는다. 공인 주소, hostname, tunnel ID, 계정 ID는 결과에도 적지 않는다 (DR-2).
 
-- 도구: `tools/rehearsal/`. `probe`는 주소 하나에 1초 간격으로 요청을 보내며 상태 코드별 수와 5xx가 난 시각을 센다(주소는 환경 변수로 받고 출력에 넣지 않는다). `timer`는 시작 조건(커밋 push, alert 조건 성립)부터 끝 조건(cluster 값 바뀜, 메일 도착)까지 시간을 잰다. 리허설 도구가 닿는 경로(Tunnel, Worker, Image Updater, 백업)를 바꾸는 release 뒤에는 그 순서를 다시 돈다.
+- 도구: `tools/rehearsal/`. `probe`는 주소 하나에 1초 간격으로 요청을 보내며 상태 코드별 수와 5xx가 난 시각을 센다(주소는 환경 변수로 받고 출력에 넣지 않는다). `timer`는 시작 조건(커밋 push, alert 조건 성립)부터 끝 조건(cluster 값 바뀜, 메일 도착. 2026-11-30 변경, 이전에는 "수신 채널 도착")까지 시간을 잰다. 리허설 도구가 닿는 경로(Tunnel, Worker, Image Updater, 백업)를 바꾸는 release 뒤에는 그 순서를 다시 돈다.
 - 한 번 하는 준비: 시험 hostname 하나를 zone에 두고 Tunnel로 가는 DNS 레코드를 만든다(운영자). 시험 프로젝트 `projects/test-smoke/`를 PR로 넣는다(시험 image, replica 2, route, access log 끔). 시험 image용 GHCR package를 만든다.
 
 | 순서 | 인수 항목 | 하는 일 | 확인 | 개발자 몫 |
