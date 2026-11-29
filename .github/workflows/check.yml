@@ -35,6 +35,26 @@ jobs:
       - name: Maintenance HTML check (FR-50)
         run: npm run check:maintenance-html
 
+  # FR-35, NFR-26. Kyverno CLI policy tests (STP 2.2). check:manifests joins this job when it lands.
+  manifests:
+    runs-on: ubuntu-latest
+    env:
+      KYVERNO_VERSION: v1.20.0
+      KYVERNO_SHA256: 06b8f3ca7b5626473be8fb4d343ad54ab84e317142766f72420e7d44b80942e2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Kyverno CLI (pinned, checksum checked)
+        run: |
+          file="kyverno-cli_${KYVERNO_VERSION}_linux_x86_64.tar.gz"
+          curl -fsSLo "$RUNNER_TEMP/$file" "https://github.com/kyverno/kyverno/releases/download/${KYVERNO_VERSION}/$file"
+          echo "${KYVERNO_SHA256}  $RUNNER_TEMP/$file" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" kyverno
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Policy tests (NFR-26)
+        run: kyverno test tests/policy/
+
   # NFR-4, DR-3, FR-30. Required check (STP 7.2).
   sops:
     runs-on: ubuntu-latest

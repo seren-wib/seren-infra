@@ -9,7 +9,8 @@
     "test": "vitest run",
     "check:maintenance-html": "node tools/maintenance-html/cli.ts",
     "check:zone": "node tools/zone-check/cli.ts",
-    "check:sops": "node tools/sops-check/cli.ts"
+    "check:sops": "node tools/sops-check/cli.ts",
+    "test:policy": "kyverno test tests/policy/"
   },
   "devDependencies": {
     "vitest": "5.1.2",
