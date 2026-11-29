@@ -5,6 +5,9 @@ kind: ApplicationSet
 metadata:
   name: projects
   namespace: argocd
+  annotations:
+    # The root Application never prunes this set; deleting it would delete every Application.
+    argocd.argoproj.io/sync-options: Prune=false
 spec:
   goTemplate: true
   goTemplateOptions: ["missingkey=error"]
@@ -17,6 +20,9 @@ spec:
   template:
     metadata:
       name: "{{ .path.basename }}"
+      # Removing the folder deletes the Application and then its resources (SDD 4.5.2).
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
     spec:
       project: projects
       sources:
@@ -47,6 +53,9 @@ kind: ApplicationSet
 metadata:
   name: platform
   namespace: argocd
+  annotations:
+    # The root Application never prunes this set; deleting it would delete every Application.
+    argocd.argoproj.io/sync-options: Prune=false
 spec:
   goTemplate: true
   goTemplateOptions: ["missingkey=error"]

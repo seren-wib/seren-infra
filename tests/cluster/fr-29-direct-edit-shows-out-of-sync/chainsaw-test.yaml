@@ -1,0 +1,21 @@
+# FR-29, DR-1 (STP 3.4). Needs Gitea and Argo CD from kind/gitops.sh. The checks are in check.sh.
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: fr-29-direct-edit-shows-out-of-sync
+  labels:
+    kind: "true"
+    gitops: "true"
+spec:
+  # Alone: any new commit to main changes the revision, and automated sync then reapplies the
+  # ConfigMap over the edit even with selfHeal off (SDD 12.2). This test checks the case with no new commit.
+  concurrent: false
+  timeouts:
+    exec: 10m
+  steps:
+    - try:
+        - script:
+            content: bash ./check.sh
+      finally:
+        - script:
+            content: bash ./check.sh cleanup

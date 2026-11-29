@@ -1,0 +1,18 @@
+# FR-34 (STP 3.4). Needs Gitea and Argo CD from kind/gitops.sh. The checks are in check.sh.
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: fr-34-revert-restores-previous-image
+  labels:
+    kind: "true"
+    gitops: "true"
+spec:
+  timeouts:
+    exec: 10m
+  steps:
+    - try:
+        - script:
+            content: bash ./check.sh
+      finally:
+        - script:
+            content: bash ./check.sh cleanup

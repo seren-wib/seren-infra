@@ -42,6 +42,15 @@ describe("Argo CD setup", () => {
     expect(projects.spec.template.spec.syncPolicy.syncOptions).toContain("CreateNamespace=false");
   });
 
+  it("FR-27 removing a project folder removes its resources, but removing the ApplicationSets file does not", () => {
+    const projects = find("platform/argocd/applicationsets.yaml", "ApplicationSet", "projects");
+    expect(projects.spec.template.metadata.finalizers).toEqual(["resources-finalizer.argocd.argoproj.io"]);
+    for (const name of ["projects", "platform"]) {
+      const set = find("platform/argocd/applicationsets.yaml", "ApplicationSet", name);
+      expect(set.metadata.annotations?.["argocd.argoproj.io/sync-options"], name).toBe("Prune=false");
+    }
+  });
+
   it("DR-1 the platform ApplicationSet covers every platform folder but Argo CD itself", () => {
     const git = find("platform/argocd/applicationsets.yaml", "ApplicationSet", "platform").spec.generators[0].git;
     expect(git.directories).toEqual([{ path: "platform/*" }, { path: "platform/argocd", exclude: true }]);
