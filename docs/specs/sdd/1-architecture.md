@@ -22,7 +22,7 @@ cluster는 upstream Kubernetes(kubeadm) 하나다. Google Cloud 서울 region의
 | Velero | worker node | cluster 리소스를 Google Cloud Storage bucket으로 백업한다 | FR-43, FR-44, NFR-17 |
 | rclone CronJob | worker node (블로그 콘텐츠 폴더가 있는 노드에 고정) | 블로그 콘텐츠 폴더를 Google Drive로 백업한다. 마지막 성공 시각을 metric으로 내고 Prometheus가 alert를 건다. 백업 대상과 빈 폴더 검사 규칙은 블로그 contract로 받는다 | FR-45 ~ FR-47, FR-41 |
 | CI | GitHub Actions | 프로젝트 레포의 Dockerfile로 image를 빌드(buildx)해 GHCR에 올린다. cluster에 배포하지 않고 cluster 자격 증명을 갖지 않는다. 콘텐츠가 노드에만 있는 프로젝트(블로그)는 CI가 push 없이 빌드만 해 본다 (2026-11-30 변경. 이전에는 모든 프로젝트의 image를 CI가 올렸다) | FR-35, NFR-5, NFR-18 |
-| 빌드 Job (2026-11-30 추가) | 콘텐츠 노드, 빌드 namespace `<project>-build` | 노드에 있는 콘텐츠로 image를 만들어 GHCR에 올린다. 지금은 블로그 하나다(kibotos-blog SDD 4.9.2). Pod 권한 예외는 NFR-26의 네 칸뿐이다(4.2.6) | NFR-26 |
+| 빌드 Job (2026-11-30 추가) | 콘텐츠 노드, 빌드 namespace `<project>-build` | 노드에 있는 콘텐츠로 image를 만들어 GHCR에 올린다. 지금은 블로그 하나다(kibotos-blog SDD 4.9.2). Pod 권한 예외는 NFR-26의 세 칸과 AppArmor profile 하나뿐이다(4.2.6) | NFR-26 |
 | GHCR | GitHub | container image 저장소. tag는 커밋 sha이고, 블로그는 `<코드 sha7>-<콘텐츠 hash7>`이다. kubelet이 pull한다 | FR-31, DR-9 |
 | Longhorn | (later) | shared storage. 지금은 local-path StorageClass를 쓴다 | FR-7, DR-8 |
 
