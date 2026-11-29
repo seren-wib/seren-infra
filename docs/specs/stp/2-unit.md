@@ -87,6 +87,8 @@ Vitest가 `helm template charts/project -f <fixture values>`를 돌리고 결과
 | `FR-30 the repo server runs KSOPS with the age key from sops-age` | FR-30 | `bootstrap/argocd/values.yaml`에 kustomize `--enable-alpha-plugins --enable-exec`, 버전 고정 KSOPS init container, Secret `sops-age` volume, 그 mount 안 `keys.txt`를 가리키는 `SOPS_AGE_KEY_FILE`이 있다 (2026-11-30 추가) |
 | `FR-33 the Argo CD server is not exposed outside the cluster` | FR-33 | `argocd-server` Service가 `ClusterIP`이고 ingress가 꺼져 있다 (2026-11-30 추가) |
 | `NFR-23, DR-6 the projects AppProject allows only Namespace at cluster scope and no RBAC kinds` | NFR-23, DR-6 | AppProject `projects`의 cluster 범위 허용이 Namespace 하나, Role·RoleBinding 금지, platform namespace(`argocd`, `kube-system` 같은 것)가 destination에서 빠져 있다 (2026-11-30 추가) |
+| `FR-31 Image Updater runs next to Argo CD from a pinned chart` | FR-31 | Application `argocd-image-updater`가 project `platform`, namespace `argocd`, 버전 고정 chart, `platform/argocd/image-updater/values.yaml`이고 `SkipDryRunOnMissingResource=true`다 (2026-11-30 추가) |
+| `FR-31 Image Updater reads tags from GHCR every two minutes and commits as itself` | FR-31 | values에 `ghcr.io` registry, `--interval=2m`, commit 사용자 `argocd-image-updater`와 noreply 주소가 있다 (2026-11-30 추가) |
 | `FR-50 checkMaintenanceHtml reports external resources` | FR-50 | 외부 `<script src>`, 외부 글꼴을 부르는 `@font-face url()`, `<link rel=stylesheet href>`, 상대 경로 `<img src>`, CSS `@import`가 든 fixture가 각각 보고되고, `data:` 주소, `#` 조각, 빈 주소(`href=""`)만 쓴 fixture는 통과한다 (2026-11-30 추가. 같은 날 변경: 빈 주소를 더했다, SRS FR-50) |
 | `FR-50 the deployed maintenance pages load nothing external` | FR-50 | `workers/maintenance/pages/`의 HTML 전부에서 보고 0건 (2026-11-30 추가. 같은 날 변경. 이전에는 대상이 `workers/maintenance/projects/*/`였다) |
 | `NFR-4, DR-3 findUnencryptedSecrets reports a Secret without sops metadata` | NFR-4, DR-3 | `kind: Secret`인데 `sops` 블록이 없는 파일과 `*.sops.yaml`인데 `ENC[` 값이 없는 파일이 보고된다 |
@@ -101,6 +103,9 @@ Vitest가 `helm template charts/project -f <fixture values>`를 돌리고 결과
 | `FR-1 the join config reaches the API server by the DNS name` | FR-1 | 시험 값으로 채운 `join.yaml`의 `apiServerEndpoint` 호스트 부분이 IP 형식이 아니고 포트가 6443, `caCertHashes`가 채운 hash 하나, `unsafeSkipCAVerification`이 켜져 있지 않다 (2026-11-30 추가) |
 | `FR-1 the join config has only the listed placeholders` | FR-1 | `join.yaml`의 `${...}` 자리가 `CONTROL_PLANE_ENDPOINT`, `NODE_IP`, `JOIN_TOKEN`, `CA_CERT_HASH`, `PROVIDER`, `STORAGE` 여섯뿐이다. SIP 3.5의 3이 그 여섯만 `envsubst`로 채운다 (2026-11-30 추가) |
 | `FR-14 the node setup script installs no cloudflared` | FR-14 | `bootstrap/node/setup.sh`의 주석 아닌 줄에 `cloudflared`가 0건 |
+| `FR-14 runs two connectors that roll without a gap` | FR-14 | `tests/unit/platform/cloudflared.test.ts`. replica 2, `maxUnavailable: 0`·`maxSurge: 1`, 종료 유예 60초, hostname topology spread, image 버전 tag, `--no-autoupdate`, readiness `/ready`, token 자동 mount 끔, PDB `minAvailable: 1` (2026-11-30 추가) |
+| `FR-15 the connector reads its ingress rules from the Secret that KSOPS builds` | FR-15 | Deployment가 Secret `cloudflared-tunnel`을 `/etc/cloudflared`에 읽기 전용으로 mount하고 그 `config.yaml`로 뜬다. kustomization의 KSOPS generator가 `tunnel.sops.yaml`을 가리킨다 (2026-11-30 추가) |
+| `FR-15 FR-20 the tunnel file is a SOPS Secret that rolls the Pods when it changes` | FR-15, FR-20 | `tunnel.sops.yaml`에 `sops` metadata가 있고 `credentials.json`, `config.yaml` 값이 `ENC[`로 시작하며 `needs-hash` annotation이 있다 (2026-11-30 추가) |
 
 `setup.sh`의 함수는 Vitest가 `SETUP_SH_LIB=1`로 스크립트를 source해 하나씩 부른다. `tailscale`, `ufw`, `containerd`, `swapoff`는 받은 인자를 기록하는 가짜 명령이고, 파일은 `SETUP_ROOT` 아래 임시 폴더에 쓴다 (2026-11-30 추가).
 
@@ -140,6 +145,7 @@ Cloudflare API 응답은 `tests/fixtures/cloudflare/`의 JSON이다. zone ID와 
 | `NFR-12 ControlPlaneMemoryHigh fires above 80 percent for 30 minutes` | NFR-12 | control plane 노드 81%가 30분 이어지면 firing, worker 노드 81%면 없음. NFR-12의 측정(7일 최댓값)은 8절 순서 16이 본다 |
 | `FR-28 ArgoAppUnhealthy fires after 15 minutes degraded or failing to sync` | FR-28 | `argocd_app_info`의 health가 `Degraded`이거나 sync 상태가 실패로 15분이면 firing, 14분이면 없음. SDD 4.6.3이 이 alert를 FR-28에 붙였다 |
 | `FR-43 the Velero backup alert fires 26 hours after the last success` | FR-43 | `velero_backup_last_successful_timestamp`가 26시간 넘게 그대로면 firing. FR-43의 검증(마지막 `Completed`가 24시간 안)은 8절 순서 8이 본다 |
+| `FR-37 PodUnschedulable fires after a pod is unschedulable for 15 minutes` (2026-11-30 추가) | FR-37 | `kube_pod_status_unschedulable`이 1인 지 14분에는 firing이 없고 16분에는 있다. 10분 뒤 0이 되면 firing이 없다 |
 
 ### 2.7 콘텐츠 백업 Job (`platform/backup-content/`)
 
@@ -153,3 +159,25 @@ Vitest가 Job의 스크립트를 임시 폴더에서 `sh`로 돌린다. 콘텐�
 | `FR-45 a run mirrors the folder to current and keeps changed files under changed/<date>` | FR-45 | 실행 뒤 `current/`의 파일 목록이 콘텐츠 폴더와 같고, 바뀌거나 지운 파일의 이전 판이 `changed/<BACKUP_NOW 날짜>/`에 있다 |
 | `FR-45 a run deletes nothing when more than 50 files would go` | FR-45 | 콘텐츠 폴더에서 51개를 지우고 돌리면 0이 아닌 코드로 끝나고 remote에서 지워진 파일이 0개다 |
 | `FR-47 a successful run pushes the last success time and the post count` | FR-47 | Pushgateway가 받은 `content_backup_last_success_timestamp_seconds` 값이 `BACKUP_NOW`이고 remote `last-count`가 `.mdx` 수다 |
+
+### 2.8 리허설 도구 (`tools/rehearsal/`) (2026-11-30 추가)
+
+8절 순서 12와 18의 판정 규칙을 가짜 `kubectl`, 가짜 요청과 시계로 본다. cluster에 대고 돌리는 것은 8절이다.
+
+| 테스트 | SRS | 기대 |
+| --- | --- | --- |
+| `FR-13 only ready nodes without the control-plane role count as workers` | FR-13 | control plane과 `Ready`가 아닌 노드는 worker가 아니다 |
+| `FR-13 the cross-site check picks a homelab worker and a cloud worker` | FR-13 | `homelab` 하나와 `gcp`나 `aws` 하나를 고른다 |
+| `FR-13 the cross-site check fails without a cloud worker, and the control plane does not count` | FR-13 | `provider=gcp`인 control plane만 있으면 실패 |
+| `NFR-14 passes when 10 downloads of 10 MB finish in each direction` | NFR-14 | 실패 0건, 받기 20번, 마지막 호출이 namespace 삭제 |
+| `NFR-14 fails on a download cut short and on a status other than 200` | NFR-14 | 1 byte 모자란 응답과 503이 각각 실패 1건 |
+| `NFR-14 fails when the Cilium MTU is above 1230` | NFR-14 | MTU 1280이 실패 |
+| `FR-13 creates nothing in the cluster when there is no cloud worker` | FR-13 | `kubectl` 호출이 노드 조회 하나다 |
+| `FR-13 removes the test namespace when a pod never gets ready` | FR-13 | 실패해도 namespace를 지운다 |
+| `FR-13 pins one test pod to each node` | FR-13 | Pod 둘의 `nodeName`이 고른 두 노드이고 service account token을 mount하지 않는다 |
+| `NFR-7 refuses to run with one worker` | NFR-7 | worker 1대면 실패 사유가 난다 |
+| `NFR-7 refuses to run unless both named nodes hold a ready test replica` | NFR-7 | 두 노드에 `Ready` replica가 하나씩 없거나 같은 노드를 두 번 주면 실패 |
+| `NFR-7 the drain passes only with no 5xx and no unanswered request` | NFR-7 | 5xx, 응답 없음, 요청 0건이 각각 실패 |
+| `NFR-8 errors are allowed only in the first 60 seconds after the network cut` | NFR-8 | 59초의 5xx는 통과, 60초부터는 실패 |
+| `NFR-8 a run that stops within 60 seconds of the cut proves nothing` | NFR-8 | 60초 뒤 요청이 없으면 실패 |
+| `NFR-8 the probe sends one request each second to a new address and records no response as null` | NFR-8 | 1초 간격, 주소가 매번 다르고 실패한 요청은 상태가 `null` |

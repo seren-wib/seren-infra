@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: cloudflared-tunnel
+    annotations:
+        kustomize.config.k8s.io/needs-hash: "true"
+type: Opaque
+stringData:
+    credentials.json: ENC[AES256_GCM,data:aNFGxFFezDcF/7ZgMEs4bWtouK7Q+fCf8ssgQrJe4bNqAH070zuIbGojDNUQ4UMP+HEtnEf6ox/RggwNa37hG/92+inHDEiDWh8tzzAEdaGspgSIbrLyv73O71GGIX4lqHc38e4rpvrvFa8TxNN4iRTSdP0l5mepRKMbrQOQRXV4Xbti4f1epdjBuZnRcpQoZTjR54lAp1UbllxhpG3aiYwJUCavAGOUe+1sLiAYVQ==,iv:btoTUOPB2gNAvv7HCRWwovSlUU1+9B8fTi7w5o/9eVw=,tag:KrpMDEsiXaQ5Ng2Y5srdrA==,type:str]
+    config.yaml: ENC[AES256_GCM,data:at1P/ExYzUF3LiGb60a/hdDhmozsC3zc3kXWkLxfXRdwC1biCcSrw8OWKKAJy0PcNtwEB2VDvXClbbsVU7AjMCLdBcmQ603QiQoSBTYgcGrjUyl7PFZQYtbFt0idXmeiY85D/0xlLNgfJWWf1TnNHC3eZFD0yLWC8QPFyaolOOzV2t6mY0zFs5doFXo0klEhQX2lduryql69Asr1ksb3JKybdSTaMOwHt51Lm1unSfyuvYak+OnFkxsDd9bEEokGOOeUBxbHVJz8VJ+pqXuzO4jzBgw22DRWUgV0+s1QVIkCYg==,iv:U1HsNjhMYviT9vRvIWwP8iBAmGisFCBhYOjU1Zdjf2Y=,tag:tP8Ad+R2ZO6EGYm91kriVQ==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA2V2VpdEZFUHphTWVORndP
+            NGozWG5VQjJDUVZtTTltN0U0UG10ZzUrQlRNCnhIa3pwRGdYZTU4dm9sL2o5OStw
+            cmVKWXhQdFB6NzM2V21LOXY3NEFBYk0KLS0tIFUwaWN0WHJHTHhneVZKc0VkM1Ry
+            ZWF5VTZESkVOY2tOd1I1WE5ZcmJ2eWcK7hWVw7nD/oY0K0pCgJYQukNK/TDaInp0
+            sEfvoPS7aWiNGuxg9jNVftQftRyWXA77Xt68tiqu2t28Wask2++HVg==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1eju393d50uh4sfqp4904hkgfyjf5gdw596fdv29tx8x6q8cxyufs4y24a8
+    encrypted_regex: ^(data|stringData|hostnames)$
+    lastmodified: "2026-11-29T22:19:49Z"
+    mac: ENC[AES256_GCM,data:5BEJEMnn1mRhoecQkm0XzkqPXZBLlknMTjs4PJTtbNeujz1juEFvzrMa1km6E4utR+dMV9zRzH+/OitJQlvPTXMTvU0zM4a70pcd7lOhr3IClMB6iN1nGwHX5Ugkjb+DaMjuhCb2GC26OgE97QK7/Mg2FPMEd9WYxOtaOvrFrZo=,iv:fRAnt3jFPhYvrdyfwlDDwiOUnACMLjjE4zGKLiC4//k=,tag:5066z6ntBiA2MI9FXt7qgA==,type:str]
+    version: 3.13.3

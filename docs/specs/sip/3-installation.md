@@ -61,13 +61,13 @@ kibotos-blog 스파이크가 남긴 것을 지운다. 지운 리소스의 이름
 | 순서 | 하는 일 | 누가 | 상태 |
 | --- | --- | --- | --- |
 | 1 | 운영자 노트북에서 `age-keygen`으로 키 쌍을 만든다. 비밀 키는 cluster 밖 두 곳에 둔다(운영자 암호 관리자와 오프라인 사본 하나. 두 곳의 실제 위치는 (운영 노트)). 공개 키만 `.sops.yaml`에 넣는다 (SDD 9, SPMP 5) | 개발자 | 일부 끝 (2026-11-30). 개발자 요청으로 Claude가 운영자 PC에서 `age-keygen -o`로 만들었다(age 1.3.2, 화면에는 공개 키만 나오고 비밀 키 값은 보지 않았다). 공개 키를 `.sops.yaml`에 넣고 sops 3.13.3으로 시험 Secret을 암호화·복호화해 값이 같았다. 같은 날 개발자가 운영자 암호 관리자에 넣었다. 두 번째 자리는 오프라인 사본 대신 그 암호 관리자 DB 파일의 클라우드 동기화 사본이다(개발자 결정, 개발자 원문 "오프라인 사본은 설정안했어 그냥 안하게 usb잃어버릴 확률이 더 높아", "keexc db지금 백업되고있어"). 동기화는 백업이 아니라서 DB가 망가지거나 지워지면 그대로 따라간다. Claude는 오프라인 사본을 권했다. 두 곳의 실제 위치는 (운영 노트) |
-| 2 | `kubectl create secret generic sops-age -n argocd --from-file=keys.txt=<비밀 키 파일>`. 레포에 넣지 않는다 (FR-30) | 운영자 | 안 함 |
-| 3 | `bootstrap/argocd/`로 Argo CD(KSOPS 포함)를 Helm으로 넣고 root Application을 적용한다. 이 뒤의 `platform/`은 전부 Argo CD가 넣는다 (SDD 4.1.2) | 운영자 | 안 함 |
+| 2 | `kubectl create secret generic sops-age -n argocd --from-file=keys.txt=<비밀 키 파일>`. 레포에 넣지 않는다 (FR-30) | 운영자 | 끝 (2026-11-30). Claude가 운영자 PC의 키 파일로 만들었다(파일 내용은 열지 않았다, Secret의 key는 `keys.txt` 하나). 복호화를 cluster에서 확인한 뒤 PC의 키 파일을 지웠다. 원본은 운영자 암호 관리자다 |
+| 3 | `bootstrap/argocd/`로 Argo CD(KSOPS 포함)를 Helm으로 넣고 root Application을 적용한다. 이 뒤의 `platform/`은 전부 Argo CD가 넣는다 (SDD 4.1.2) | 운영자 | 끝 (2026-11-30). chart 10.20.0 첫 `helm install`은 repo-server init container가 `CreateContainerConfigError`로 10분 timeout에 걸렸다(KSOPS image의 user가 이름 `nonroot`라 kubelet이 `runAsNonRoot`를 확인하지 못함). `runAsUser: 65532`를 넣은 `helm upgrade`가 32초에 끝났다(PR #48). root를 적용하자 `argocd`는 처음에 AppProject `platform`이 아직 없다는 `InvalidSpecError`였고, 새로 읽힌 뒤 수동 sync 한 번에 `Synced`, `Healthy`가 됐다. repo-server 안 kustomize `v5.3.0+ksops.v4.5.1` |
 | 4 | Image Updater용 deploy key를 만든다. 공개 키는 레포 설정의 deploy key(쓰기)로, 비밀 키는 SOPS Secret `argocd-image-updater-git`으로 넣는다 (SDD 10) | 개발자, 운영자 | 안 함 |
 | 5 | GitHub Actions secret을 등록한다: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ZONE_ID`(3.7의 6에서 받는다), `HOSTNAME_DENYLIST`(운영 도메인을 줄마다 하나, control plane endpoint 이름 포함), `PROJECT_BY_HOST`(3.10에서 채운다) (SDD 10) | 개발자 | 끝 (2026-11-30, `HOSTNAME_DENYLIST` 빼고. 그것을 읽는 `check:addresses`가 아직 없다. `PROJECT_BY_HOST`는 `{}`로 넣었다) |
 | 6 | `check.yml`이 `main`에 들어가 check 이름이 생긴 뒤, `main` branch protection에 필수 check 여섯(`secrets`, `sops`, `cidr`, `manifests`, `unit`, `cluster`)을 걸고 bypass 목록에 4의 deploy key만 넣는다 (STP 7.2, SDD 4.5.5) | 개발자 | 안 함 |
 | 7 | 레포 설정에서 Actions runner가 GitHub 호스팅만인지 본다. self-hosted runner를 등록하지 않는다 (NFR-5) | 개발자 | 안 함 |
-| 8 | 모든 Application이 `Synced`, `Healthy`이고 `projects/test-smoke/`를 넣는 PR로 namespace와 Application이 생기는지 본다 (FR-27, UC-4) | 운영자 | 안 함 |
+| 8 | 모든 Application이 `Synced`, `Healthy`이고 `projects/test-smoke/`를 넣는 PR로 namespace와 Application이 생기는지 본다 (FR-27, UC-4) | 운영자 | 끝 (2026-11-30). `projects/test-smoke/`는 구현 순서 3의 PR #50이 넣었고, 그 폴더로 ApplicationSet이 Application `test-smoke`를 만들었다(`Synced`, `Healthy`). namespace에 PSA `restricted` label, ResourceQuota, LimitRange, NetworkPolicy 2개, gateway 허용 CiliumNetworkPolicy가 생겼고, KSOPS가 HTTPRoute hostname 1개를 풀었다(cluster 값에 `ENC[` 0개). 같은 때(07:22) `argocd`, `root`, `test-smoke`는 `Synced`, `Healthy`, `gateway`는 `Synced`, `Progressing`(구현 순서 3 몫) |
 
 ### 3.7 Cloudflare (구현 순서 3)
 
@@ -122,11 +122,13 @@ Velero는 Cloud Storage bucket, 콘텐츠 백업은 rclone CronJob이 Google Dri
 
 ### 3.11 cloud worker (구현 순서 6)
 
+시작 조건은 SDD 12.1의 "cloud worker를 준비하며 정한 것" 첫 항목이다: `PodUnschedulable` 메일이 오고 이유가 자원 부족이다. 그 전에는 VM이나 instance를 만들지 않는다. (2026-11-30 추가)
+
 | 순서 | 하는 일 | 누가 | 상태 |
 | --- | --- | --- | --- |
-| 1 | Google Cloud worker VM이나 AWS EC2를 만든다. machine type과 instance 크기는 붙일 때 SPMP 4에 정한다. AWS는 크레딧 잔액과 만료일을 먼저 본다 (SPMP 3) | 개발자 | 안 함 |
+| 1 | Google Cloud worker VM이나 AWS EC2를 만든다. machine type과 instance 크기는 붙일 때 SPMP 4에 정한다. AWS는 남은 크레딧과 무료 플랜 기간(2027-04-26까지)을 먼저 본다 (SPMP 3) | 개발자 | 안 함 |
 | 2 | 들어오는 규칙을 두지 않는다: Google Cloud는 3.2의 5와 같고, AWS security group은 ingress 규칙 0개 (SDD 4.8.3). AWS는 budget alert도 건다 (NFR-16) | 개발자 | 안 함 |
-| 3 | 3.5의 2 ~ 3과 같다. `node-labels`는 `provider=gcp`나 `provider=aws`, storage는 그 노드에 맞게 | 운영자 | 안 함 |
-| 4 | 붙인 날 첫 확인으로 STP 8 순서 12(사이트가 다른 노드, FR-13, NFR-14)를 돌리고, homelab ↔ cloud 노드 `tailscale ping` 지연을 재 SDD 12.2의 Pod 배치 항목에 적는다 (SRS 7.1) | 운영자, Claude | 안 함 |
+| 3 | (2026-11-30 변경. 이전에는 "3.5의 2 ~ 3과 같다. `node-labels`는 `provider=gcp`나 `provider=aws`, storage는 그 노드에 맞게"였다) tailnet에 붙기 전의 첫 접속은 Google Cloud가 3.2의 8의 IAP 임시 rule(대상은 새 VM 하나), AWS가 SSM Session Manager다 (SDD 12.1). 들어가서 3.3의 2의 일회용 auth key로 `bootstrap/node/setup.sh`를 돌린다(새 VM이라 3.5의 2의 tag 바꾸기는 없고, 스크립트가 key를 물어 `tailscale up`까지 한다). SSM session은 `tailscale up` 뒤 sshd와 방화벽 설정이 바뀌어도 끊기지 않을 것으로 보지만 해 보지 않았다. 운영자 PC에서 tailnet SSH가 되면 임시 rule이나 instance profile을 지운다. 그다음 3.5의 3대로 join한다(token Secret과 CA hash는 SMP 3.2). `PROVIDER`는 `gcp`나 `aws`, `STORAGE`는 `/srv/local-path`에 둘 전용 disk나 partition이 있으면 `local-disk`, 없으면 `none`이다. 3.5의 4(`content` label)는 하지 않고, 3.5의 5로 확인한다. `kubelet` minor가 control plane과 같은지 본다 | 운영자 | 안 함 |
+| 4 | 붙인 날 첫 확인으로 STP 8 순서 12(`npm run rehearse:cross-site`. 사이트가 다른 노드, FR-13, NFR-14)를 돌리고, homelab ↔ cloud 노드 `tailscale ping` 지연을 재 SDD 12.2의 Pod 배치 항목에 적는다 (SRS 7.1) | 운영자, Claude | 안 함 |
 | 5 | 새 사이트가 생겼으니 STP 8 순서 1(포트 스캔)을 그 노드까지 다시 돈다 (SDD 12.2) | 운영자 | 안 함 |
-| 6 | worker가 둘 이상이 된 뒤 STP 8 순서 18(노드 하나가 빠질 때)을 돈다 | 운영자 | 안 함 |
+| 6 | worker가 둘 이상이 된 뒤 STP 8 순서 18(`npm run rehearse:node-loss`. 노드 하나가 빠질 때)을 돈다 | 운영자 | 안 함 |

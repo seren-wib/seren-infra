@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: alertmanager-config
+    namespace: monitoring
+type: Opaque
+stringData:
+    alertmanager.yaml: ENC[AES256_GCM,data:UxF86qdqFNRqdghXnnUCw1T0LXguTNQWFEdzS3zKqS0tuSxoOoDBZLCH0ckpZ9dWKGOdCa5rUbizmtK9+p/9kkFGcRVnYLSEdj+Ov+iZ/mq+XbpsE+mXrRAt2VXjRI0J0hnXLzEIFn2tYtVbpZdD/xEN1SioYv1pS/F//J/yjtpHtIaCou2K5Ysith8bnfPaMEXi4JHmsttu1W6irSSfrG6Jduy36zcM/N4HWQFJjsJd2QOVa7HD+wYwJ24/JgvZ2zyksGF8gb/7rvZbynIOgpzrc2sCxxii1TNGZbHNcsz2gYu6l8klflSwUipB/q6PIZ9JEXqQaSOUy6jpSG9NS9Z1fw17cLo7VIVECS8ifkQjAf2Mum4pAfq0nOifkxsTns7WGY8SPzE6quW5+djqA6TiRGA1tSQuz0cqKDFaTN6ec9OUGCwixLCEdFZahWJnhRi3fB2rvnwQU5kWrPdLQjiix7zYXFUisrelg9Y0dNK1g0MujUGTpD1g8ndiMbqDRGWzYCLpSNL0QSSFmHnbc73mtlGsbsPUIIvCtRy/fCJwLHNsrdVECMHFBjUJb3OBJlv/3v8bUIc/vamTYB3J2IZr9pNfGwi4rJ3LsDc3k9RL/waMfvUdkFBRHK74UxB95TZ3TInUQS/NitpjDvUG6Q==,iv:PZng69vy/leQO1+yFwM/qgWPEkh1PL47B1H133R3ZAs=,tag:5A4A1C42ciESBI+2FGJFHw==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBOWTRmbUFpMmozYTNLcjFQ
+            aHZ1d0VvRVk4YXVqb0UzTlZDTjQySU12enljClFCVStYYUM3Nmk4QjlscjByZDNO
+            T0ZWL2ZGTXZRMVhuZmFMRit4azJVK0kKLS0tIGtHSmVLcTByc1ZvcmNrenpSN3l5
+            ODZhWjVhYUNiS0Nad0lTZ3NrUXdrN0EKB9P0G8QCyhFYdr2S5Fx5yXkYxexMXBEG
+            MksupDIkhKH+BgejLfKrkzJnLeC5d5IkxYJGmoHnQk4FJ4KmwJ8Tuw==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1eju393d50uh4sfqp4904hkgfyjf5gdw596fdv29tx8x6q8cxyufs4y24a8
+    encrypted_regex: ^(data|stringData|hostnames|bucket)$
+    lastmodified: "2026-11-29T22:28:23Z"
+    mac: ENC[AES256_GCM,data:13hQhq5Zvy8zjwNm62FFpto5qt4zU91MeX3im0m80mU4sEvVsQ0D2x+k2iFs9T7K/GUzBwaCjW9MautTSMTUcH9D/C/AFtSbHz3plc2UmiV5IhglsHoz3n1ViaQU1m7e1atY5zJhFSd2cXFRrV6k1ls2KXUTXnsR928FYA5S9x8=,iv:Dz6ViL2+Y1wsqF+MGq+rDRKkJ+2E+MDm9MKKpQTMpew=,tag:1oAeYgVgoxZCOwvsxTxbWg==,type:str]
+    version: 3.13.3

@@ -55,7 +55,7 @@ preview 환경은 두지 않는다. 프로젝트 레포의 preview는 그 프로
 | control plane VM | 없음 (control plane) | Google Cloud 서울 region(asia-northeast3), e2-medium(4 GB). 체험 크레딧이 끝난 뒤에도 유지한다 (SPMP 8.1) | kube-apiserver, stacked etcd, scheduler, controller-manager. taint `node-role.kubernetes.io/control-plane:NoSchedule`을 유지하고 workload를 올리지 않는다 (FR-2, DR-5) | 구현 순서 1 |
 | homelab worker | `homelab` | 집 | 모든 workload. Prometheus 계열은 여기에만 둔다 (FR-38). 콘텐츠 폴더가 있는 노드는 `content=kibotos-blog` | 구현 순서 1 |
 | Google Cloud worker VM | `gcp` | Google Cloud. machine type 미정 (SPMP 4, 8.2) | Pod 자리가 모자랄 때 worker | 구현 순서 6 |
-| AWS EC2 | `aws` | AWS. instance 크기 미정 | 크레딧이 있는 동안 worker | 구현 순서 6. 크레딧 잔액과 만료일 확인 전 (SPMP 3) |
+| AWS EC2 | `aws` | AWS. instance 크기 미정 | 크레딧이 있는 동안 worker | 구현 순서 6. 무료 플랜 기간 2027-04-26까지 (SPMP 3) (2026-11-30 변경. 이전에는 "크레딧 잔액과 만료일 확인 전"이었다) |
 
 - 모든 노드는 Tailscale 주소를 node IP로 쓰고(FR-3), `provider`와 `storage` label을 join 때 받는다(FR-4, SDD 4.1.1).
 - 노드 OS는 모든 노드가 Ubuntu Server 26.04 LTS다. kibotos-blog 스파이크가 기본 노드와 추가 노드 둘 다 26.04로 돌렸고, control plane과 worker가 같은 노드 기본 설정 스크립트를 쓴다 (SPMP 8.1의 Ubuntu 결정). kubeadm, containerd, Cilium이 이 버전에서 도는지는 5절에서 cluster를 세운 뒤 적는다. (2026-11-29 kibotos-blog SIP 1.2:43에서 옮김) (Claude Opus 5.5 결정, 개발자 위임. 버전 번호만 위임받아 정했고 Ubuntu는 SPMP 8.1의 개발자 결정이다)
@@ -72,7 +72,7 @@ preview 환경은 두지 않는다. 프로젝트 레포의 preview는 그 프로
 | open-iscsi, NFS client | 모든 노드 | 배포판 패키지. 지금은 쓰지 않고 Longhorn을 들일 때 쓴다 (SPMP 8.1) |
 | ufw | 모든 노드 | 배포판 패키지. `tailscale0` 말고 들어오는 연결을 막는다 (SDD 4.1.3) |
 | Cilium | cluster | Helm chart, `bootstrap/cilium/values.yaml`. 운영자가 한 번 넣는다. chart 1.20.5, Gateway API CRD v1.6.3 standard channel (2026-11-30) |
-| Argo CD, KSOPS, Argo CD Image Updater | cluster | Helm chart, `bootstrap/argocd/`. 그 뒤로는 Argo CD가 자기를 관리한다 (`platform/argocd/`). chart `argo/argo-cd` 10.20.0(Argo CD v3.6.3), KSOPS image `viaductoss/ksops:v4.5.1`(2026-11-30). Image Updater는 아직 안 골랐다 |
+| Argo CD, KSOPS, Argo CD Image Updater | cluster | Helm chart, `bootstrap/argocd/`. 그 뒤로는 Argo CD가 자기를 관리한다 (`platform/argocd/`). chart `argo/argo-cd` 10.20.0(Argo CD v3.6.3), KSOPS image `viaductoss/ksops:v4.5.1`(2026-11-30). Image Updater chart 1.5.0(v1.5.0), `platform/argocd/image-updater.yaml` |
 | local-path-provisioner | cluster | `platform/storage/` (Argo CD) |
 | `cloudflared` | cluster | container image, 버전 tag 고정, `--no-autoupdate` (`platform/cloudflared/`) |
 | kube-prometheus-stack, Pushgateway | cluster | Helm chart (`platform/monitoring/`) |

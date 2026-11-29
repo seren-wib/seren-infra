@@ -58,8 +58,8 @@ spec:
 #### 4.5.5 image tag write-back (FR-31, FR-34)
 
 - 경로: 프로젝트 CI(블로그는 빌드 namespace의 빌드 Job, 4.2.6, 2026-11-30 추가)가 GHCR에 image를 올린다 → Argo CD Image Updater가 2분마다 GHCR tag를 본다 → 새 tag가 있으면 이 레포 `main`에 커밋한다 → 자동 sync.
-- 입력: Application annotation `argocd-image-updater.argoproj.io/image-list`, tag 규칙(contract). 블로그는 `<코드 sha7>-<콘텐츠 hash7>`, 그 밖은 커밋 sha 전체.
-- 처리: tag가 sha라 순서가 없으므로 update strategy는 `newest-build`(image 생성 시각)다. write-back은 `git` 방식이고, `projects/<project>/manifests/.argocd-source-<project>.yaml` 한 파일만 바꾼다.
+- 입력: `argocd` namespace의 `ImageUpdater` CR(프로젝트마다 `platform/argocd/image-updater/` 아래 하나, image 이름과 tag 규칙), tag 규칙(contract). (2026-11-30 변경. 이전에는 Application annotation `argocd-image-updater.argoproj.io/image-list`였다, 12.1) 블로그는 `<코드 sha7>-<콘텐츠 hash7>`, 그 밖은 커밋 sha 전체.
+- 처리: tag가 sha라 순서가 없으므로 update strategy는 `newest-build`(image 생성 시각)다. write-back은 `git` 방식이고, `projects/<project>/manifests/kustomization.yaml`의 `images` 칸 한 곳만 바꾼다(`writeBackTarget: kustomization`). (2026-11-30 변경. 이전에는 `.argocd-source-<project>.yaml`이었다, 12.1)
 - 오류: `main`의 branch protection(NFR-18)이 Image Updater의 직접 커밋을 막는다. Image Updater의 deploy key만 bypass 목록에 넣는다. 그 커밋은 tag 파일 하나만 바꾸고 CI 검사를 거치지 않는다. (협의 결정. 12.1)
 - 되돌리기: 그 커밋을 revert하면 이전 tag로 sync된다. 그 뒤 Image Updater가 다시 새 tag로 올리지 않게, 되돌린 동안은 Application annotation에 `ignore-tags`를 넣는다 (SMP 절차).
 
