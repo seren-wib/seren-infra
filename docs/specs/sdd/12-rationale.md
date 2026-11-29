@@ -88,6 +88,7 @@
 #### 점검 화면을 받으며 정한 것 (2026-11-30)
 
 - 2026-11-30: 점검 화면 HTML은 `workers/maintenance/pages/<언어>.html` 한 벌을 모든 프로젝트가 같이 쓰고, 프로젝트 설정은 `workers/maintenance/projects/<project>/config.json`에 `localePrefixes`, `defaultLocale`, `nonPagePrefixes`, `nonPageHeaders` 넷만 둔다 (FR-21, FR-52, FR-53, 4.4.1). 키 이름은 kibotos-blog가 내는 `dist/maintenance/config.json`(kibotos-blog SDD 4.12의 `MaintenanceRules`)과 같게 해 블로그 파일을 그대로 넣는다. 이 레포의 이전 설정 모양(`config.ts`, `locales`, `pickLocale` 규칙 목록)을 바꾼다. 버린 것: `pickLocale` 규칙 목록 유지 (블로그가 낸 prefix 목록을 사람이 규칙으로 옮겨 적어야 하고, 옮길 때 어긋나도 아무 검사가 못 잡는다), 설정을 TypeScript 파일로 유지 (블로그 빌드 결과가 JSON이라 변환 단계가 하나 더 생긴다). 버린 것에 하나 더: 이 레포 이름으로 키를 바꾸기 (블로그가 출력을 고치거나 이 레포에 변환 단계가 생기고, 변환에서 어긋나는 것을 잡는 검사가 없다. 키 이름에 블로그 전용 단어가 없어 다른 프로젝트도 그대로 쓸 수 있다). 이 네 키가 모든 프로젝트의 contract다 (4.9.1). 이유: 유지보수성, 종속성, 테스트 용이성(블로그 FR-285, FR-286 검증과 이 레포 FR-53 테스트가 같은 파일을 본다). (협의 결정. 개발자 원문 "그래 좋다", 2026-11-30) (2026-11-30 표시 바뀜. 이전에는 "Claude Opus 5.5 제안, 협의 전")
+- 2026-11-30: zone 기본값(4.3.6)은 이 cluster가 방문자 요청을 받는 프로젝트 hostname이 있는 zone에만 건다. 지금은 블로그 zone 하나다. 다른 zone의 프로젝트가 cluster로 올라오면 그 zone을 `CLOUDFLARE_ZONE_ID`에 쉼표로 더하고, 더하기 전에 표가 그 프로젝트에도 맞는지 본다. 버린 것: 계정의 모든 zone에 걸기 (아직 cluster로 오지 않은 Stairno zone에 Bot Fight Mode 끔 같은 값을 그 프로젝트 판단 없이 강제한다), zone 하나로 묶어 두기 (프로젝트가 다른 zone에 있으면 검사가 그 zone을 못 본다). 이유: 확장성, 유지보수성. (Claude Opus 5.5 결정, 개발자 위임. 개발자 원문 "기본값 존은 너 알아서 해")
 
 #### control plane VM 첫 접속 (2026-11-30)
 

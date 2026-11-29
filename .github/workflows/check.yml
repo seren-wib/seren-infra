@@ -1,10 +1,13 @@
-# Repository checks (STP 7.1). Jobs are added as their tools land; this file starts with `unit`.
+# Repository checks (STP 7.1). Jobs are added as their tools land.
 name: check
 
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 21 * * *" # daily, 06:17 KST
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -26,3 +29,43 @@ jobs:
 
       - name: Maintenance HTML check (FR-50)
         run: npm run check:maintenance-html
+
+  # FR-19. Daily, and on pushes and same-repo PRs that change cloudflare/. Not a required check (STP 7.2).
+  zone:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Decide whether to run
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ "$EVENT" = "schedule" ] || [ "$EVENT" = "workflow_dispatch" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "$BASE" HEAD -- cloudflare/ tools/zone-check/ | grep -q .; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "cloudflare/ unchanged, zone check skipped"
+          fi
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.scope.outputs.run == 'true'
+        with:
+          node-version: 24
+          cache: npm
+
+      - if: steps.scope.outputs.run == 'true'
+        run: npm ci
+
+      - name: Zone defaults (FR-19)
+        if: steps.scope.outputs.run == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+        run: npm run check:zone

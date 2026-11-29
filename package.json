@@ -7,7 +7,8 @@
   },
   "scripts": {
     "test": "vitest run",
-    "check:maintenance-html": "node tools/maintenance-html/cli.ts"
+    "check:maintenance-html": "node tools/maintenance-html/cli.ts",
+    "check:zone": "node tools/zone-check/cli.ts"
   },
   "devDependencies": {
     "vitest": "5.1.2",

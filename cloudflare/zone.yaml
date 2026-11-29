@@ -1,0 +1,17 @@
+# Cloudflare zone defaults (SDD 4.3.6, FR-19). `npm run check:zone` compares the zone with this file.
+# Changes are applied by the operator in the dashboard (SIP 3.7 step 4). The zone ID is not here (DR-2):
+# it comes from the CLOUDFLARE_ZONE_ID secret.
+
+# GET /zones/{zone_id}/settings, by setting id
+settings:
+  always_use_https: "on"
+  browser_cache_ttl: 0 # Respect Existing Headers
+  email_obfuscation: "off"
+  rocket_loader: "off"
+  automatic_https_rewrites: "off"
+
+# GET /zones/{zone_id}/bot_management
+bot_management:
+  fight_mode: false # Bot Fight Mode
+  is_robots_txt_managed: false # managed robots.txt
+  ai_bots_protection: disabled # block AI bots

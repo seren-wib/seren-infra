@@ -1,0 +1,11 @@
+{
+  "success": true,
+  "errors": [],
+  "messages": [],
+  "result": {
+    "fight_mode": false,
+    "is_robots_txt_managed": false,
+    "ai_bots_protection": "disabled",
+    "enable_js": false
+  }
+}

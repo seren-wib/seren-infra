@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "errors": [],
+  "messages": [],
+  "result": [
+    { "id": "always_use_https", "value": "on", "editable": true },
+    { "id": "automatic_https_rewrites", "value": "off", "editable": true },
+    { "id": "browser_cache_ttl", "value": 0, "editable": true },
+    { "id": "email_obfuscation", "value": "off", "editable": true },
+    { "id": "rocket_loader", "value": "off", "editable": true },
+    { "id": "ssl", "value": "full", "editable": true }
+  ]
+}

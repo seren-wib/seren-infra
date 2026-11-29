@@ -75,6 +75,8 @@ route:
 | Automatic HTTPS Rewrites | 끔 | HTML을 바꾼다 (같은 줄) |
 | 관리형 robots.txt, AI 봇 차단 | 끔 | 프로젝트의 robots.txt를 덮는다 (같은 줄) |
 
+- API 자리: Always Use HTTPS, Browser Cache TTL, Email Obfuscation, Rocket Loader, Automatic HTTPS Rewrites는 `GET /zones/{zone_id}/settings`의 `always_use_https`, `browser_cache_ttl`(0이 Respect Existing Headers), `email_obfuscation`, `rocket_loader`, `automatic_https_rewrites`이고, Bot Fight Mode와 관리형 robots.txt, AI 봇 차단은 `GET /zones/{zone_id}/bot_management`의 `fight_mode`, `is_robots_txt_managed`, `ai_bots_protection`(`disabled`)이다. `cloudflare/zone.yaml`이 이 이름 그대로 두 절(`settings`, `bot_management`)로 적는다. 필드 이름은 Cloudflare API 문서를 보고 정했고 실제 zone 응답으로는 아직 안 맞춰 봤다(SIP 3.7의 5) (2026-11-30 구현하며 추가)
+- 대상 zone: 이 cluster가 방문자 요청을 받는 프로젝트 hostname이 있는 zone만이다. 지금은 블로그 zone 하나이고, 프로젝트가 다른 zone으로 cluster에 올라오면(SIP 3.10) 그 zone을 더하기 전에 이 표가 그 프로젝트에도 맞는지 다시 본다. control plane endpoint DNS 레코드만 있는 zone은 대상이 아니다(DNS only라 이 설정이 닿지 않는다). zone ID는 `CLOUDFLARE_ZONE_ID`에 쉼표로 나열한다 (10절, 12.1, 2026-11-30 추가)
 - 프로젝트가 꼭 필요한 값은 workload contract에 적고, 이 표와 부딪치면 이 레포에서 다시 정한다.
 - 입력: Cloudflare API token(zone 읽기 권한)과 zone ID. 둘 다 GitHub Actions secret이다 (10절).
 - 오류: 차이가 있으면 CI가 실패하고 차이 목록을 낸다.
