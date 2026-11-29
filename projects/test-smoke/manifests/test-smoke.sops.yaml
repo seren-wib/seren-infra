@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: test-smoke
+stringData:
+    value: ENC[AES256_GCM,data:HG1FyWnOyPkTXx6cDQLbMwRi,iv:lMdmOte88uTBptXXeTwFmJIL2uAi0sQIYBTDFUudBG4=,tag:TG+IDnLw9Coh08TkicTkRg==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBYakZaOURaUE82b082R21S
+            clBBY01zQ2FlMmppaVVnSG5HV24wZDBuVXkwCjZuUkw1ak5aZ3dHU3JFcituQVpP
+            bHBPcjIwckFrc1JJTnROaHM4MkdNMm8KLS0tIHNUUDlNcHMrVFc2YnlvMW1lU2tK
+            NEN5STFLblEzMnY0N3V6NEIvMUV6ajgKB3uc7ex0f2z/G1US2lEdQ85QrDdtUlo3
+            sZG2ISYA+RipXowgcaWDdaTlRB4wLMr4NwZV2y+pk8meUDDokVs5zQ==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1eju393d50uh4sfqp4904hkgfyjf5gdw596fdv29tx8x6q8cxyufs4y24a8
+    encrypted_regex: ^(data|stringData|hostnames)$
+    lastmodified: "2026-11-29T22:18:08Z"
+    mac: ENC[AES256_GCM,data:YdA7H0mJGViWprYAZr+Pau7KgEk7HCErYfSVeqYaiAEEdrYEw8O0V2pXNfcIVo+OFyVjP4DhDQbtNdaLWD+fUtUmeH0bGvoeUic8tNtgxnKVTPqcg31my+ZhG7RETRWD7ihDH/Z0sSiwdsEuQfk6l4DWAAbQADQBcYqYu6qSFQc=,iv:7IgS/sMVYti6iUIlynD1ybaHftDUlfJImcyWgo+z7uE=,tag:o93utwV0qeiPyu9yune17Q==,type:str]
+    version: 3.13.3
