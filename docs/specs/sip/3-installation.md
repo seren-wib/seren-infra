@@ -80,7 +80,7 @@ kibotos-blog 스파이크가 남긴 것을 지운다. 지운 리소스의 이름
 | 3 | 1의 PR을 머지하고 `cloudflared tunnel info`에 connector가 2개인지 본다 (FR-14) | 운영자 | 안 함 |
 | 4 | zone 기능 설정을 SDD 4.3.6 표대로 둔다: Always Use HTTPS 켬, Browser Cache TTL은 Respect Existing Headers, Bot Fight Mode·Email Obfuscation·Rocket Loader·Automatic HTTPS Rewrites·관리형 robots.txt와 AI 봇 차단은 끔. 켜야 할 것이 생기면 SDD 4.3.6 표를 먼저 고친다 (2026-11-29 kibotos-blog SIP 3.3:30에서 옮김. 원문의 블로그 쪽 이유(쿠키, CSP)는 블로그 contract가 갖는다) | 개발자 | 안 함 |
 | 5 | `cloudflare/zone.yaml`이 들어간 뒤 `npm run check:zone`이 차이 0건인지 본다 (FR-19) | 운영자 | 안 함 |
-| 6 | Cloudflare API token을 Workers 편집과 그 zone 읽기 권한만으로 만들고, account ID, zone ID와 함께 3.6의 5에 넣는다 (SDD 10) | 개발자 | 안 함 |
+| 6 | Cloudflare API token을 Workers 편집과 그 zone 읽기 권한(Zone Settings 읽기, Bot Management 읽기. `check:zone`이 두 API를 읽는다, 2026-11-30 추가)만으로 만들고, account ID, zone ID와 함께 3.6의 5에 넣는다 (SDD 10) | 개발자 | 안 함 |
 | 7 | `workers/`가 `main`에 들어가면 `worker-deploy.yml`이 Worker를 올린다. route는 시험 hostname(`<hostname>/*`)에 대시보드나 CLI로 붙이고, 한도를 넘었을 때 Fail open으로 둔다 (SDD 4.4.1) | 개발자 | 안 함 |
 
 ### 3.8 monitoring (구현 순서 4)
