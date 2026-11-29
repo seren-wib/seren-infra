@@ -1,7 +1,131 @@
 ## 3. 설치 절차
 
-<!-- 개발자(외주면 의뢰인)가 서비스마다 한 번 하는 일. 끝나면 날짜. 시크릿은 이름만. -->
+서비스마다 한 번 하는 일이다. 순서는 SPMP 3의 구현 순서이고, 표의 앞 행이 뒤 행이 쓰는 값을 만든다. 끝나면 상태 칸에 날짜를 적는다. "누가"의 개발자는 개발자 계정(Google Cloud, AWS, Cloudflare, GitHub, Tailscale)이 있어야 하는 일이고, 운영자는 cluster와 노드에서 하는 일이다. 시크릿은 이름만 적고(이름과 자리는 SDD 10), 계정 쪽 실제 이름(프로젝트 ID, VM 이름, bucket 이름, DNS 레코드 이름, tailnet 기기 이름)은 레포에 적지 않는다 (DR-2). 각 단계가 끝난 뒤의 확인은 4절이다.
 
-### 3.1 <서비스>
+이 레포가 public이라 운영자만 보면 되는 값(실제 이름, 주소, 콘솔에서 고른 값)은 이 문서에 두지 않는다. 그 자리는 `(Google Docs에만 있음)`이다.
 
-1. 
+### 3.1 남은 스파이크 정리
+
+kibotos-blog 스파이크가 남긴 것을 지운다. 지운 리소스의 이름과 주소는 레포에 적지 않는다.
+
+| 순서 | 하는 일 | 누가 | 상태 |
+| --- | --- | --- | --- |
+| 1 | homelab 노트북에 남은 스파이크를 지운다: 시험용 `cloudflared` 서비스(systemd unit 포함), 스파이크 앱 사본, 스파이크용 Node.js 22.22.1. 스파이크 때 바꾼 서버 설정은 서버 구축 기록(레포 밖)과 대조해 되돌린다. 이 노트북은 3.5에서 worker node가 되므로 노드에 남는 패키지가 1.2 표와 같아야 한다 (2026-11-29 kibotos-blog SIP 3.2:15에서 옮김) | 운영자, 개발자 확인 | 안 함 |
+| 2 | Cloudflare에 남은 스파이크 리소스를 지운다: Tunnel 2개, 시험용 subdomain의 DNS 레코드 3개, 스파이크 Worker와 그 route. 그 hostname에 건 Cache Rule과 Single Redirect는 블로그 몫이라 블로그 SIP가 지운다. 지운 뒤 zone의 DNS 레코드, Tunnel, Worker 목록에 스파이크 것이 없는지 본다 (2026-11-29 kibotos-blog SIP 3.3:26에서 옮김) | 개발자 승인, Claude | 안 함 |
+| 3 | kibotos-blog Google Cloud 프로젝트와 그 안의 시험용 VM | 개발자 | 끝 (2026-11-29 프로젝트 삭제. 2026-12-29까지 복구할 수 있다). 그 프로젝트에 백업 OAuth client가 없었는지는 SMP 1.4 |
+
+### 3.2 Google Cloud (구현 순서 1)
+
+| 순서 | 하는 일 | 누가 | 상태 |
+| --- | --- | --- | --- |
+| 1 | control plane용 프로젝트를 만들고 체험 크레딧이 남은 billing account에 연결한다 (SPMP 3 외부 선행 조건) | 개발자 | 안 함 |
+| 2 | budget alert를 SPMP 4.1의 추정 월 비용으로 걸고 알림 대상을 운영자로 둔다 (NFR-16) | 개발자 | 안 함 |
+| 3 | 부팅 디스크 종류와 외부 IPv4 주소 여부를 정한다. 둘 다 SDD 12.2 미결이고, 디스크는 SDD 3.1 스파이크, 주소는 Cloud NAT 단가와 Tailscale 지연을 본 뒤 정한다. 정한 것은 SDD 12.1에 새 항목으로 단다 | 개발자, Claude | 안 함 |
+| 4 | control plane VM을 만든다: asia-northeast3, e2-medium, Ubuntu Server 26.04 LTS(1.1). VM 이름과 zone은 (Google Docs에만 있음) | 개발자 | 안 함 |
+| 5 | VPC firewall rule에서 `0.0.0.0/0` 허용 ingress를 모두 지운다(기본 `default-allow-ssh`, `default-allow-rdp` 같은 것). Tailscale은 나가는 연결만 쓴다. Tailscale이 끊겼을 때 쓸 직렬 콘솔 접근을 켜 둔다 (SDD 4.8.3, SRS 7.1) | 개발자 | 안 함 |
+| 6 | SDD 3의 스파이크 셋(etcd fsync, Tailscale 지연·MTU, Cilium Gateway)을 VM을 만든 직후 돌린다. 3.1(etcd fsync)은 3의 디스크 결정보다 먼저다 (STP 9) | Claude, 개발자 승인 | 안 함 |
+| 7 | billing account를 체험에서 유료 계정으로 올린다. 늦어도 2027-02-13 (SPMP 8.1, SMP 1.4) | 개발자 | 안 함 |
+
+### 3.3 Tailscale (구현 순서 1)
+
+| 순서 | 하는 일 | 누가 | 상태 |
+| --- | --- | --- | --- |
+| 1 | tailnet 정책에 `tag:k8s-node`의 `tagOwners`와 SDD 4.8.1 모양의 ACL(노드끼리 전부, 운영자 기기 → 노드 6443·22)을 넣는다. 실제 정책 파일은 tailnet 관리 화면에만 있다 | 개발자 | 안 함. tailnet은 있다(2026-11-29 개발자 PC에서 `tailscale status`, 연결된 기기 4대) |
+| 2 | 노드마다 붙이기 직전에 `tag:k8s-node`가 붙은 일회용 auth key를 만든다. 저장하지 않는다 (SDD 10). tag가 붙은 기기는 key 만료가 꺼져 있는지 관리 화면에서 본다 | 개발자 | 노드마다 |
+| 3 | control plane VM이 tailnet에 붙은 뒤, 운영자 DNS에 고정 endpoint DNS 이름을 만들고 VM의 Tailscale 주소를 가리키게 한다(Tailscale MagicDNS 이름 아님, SDD 4.1.1). 이름은 (Google Docs에만 있음) | 개발자 | 안 함 |
+
+### 3.4 control plane (구현 순서 1)
+
+| 순서 | 하는 일 | 누가 | 상태 |
+| --- | --- | --- | --- |
+| 1 | VM에서 `bootstrap/node/setup.sh`를 돌린다(swap 끄기, containerd, kubelet·kubeadm, Tailscale `tag:k8s-node`, open-iscsi, NFS client, sshd `ListenAddress`를 Tailscale 주소로, ufw는 `tailscale0`만). 스크립트 안에서 3.3의 2 auth key로 `tailscale up` | 운영자 | 안 함 |
+| 2 | `bootstrap/kubeadm/init.yaml`을 `envsubst`로 채운다(endpoint DNS 이름, 이 노드의 Tailscale 주소). 채운 파일은 커밋하지 않는다 (DR-2) | 운영자 | 안 함 |
+| 3 | `kubeadm init --config <채운 파일>`. Cilium 전이라 노드가 `NotReady`인 것은 정상이다 (SDD 4.1.2) | 운영자 | 안 함 |
+| 4 | admin kubeconfig를 운영자 노트북으로 옮기고 VM에서는 지운다. 노트북에서 tailnet으로 `kubectl get nodes`가 되는지 본다 (FR-48) | 운영자 | 안 함 |
+| 5 | `bootstrap/cilium/values.yaml`로 Cilium을 Helm으로 넣는다(`kubeProxyReplacement: true`, VXLAN, MTU 1230, Hubble, Gateway API). Gateway API CRD를 Cilium보다 먼저 넣는다 | 운영자 | 안 함 |
+| 6 | 노드 `Ready`, taint `node-role.kubernetes.io/control-plane:NoSchedule`, `controlPlaneEndpoint`가 DNS 이름인지 본다 (FR-1, FR-2) | 운영자 | 안 함 |
+
+### 3.5 homelab worker (구현 순서 1)
+
+| 순서 | 하는 일 | 누가 | 상태 |
+| --- | --- | --- | --- |
+| 1 | 노트북 서버 기본: Ubuntu Server 26.04 LTS 설치, 덮개를 닫아도 잠들지 않게 하고 충전 한도를 건다, 정전 뒤 전원이 들어오면 켜지게 둔다(지원하면). storage 전용 disk나 partition을 하나 두고 `local-path` 경로로 쓴다 (SDD 4.1.6). 원격 접속은 Tailscale만이고 공유기 포트 포워딩은 없다. 구축 기록은 레포 밖에 있다 (2026-11-29 kibotos-blog SIP 3.1:9에서 옮김) | 운영자 | 일부 끝. OS 설치와 원격 접속, 방화벽, 덮개·충전은 kibotos-blog 서버 구축 작업에서 대부분 했다(2026-11-28, kibotos-blog SPMP 2.2). 원격 접속을 Tailscale만으로, 방화벽을 `tailscale0`만으로 바꾸는 것은 2의 스크립트가 한다 |
+| 2 | 3.1의 1이 끝난 뒤 `bootstrap/node/setup.sh`를 돌린다(3.4의 1과 같은 스크립트) | 운영자 | 안 함 |
+| 3 | control plane에서 `kubeadm token create --print-join-command`로 join 값을 받고, `bootstrap/kubeadm/join.yaml`을 채워 `kubeadm join`. `node-ip`는 이 노드의 Tailscale 주소, `node-labels`는 `provider=homelab,storage=local-disk` (FR-3, FR-4) | 운영자 | 안 함 |
+| 4 | 콘텐츠 폴더가 있는 노드에 `kubectl label node <노드> content=kibotos-blog` (SDD 4.1.1) | 운영자 | 안 함 |
+| 5 | 노드 `Ready`, `InternalIP`가 `100.64.0.0/10` 안, `kubectl get nodes -L provider,storage,content`에 값이 찬다 (SDD 4.1.3) | 운영자 | 안 함 |
+
+### 3.6 GitOps와 GitHub (구현 순서 2)
+
+| 순서 | 하는 일 | 누가 | 상태 |
+| --- | --- | --- | --- |
+| 1 | 운영자 노트북에서 `age-keygen`으로 키 쌍을 만든다. 비밀 키는 cluster 밖 두 곳에 둔다(운영자 암호 관리자와 오프라인 사본 하나. 두 곳의 실제 위치는 (Google Docs에만 있음)). 공개 키만 `.sops.yaml`에 넣는다 (SDD 9, SPMP 5) | 개발자 | 안 함 |
+| 2 | `kubectl create secret generic sops-age -n argocd --from-file=keys.txt=<비밀 키 파일>`. 레포에 넣지 않는다 (FR-30) | 운영자 | 안 함 |
+| 3 | `bootstrap/argocd/`로 Argo CD(KSOPS 포함)를 Helm으로 넣고 root Application을 적용한다. 이 뒤의 `platform/`은 전부 Argo CD가 넣는다 (SDD 4.1.2) | 운영자 | 안 함 |
+| 4 | Image Updater용 deploy key를 만든다. 공개 키는 레포 설정의 deploy key(쓰기)로, 비밀 키는 SOPS Secret `argocd-image-updater-git`으로 넣는다 (SDD 10) | 개발자, 운영자 | 안 함 |
+| 5 | GitHub Actions secret을 등록한다: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ZONE_ID`(3.7의 6에서 받는다), `HOSTNAME_DENYLIST`(운영 도메인을 줄마다 하나, control plane endpoint 이름 포함), `PROJECT_BY_HOST`(3.10에서 채운다) (SDD 10) | 개발자 | 안 함 |
+| 6 | `check.yml`이 `main`에 들어가 check 이름이 생긴 뒤, `main` branch protection에 필수 check 여섯(`secrets`, `sops`, `cidr`, `manifests`, `unit`, `cluster`)을 걸고 bypass 목록에 4의 deploy key만 넣는다 (STP 7.2, SDD 4.5.5) | 개발자 | 안 함 |
+| 7 | 레포 설정에서 Actions runner가 GitHub 호스팅만인지 본다. self-hosted runner를 등록하지 않는다 (NFR-5) | 개발자 | 안 함 |
+| 8 | 모든 Application이 `Synced`, `Healthy`이고 `projects/test-smoke/`를 넣는 PR로 namespace와 Application이 생기는지 본다 (FR-27, UC-4) | 운영자 | 안 함 |
+
+### 3.7 Cloudflare (구현 순서 3)
+
+노드에는 `cloudflared`를 깔지 않는다. Tunnel을 만들고 DNS를 붙이는 명령은 운영자 노트북의 `cloudflared` CLI로 하고, connector는 cluster 안 Deployment다 (1.2, SDD 4.3.2).
+
+| 순서 | 하는 일 | 누가 | 상태 |
+| --- | --- | --- | --- |
+| 1 | 운영 Tunnel 하나를 locally managed로 만든다(`cloudflared tunnel create <이름>`). 생긴 자격 증명 JSON을 `platform/cloudflared/tunnel.sops.yaml`(Secret `cloudflared-tunnel`의 `credentials.json`)에 넣고 노트북의 평문 파일은 지운다. ingress 규칙(`config.yaml`)은 같은 SOPS 파일이고 처음에는 시험 hostname 한 줄과 마지막 `http_status:404`만 둔다 (FR-15, FR-20, SDD 4.3.1) (2026-11-29 kibotos-blog SIP 3.3:27에서 옮김. 자격 증명 자리를 서버 설정 폴더에서 SOPS Secret으로 바꿨다) | 개발자, SOPS 파일은 운영자 | 안 함 |
+| 2 | 시험 hostname의 DNS 레코드를 `cloudflared tunnel route dns <tunnel> <hostname>`으로 만든다. 대시보드 Tunnel 화면의 public hostname은 쓰지 않는다 (SDD 4.3.3) | 개발자 | 안 함 |
+| 3 | 1의 PR을 머지하고 `cloudflared tunnel info`에 connector가 2개인지 본다 (FR-14) | 운영자 | 안 함 |
+| 4 | zone 기능 설정을 SDD 4.3.6 표대로 둔다: Always Use HTTPS 켬, Browser Cache TTL은 Respect Existing Headers, Bot Fight Mode·Email Obfuscation·Rocket Loader·Automatic HTTPS Rewrites·관리형 robots.txt와 AI 봇 차단은 끔. 켜야 할 것이 생기면 SDD 4.3.6 표를 먼저 고친다 (2026-11-29 kibotos-blog SIP 3.3:30에서 옮김. 원문의 블로그 쪽 이유(쿠키, CSP)는 블로그 contract가 갖는다) | 개발자 | 안 함 |
+| 5 | `cloudflare/zone.yaml`이 들어간 뒤 `npm run check:zone`이 차이 0건인지 본다 (FR-19) | 운영자 | 안 함 |
+| 6 | Cloudflare API token을 Workers 편집과 그 zone 읽기 권한만으로 만들고, account ID, zone ID와 함께 3.6의 5에 넣는다 (SDD 10) | 개발자 | 안 함 |
+| 7 | `workers/`가 `main`에 들어가면 `worker-deploy.yml`이 Worker를 올린다. route는 시험 hostname(`<hostname>/*`)에 대시보드나 CLI로 붙이고, 한도를 넘었을 때 Fail open으로 둔다 (SDD 4.4.1) | 개발자 | 안 함 |
+
+### 3.8 monitoring (구현 순서 4)
+
+| 순서 | 하는 일 | 누가 | 상태 |
+| --- | --- | --- | --- |
+| 1 | alert를 보낼 메일 계정의 SMTP 앱 비밀번호를 만들고, SMTP 서버·계정·앱 비밀번호·받는 주소를 `platform/monitoring/alertmanager.sops.yaml`에 넣는다 (SDD 12.1 메일 결정) | 개발자, SOPS 파일은 운영자 | 안 함 |
+| 2 | Grafana admin 비밀번호를 만들어 SOPS Secret `grafana-admin`에 넣는다 | 운영자 | 안 함 |
+| 3 | `platform/monitoring/` PR을 머지하고 Prometheus, Alertmanager Pod가 `provider=homelab` 노드에 있는지 본다 (FR-38) | 운영자 | 안 함 |
+| 4 | control plane과 같은 Google Cloud 프로젝트에서 Cloud Monitoring 메일 notification channel을 만들고, 프로젝트마다 uptime check를 만든다: 대상은 프로젝트 contract의 `uptimeCheck.path`, 간격 5분, checker 지역 `USA`와 `ASIA_PACIFIC`, alert policy는 그 메일 channel. 콘솔 설정이라 레포 밖이다 (FR-51, SDD 4.6.5) | 개발자 | 안 함. 처음에는 `test-smoke` 하나 |
+
+### 3.9 백업 (구현 순서 4)
+
+Velero는 Cloud Storage bucket, 콘텐츠 백업은 rclone CronJob이 Google Drive로 보낸다 (SDD 4.7). 노드에 rclone이나 systemd timer를 두지 않는다 (1.2).
+
+| 순서 | 하는 일 | 누가 | 상태 |
+| --- | --- | --- | --- |
+| 1 | control plane 프로젝트에 bucket을 만든다: 서울 region, Standard, 공개 접근 막음. 이름은 (Google Docs에만 있음) | 개발자 | 안 함 |
+| 2 | service account를 만들고 그 bucket 하나에만 쓰기 권한을 준다. key를 하나 만들어 `platform/velero/gcs.sops.yaml`(Secret `velero-gcs`, bucket 이름도 같은 파일)에 넣고 노트북의 평문 key를 지운다. Kopia repository 암호를 만들어 `velero-repo-credentials`에 넣는다 (SDD 10) | 개발자, SOPS 파일은 운영자 | 안 함 |
+| 3 | `platform/velero/` PR을 머지하고 `velero backup create --from-schedule daily`로 한 번 돌려 `Completed`인지 본다 (FR-43) | 운영자 | 안 함 |
+| 4 | 백업 전용 Google Cloud 프로젝트를 만든다(billing account 연결 없음). OAuth 동의 화면을 사용자 유형 External로 만들고 범위 `drive.file`을 넣은 뒤 Production으로 게시한다. 게시할 때 앱 검증을 요구하지 않는지 화면에서 본다. Testing으로 두면 refresh token이 7일 뒤 끊긴다. 사용자 인증 정보에서 OAuth client(데스크톱 앱)를 만든다 (SDD 12.1 rclone 인증 결정) (2026-11-29 kibotos-blog SIP 3.4:46에서 옮김) | 개발자 | 안 함 |
+| 5 | 운영자 노트북에서 `rclone authorize "drive" <client ID> <client secret>`로 Google 로그인을 한 번 하고, 받은 token과 client ID·secret, 범위 `drive.file`로 `rclone.conf`를 만든다. 그 파일을 `platform/backup-content/rclone.sops.yaml`(Secret `rclone-drive`)에 넣고 평문 파일은 지운다 (2026-11-29 kibotos-blog SIP 3.4:47에서 옮김. 넣는 자리를 서버 `rclone config`에서 SOPS Secret으로 바꿨다) | 개발자, SOPS 파일은 운영자 | 안 함 |
+| 6 | `platform/backup-content/` PR을 머지하고 `kubectl create job --from=cronjob/content-backup -n backup content-backup-first`로 한 번 돌린다. Job `Complete`, Drive `current/`의 파일 목록이 콘텐츠 폴더와 같고, Pushgateway의 `content_backup_last_success_timestamp_seconds`가 갱신됐는지 본다 (FR-45, FR-47) (2026-11-29 kibotos-blog SIP 3.4:48 ~ 49에서 옮김. timer enable과 `deploy status` 확인을 CronJob과 metric으로 바꿨다) | 운영자 | 안 함 |
+| 7 | 되살리기 확인은 4.2 | 운영자 | 안 함 |
+
+### 3.10 프로젝트 올리기 (구현 순서 5의 블로그, 6의 Stairno)
+
+프로젝트 하나를 cluster에 올릴 때마다 한다. 프로젝트 쪽 image, contract 값, hostname 전환 순서(옛 호스팅에서 DNS를 넘기는 날의 일)는 그 프로젝트의 SIP다.
+
+| 순서 | 하는 일 | 누가 | 상태 |
+| --- | --- | --- | --- |
+| 1 | `projects/<project>/`(`values.yaml`, `route-hostnames.sops.yaml`, `manifests/`)를 PR로 넣는다. contract 값은 SDD 4.9의 표를 따른다 | 운영자, Claude | 블로그 안 함 |
+| 2 | 그 프로젝트의 운영 hostname을 `HOSTNAME_DENYLIST`와 `PROJECT_BY_HOST`에 더한다 (SDD 10) | 개발자 | 블로그 안 함 |
+| 3 | Tunnel SOPS 파일의 ingress 규칙에 hostname을 더한 PR을 머지한다. 규칙은 모두 Gateway Service 하나로 보낸다 (SDD 4.3.1) | 운영자 | 블로그 안 함 |
+| 4 | 점검 Worker 프로젝트 설정 `workers/maintenance/projects/<project>/`(경로 패턴, 언어별 점검 HTML)를 PR로 넣는다. 배포 job이 `check:maintenance-html`을 돈다 (FR-21, FR-50) | 운영자, Claude | 블로그 안 함 |
+| 5 | 3.8의 4대로 그 프로젝트 uptime check를 만든다 | 개발자 | 블로그 안 함 |
+| 6 | 그 프로젝트 SIP의 전환 순서에 맞춰 `cloudflared tunnel route dns`로 hostname 레코드를 Tunnel로 돌리고 Worker route `<hostname>/*`를 붙인다. 옛 레코드를 지우고 다시 만드는 순서와 되돌리기는 프로젝트 SIP가 정한다 | 개발자 | 블로그 안 함 |
+| 7 | 전환 7일 뒤 Cloudflare Workers 하루 요청 수를 본다(4.2) | 운영자 | 블로그 안 함 |
+
+### 3.11 cloud worker (구현 순서 6)
+
+| 순서 | 하는 일 | 누가 | 상태 |
+| --- | --- | --- | --- |
+| 1 | Google Cloud worker VM이나 AWS EC2를 만든다. machine type과 instance 크기는 붙일 때 SPMP 4에 정한다. AWS는 크레딧 잔액과 만료일을 먼저 본다 (SPMP 3) | 개발자 | 안 함 |
+| 2 | 들어오는 규칙을 두지 않는다: Google Cloud는 3.2의 5와 같고, AWS security group은 ingress 규칙 0개 (SDD 4.8.3). AWS는 budget alert도 건다 (NFR-16) | 개발자 | 안 함 |
+| 3 | 3.5의 2 ~ 3과 같다. `node-labels`는 `provider=gcp`나 `provider=aws`, storage는 그 노드에 맞게 | 운영자 | 안 함 |
+| 4 | 붙인 날 첫 확인으로 STP 8 순서 12(사이트가 다른 노드, FR-13, NFR-14)를 돌리고, homelab ↔ cloud 노드 `tailscale ping` 지연을 재 SDD 12.2의 Pod 배치 항목에 적는다 (SRS 7.1) | 운영자, Claude | 안 함 |
+| 5 | 새 사이트가 생겼으니 STP 8 순서 1(포트 스캔)을 그 노드까지 다시 돈다 (SDD 12.2) | 운영자 | 안 함 |
+| 6 | worker가 둘 이상이 된 뒤 STP 8 순서 18(노드 하나가 빠질 때)을 돈다 | 운영자 | 안 함 |
