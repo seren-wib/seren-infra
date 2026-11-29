@@ -1,0 +1,157 @@
+# promtool test rules (STP 2.6). tools/rules-test extracts rules.yaml from the PrometheusRule.
+rule_files:
+  - rules.yaml
+evaluation_interval: 1m
+tests:
+  - name: FR-39 NodeNotReady fires after five minutes not ready
+    interval: 1m
+    input_series:
+      - series: kube_node_status_condition{node="w1",condition="Ready",status="true"}
+        values: "0x10"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="NodeNotReady",alertstate="firing"})
+        eval_time: 4m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="NodeNotReady",alertstate="firing",node="w1"})
+        eval_time: 5m
+        exp_samples:
+          - labels: "{}"
+            value: 1
+  - name: FR-40 NodeDiskHigh fires above 85 percent for ten minutes
+    interval: 1m
+    input_series:
+      - series: node_filesystem_size_bytes{node="w1",mountpoint="/",fstype="ext4"}
+        values: 100x20
+      - series: node_filesystem_avail_bytes{node="w1",mountpoint="/",fstype="ext4"}
+        values: 14x20
+      - series: node_filesystem_size_bytes{node="w2",mountpoint="/",fstype="ext4"}
+        values: 100x20
+      - series: node_filesystem_avail_bytes{node="w2",mountpoint="/",fstype="ext4"}
+        values: 16x20
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="NodeDiskHigh",alertstate="firing"})
+        eval_time: 9m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="NodeDiskHigh",alertstate="firing",node="w1"})
+        eval_time: 10m
+        exp_samples:
+          - labels: "{}"
+            value: 1
+  - name: FR-40 NodeMemoryHigh fires above 90 percent for ten minutes
+    interval: 1m
+    input_series:
+      - series: node_memory_MemTotal_bytes{node="w1"}
+        values: 100x20
+      - series: node_memory_MemAvailable_bytes{node="w1"}
+        values: 9x20
+      - series: node_memory_MemTotal_bytes{node="w2"}
+        values: 100x20
+      - series: node_memory_MemAvailable_bytes{node="w2"}
+        values: 11x20
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="NodeMemoryHigh",alertstate="firing"})
+        eval_time: 9m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="NodeMemoryHigh",alertstate="firing",node="w1"})
+        eval_time: 10m
+        exp_samples:
+          - labels: "{}"
+            value: 1
+  - name: NFR-12 ControlPlaneMemoryHigh fires above 80 percent for 30 minutes
+    interval: 1m
+    input_series:
+      - series: node_memory_MemTotal_bytes{node="cp"}
+        values: 100x40
+      - series: node_memory_MemAvailable_bytes{node="cp"}
+        values: 19x40
+      - series: node_memory_MemTotal_bytes{node="w1"}
+        values: 100x40
+      - series: node_memory_MemAvailable_bytes{node="w1"}
+        values: 19x40
+      - series: kube_node_role{node="cp",role="control-plane"}
+        values: 1x40
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="ControlPlaneMemoryHigh",alertstate="firing"})
+        eval_time: 29m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="ControlPlaneMemoryHigh",alertstate="firing",node="cp"})
+        eval_time: 30m
+        exp_samples:
+          - labels: "{}"
+            value: 1
+  - name: FR-41, FR-47 LastSuccessTooOld fires when the content backup is older than 26 hours
+    interval: 1m
+    input_series:
+      - series: content_backup_last_success_timestamp_seconds{project="test-smoke"}
+        values: "0x1680"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="LastSuccessTooOld",alertstate="firing"})
+        eval_time: 25h59m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="LastSuccessTooOld",alertstate="firing",project="test-smoke"})
+        eval_time: 26h1m
+        exp_samples:
+          - labels: "{}"
+            value: 1
+  - name: FR-28 ArgoAppUnhealthy fires after 15 minutes degraded or failing to sync
+    interval: 1m
+    input_series:
+      - series: argocd_app_info{name="a",health_status="Degraded",sync_status="Synced"}
+        values: 1x20
+      - series: argocd_app_info{name="b",health_status="Healthy",sync_status="Unknown"}
+        values: 1x20
+      - series: argocd_app_info{name="c",health_status="Healthy",sync_status="Synced"}
+        values: 1x20
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="ArgoAppUnhealthy",alertstate="firing"})
+        eval_time: 14m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="ArgoAppUnhealthy",alertstate="firing"})
+        eval_time: 15m
+        exp_samples:
+          - labels: "{}"
+            value: 2
+  - name: FR-43 the Velero backup alert fires 26 hours after the last success
+    interval: 1m
+    input_series:
+      - series: velero_backup_last_successful_timestamp{schedule="daily"}
+        values: "0x1680"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="VeleroBackupTooOld",alertstate="firing"})
+        eval_time: 25h59m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="VeleroBackupTooOld",alertstate="firing",schedule="daily"})
+        eval_time: 26h1m
+        exp_samples:
+          - labels: "{}"
+            value: 1
+  - name: FR-46 JobFailed fires as soon as a Job fails
+    interval: 1m
+    input_series:
+      - series: kube_job_failed{namespace="backup",job_name="content-backup-1",condition="true"}
+        values: 0 1x5
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="JobFailed",alertstate="firing"})
+        eval_time: 0m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="JobFailed",alertstate="firing",namespace="backup"})
+        eval_time: 2m
+        exp_samples:
+          - labels: "{}"
+            value: 1
+  - name: FR-37 PodUnschedulable fires after a pod is unschedulable for 15 minutes
+    interval: 1m
+    input_series:
+      - series: kube_pod_status_unschedulable{namespace="n",pod="p"}
+        values: 1x20
+      - series: kube_pod_status_unschedulable{namespace="n",pod="short"}
+        values: 1x9 0x10
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="PodUnschedulable",alertstate="firing"})
+        eval_time: 14m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="PodUnschedulable",alertstate="firing",pod="p"})
+        eval_time: 16m
+        exp_samples:
+          - labels: "{}"
+            value: 1

@@ -1,0 +1,9 @@
+# The two values files belong to Application monitoring-stack (platform/argocd/monitoring.yaml).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - rules/alerts.yaml
+  - scrape.yaml
+generators:
+  - ksops.yaml
