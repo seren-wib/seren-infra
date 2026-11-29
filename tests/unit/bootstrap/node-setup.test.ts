@@ -137,4 +137,25 @@ describe("bootstrap/node/setup.sh", () => {
     const cluster = docs.find((d) => d.kind === "ClusterConfiguration");
     expect(script).toContain(`POD_CIDR="\${POD_CIDR:-${cluster.networking.podSubnet}}"`);
   });
+
+  it("FR-16 the node setup script keeps src_valid_mark off so the Gateway gets Pod replies", () => {
+    const root = tempDir();
+    const bin = join(tempDir(), "bin");
+    const log = stub(bin, "systemctl");
+    const result = runSetupFunction("configure_src_valid_mark", [], { binDir: bin, root });
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+    const unit = readFileSync(join(root, "etc/systemd/system/seren-src-valid-mark.service"), "utf8");
+    // tailscaled sets the value to 1 whenever it turns netfilter on, so a one-time sysctl does not last.
+    expect(unit).toContain("sysctl -qw net.ipv4.conf.all.src_valid_mark=0");
+    expect(unit).toMatch(/while .*sleep \d+/);
+    expect(unit).toContain("Restart=always");
+    expect(unit).toContain("WantedBy=multi-user.target");
+    expect(readFileSync(log, "utf8").trim().split("\n")).toEqual([
+      "daemon-reload",
+      "enable --now seren-src-valid-mark.service",
+    ]);
+    const script = readRepoFile("bootstrap/node/setup.sh");
+    expect(script.slice(script.indexOf("main() {"))).toContain("configure_src_valid_mark");
+  });
 });
