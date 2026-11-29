@@ -9,7 +9,7 @@
 | 1 요구사항 | 결정들로 요구사항 초안, kibotos-blog에서 옮기는 요구사항 대조, 빈 곳 interview | SRS (`docs/specs/srs/`) | 1~2세션 |
 | 2 설계 | 아키텍처, 노드와 네트워크, 방문자 경로, GitOps와 Secret, monitoring, 백업, workload contract, 스파이크 | SDD (`docs/specs/sdd/`), `spikes/<name>/` | 2~3세션 |
 | 2 설계 | 테스트 계획, CI | STP (`docs/specs/stp/`) | 1세션 |
-| 레포 문서 | README, CONTRIBUTING 나머지 | 레포 루트 문서 | 1세션 |
+| 레포 문서 | README, CONTRIBUTING 나머지 | 레포 루트 문서 | 끝 (2026-11-30, PR #30). 구현 전이라 README의 Quickstart, Star History, 터미널 화면은 빼고 Status 표를 두었다. 구현이 진행되면 같이 고친다 |
 | 3 구현 | 아래 구현 순서대로 (TDD) | cluster 설정과 검사 | 8~14세션 |
 | 4 배포 | 블로그 이전, 설치 테스트 | SIP (`docs/specs/sip/`), STP 인수 체크리스트 | 2~3세션 |
 | 5 유지보수 | Kubernetes minor 갱신, 인증서와 Secret 교체, 백업 복구 연습, 노드 추가·제거 | SMP (`docs/specs/smp/`) | 1세션 + 상시 |

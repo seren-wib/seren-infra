@@ -13,4 +13,4 @@
 | 시스템 아키텍처 그림 | `docs/images/system-architecture.drawio.svg` | 2 설계 (SDD 1이 넣는다) | 있음 (2026-11-29, PR #2. PR #8에서 다시 그림) |
 | 스파이크 | `spikes/<name>/` | 2 설계 | SDD 3에 셋을 정했고 아직 안 돌림 (control plane VM이 있어야 한다) |
 | cluster 설정과 검사 | 폴더 구조는 SDD 2 | 3 구현 | 없음 |
-| 레포 문서 (README, CONTRIBUTING, CLAUDE.md) | 레포 루트 | 레포 문서 | CONTRIBUTING·CLAUDE.md의 문서 부분만 있음 (2026-11-29, PR #4). README 없음 |
+| 레포 문서 (README, CONTRIBUTING, CLAUDE.md) | 레포 루트 | 레포 문서 | 있음 (2026-11-30, PR #30). README(영어, 구현 전 Status 표)와 CONTRIBUTING의 workflow, pull request, commit, CI 절을 더했다. CONTRIBUTING의 scope와 필수 check는 구현 전이라 계획만 적었다. (2026-11-30 변경. 이전에는 "CONTRIBUTING·CLAUDE.md의 문서 부분만 있음 (2026-11-29, PR #4). README 없음"이었다) |
