@@ -15,6 +15,8 @@ describe("platform/cloudflared", () => {
     const [container] = pod.containers;
     expect(container.image).toMatch(/^cloudflare\/cloudflared:\d{4}\.\d+\.\d+$/);
     expect(container.args).toContain("--no-autoupdate");
+    // quic times out on these nodes; without this each new connector waits for the fallback to http2.
+    expect(container.args[container.args.indexOf("--protocol") + 1]).toBe("http2");
     const metrics = container.args[container.args.indexOf("--metrics") + 1];
     expect(container.readinessProbe.httpGet).toEqual({ path: "/ready", port: Number(metrics.split(":").pop()) });
     expect(pod.automountServiceAccountToken).toBe(false);
