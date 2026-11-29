@@ -13,7 +13,7 @@ CI는 GitHub Actions의 GitHub 호스팅 runner다. 레포 파일과 runner 안 
 워크플로 파일은 `.github/workflows/check.yml`(검사), `.github/workflows/worker-deploy.yml`(Worker 배포), 이미 있는 `docs-sync.yml` 셋이다. 1 ~ 6과 9는 같이 돌고 6만 오래 걸린다 (2026-11-30 변경. 이전에는 "1 ~ 6은 같이 돌고"였다). 작업마다 걸리는 시간은 아직 안 쟀다.
 
 1. `secrets`: gitleaks (NFR-3), `npm run check:addresses` (NFR-3, DR-2), `npm run check:workflows` (NFR-5). `check:addresses`의 hostname 검사는 GitHub Actions secret `HOSTNAME_DENYLIST`를 읽는다. fork PR에는 secret이 없어 그 부분만 건너뛰고 `main` push에서 다시 본다 (2026-11-30 추가). gitleaks는 PR에서 그 PR의 커밋 범위를, `main` push에서 전체 이력을 본다. checkout은 `fetch-depth: 0`이다.
-2. `sops`: `npm run check:sops` (NFR-4, DR-3)와 `AGE-SECRET-KEY-` 검사 (FR-30).
+2. `sops`: `npm run check:sops` (NFR-4, DR-3)와 age 비밀 키 검사 (FR-30). 둘 다 `tools/sops-check/`의 한 명령이다 (2026-11-30 변경. 이전에는 키 검사를 따로 적었다)
 3. `cidr`: `npm run check:cidr` (NFR-13).
 4. `manifests`: `npm run check:manifests`와 `npm run test:policy` (FR-35, DR-4, DR-6 ~ DR-10).
 5. `unit`: `npm test`, `npm run test:rules`, `npm run check:maintenance-html` (FR-50, 2026-11-30 추가), `npm run check:test-names`, `npm run check:trace`.
