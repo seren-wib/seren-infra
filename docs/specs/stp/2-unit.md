@@ -39,7 +39,7 @@ Vitest가 `helm template charts/project -f <fixture values>`를 돌리고 결과
 
 | 테스트 | SRS | 기대 |
 | --- | --- | --- |
-| `FR-8 renders a namespace with one quota, one limit range and three network policies` | FR-8 | Namespace 1, ResourceQuota 1, LimitRange 1, NetworkPolicy 2(기본 차단, kube-dns 허용)와 `ingressFrom` 허용 정책 1. 허용 정책의 종류는 SDD 4.2.2(NetworkPolicy)와 4.2.3(Gateway용 CiliumNetworkPolicy)이 다르게 적어, SDD가 맞춰지면 종류를 적는다 |
+| `FR-8 renders a namespace with one quota, one limit range and its network policies` | FR-8 | Namespace 1, ResourceQuota 1, LimitRange 1, NetworkPolicy 2(기본 차단, kube-dns 허용), `ingressFrom`마다 허용 정책 1. `gateway`는 CiliumNetworkPolicy, 다른 namespace는 NetworkPolicy다 (SDD 4.2.2) (2026-11-30 변경. 이전에는 테스트 이름이 "three network policies"였고, SDD 4.2.2와 4.2.3이 허용 정책 종류를 다르게 적어 종류를 비워 뒀다. SDD가 맞춰졌다) |
 | `FR-8 rejects values that break the schema` | FR-8 | `values.schema.json`에 안 맞는 values에서 `helm template`이 0이 아닌 코드로 끝난다 |
 | `FR-9, FR-10 the default policy denies ingress and egress for every pod` | FR-9, FR-10 | 기본 차단 정책이 `podSelector: {}`이고 `policyTypes`가 Ingress, Egress 둘이며 규칙이 없다 |
 | `FR-10 the dns policy allows only kube-dns on port 53` | FR-10 | 허용 대상이 `kube-system`의 `k8s-app: kube-dns`뿐이고 포트가 53 UDP, 53 TCP뿐이다 |
