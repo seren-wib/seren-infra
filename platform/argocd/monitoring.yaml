@@ -1,0 +1,37 @@
+# kube-prometheus-stack and Pushgateway (SDD 4.6). Rules, scrape targets and SOPS files are in
+# platform/monitoring/, which the platform ApplicationSet syncs as Application monitoring.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring-stack
+  namespace: argocd
+spec:
+  project: platform
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: 94.2.2 # Prometheus Operator v0.95.2
+      helm:
+        releaseName: monitoring
+        valueFiles:
+          - $values/platform/monitoring/values.yaml
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: prometheus-pushgateway
+      targetRevision: 3.11.2 # Pushgateway v1.11.4
+      helm:
+        releaseName: pushgateway
+        valueFiles:
+          - $values/platform/monitoring/pushgateway-values.yaml
+    - repoURL: https://github.com/seren-wib/seren-infra
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: false
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
