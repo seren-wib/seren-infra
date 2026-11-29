@@ -22,7 +22,7 @@ cluster 하나다. staging cluster는 없다. 새 platform 구성 요소나 버�
 | Cilium agent, node-exporter, Velero node-agent | 모든 노드 | DaemonSet (control plane toleration은 Cilium과 node-exporter만) |
 | `cloudflared`, Gateway, Argo CD, Image Updater | worker node 어디나 | scheduler. `cloudflared`는 노드가 둘 이상이면 다른 노드로 퍼짐 |
 | Prometheus, Alertmanager, Pushgateway, Grafana, kube-state-metrics | `provider=homelab` | nodeSelector (FR-38) |
-| 콘텐츠 백업 CronJob, 블로그 빌드 Job | `content=kibotos-blog` 노드 | nodeSelector, PV node affinity (DR-7) |
+| 콘텐츠 백업 CronJob(ns `backup`), 블로그 빌드 Job(ns `kibotos-blog-build`, 2026-11-30 추가) | `content=kibotos-blog` 노드 | nodeSelector, PV node affinity (DR-7) |
 | 프로젝트 workload | worker node 어디나 | scheduler. 노드에 묶지 않음 (DR-7) |
 | 점검 Worker | Cloudflare | `wrangler deploy` |
 

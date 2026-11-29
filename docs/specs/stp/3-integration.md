@@ -32,6 +32,7 @@ kind의 노드는 한 runner 안의 container라 사이트가 다른 노드, Tai
 | `fr-11-fills-default-requests` (`env=kind,live`) | FR-11 | requests 없이 만든 시험 Pod의 spec에 CPU 100m, memory 128Mi requests와 memory 256Mi limit이 들어 있다 |
 | `fr-12-rejects-pod-over-quota` (`env=kind,live`) | FR-12 | quota를 넘는 requests의 시험 Pod 생성이 `exceeded quota`로 거절된다 |
 | `nfr-21-rejects-privileged-pods-in-project-namespaces` (`env=kind,live`) | NFR-21 | 시험 namespace에서 `privileged: true` Pod와 `runAsNonRoot`가 없는 Pod의 생성이 `violates PodSecurity "restricted"`로 거절되고, NFR-20 규칙을 지킨 Pod는 `Running`이다. FR-10의 `hostNetwork` 시험 서버는 시험 namespace 밖(`privileged` 수준의 시험 전용 namespace)에 둔다 (2026-11-30 추가) |
+| `nfr-26-build-namespace-admits-only-the-image-exception` (`env=kind,live`) | NFR-26 | `build.enabled: true`로 설치한 시험 빌드 namespace에서 `privileged: true` Pod와 seccomp `Unconfined`를 `image` 아닌 container에 둔 Pod가 `build-namespace-pods`로 거절되고, `image` container만 예외를 쓴 Pod는 만들어진다 (2026-11-30 추가) |
 | `fr-13-pods-on-two-workers-reach-each-other` (`env=kind,live`) | FR-13 | 서로 다른 worker에 하나씩 둔 시험 Pod 사이에서 Pod IP로 `curl`이 200이다. kind에서는 같은 runner 안이라 사이트가 다른 경우는 cloud worker를 붙인 뒤 8절 순서 12 (SRS 7.1) (2026-11-30 변경. 이전에는 "5절"이었다) |
 
 ### 3.3 Gateway와 요청 기록

@@ -39,12 +39,14 @@
 | Gateway와 route 형식 | Gateway `edge`(ns `gateway`), HTTP listener 80. 프로젝트는 `route` 값만 적고 HTTPRoute는 chart가 만든다 |
 | SOPS 공개 키 | `.sops.yaml`의 age 공개 키 |
 | StorageClass 이름 | `local-path` |
-| 콘텐츠 폴더 (블로그) | platform이 만드는 `local` PersistentVolume `kibotos-blog-content`(노드 경로, `content=kibotos-blog` node affinity, `ReadOnlyMany`). 블로그는 자기 ns의 PVC로 읽는다. hostPath를 쓰지 않는다(DR-8) |
+| 콘텐츠 폴더 (블로그) | platform이 만드는 `local` PersistentVolume `kibotos-blog-content`(노드 경로, `content=kibotos-blog` node affinity, `ReadOnlyMany`). 블로그 빌드 Job은 빌드 namespace `kibotos-blog-build`의 PVC로 읽는다(PV는 PVC 하나에만 묶인다). hostPath를 쓰지 않는다(DR-8) (2026-11-30 변경. 이전에는 "블로그는 자기 ns의 PVC로 읽는다") |
+| 빌드 namespace (2026-11-30 추가) | `build.enabled: true`면 `<project>-build`. Pod Security `privileged` enforce 위에 ValidatingAdmissionPolicy가 NFR-20을 다시 걸고, container `image`의 seccomp·AppArmor·`allowPrivilegeEscalation`·`SETUID`/`SETGID` 네 칸만 예외다. 빌드 Pod는 `nodeSelector: content=<project>`가 있어야 한다 (NFR-26, 4.2.6). 빌드 manifest는 `manifests/build/` |
+| GHCR push 권한 (2026-11-30 추가) | 빌드 namespace의 `ghcr-push` Secret(SOPS, dockerconfigjson, `write:packages`만). 빌드 Pod의 `image` container에만 mount한다 (kibotos-blog NFR-42) |
 | node label 이름 | `provider`, `storage`, `content` (cluster와 노드) |
 | GHCR pull 권한 | public image는 없음. private image는 프로젝트 ns의 `ghcr-pull` Secret(SOPS, dockerconfigjson) |
 | zone 기본값 목록 | 방문자 경로의 zone 기본값 표 |
 | PodDisruptionBudget | replica 2 이상인 workload는 PDB `maxUnavailable: 1`을 manifest에 둔다(NFR-7) |
 | egress 허용 | 기본은 kube-dns뿐. 밖으로 나가야 하면 `egressTo`에 대상을 적는다 |
 
-- 블로그의 빌드 Job(콘텐츠 폴더를 읽어 image를 만드는 것)은 블로그 namespace에서 돌고 위 PVC를 mount한다. PV의 node affinity 때문에 Job은 콘텐츠 노드에 놓인다. 빌드 방식(BuildKit, Kaniko)과 GHCR push token은 블로그 SDD가 정한다. 공유 카드 cache 폴더처럼 Job 사이에 남아야 하는 것은 PVC(`local-path`)로 요청한다(블로그 NFR-35).
+- 블로그의 빌드 Job(콘텐츠 폴더를 읽어 image를 만드는 것)은 빌드 namespace `kibotos-blog-build`에서 돌고 위 PVC를 mount한다. PV의 node affinity 때문에 Job은 콘텐츠 노드에 놓인다. 빌드 방식은 블로그 SDD가 정했다(BuildKit rootless, kibotos-blog SDD 12.1). (2026-11-30 변경. 이전에는 "블로그 namespace에서 돌고", "빌드 방식(BuildKit, Kaniko)과 GHCR push token은 블로그 SDD가 정한다"였다) 공유 카드 cache 폴더처럼 Job 사이에 남아야 하는 것은 PVC(`local-path`)로 요청한다(블로그 NFR-35).
 - 블로그 Node.js 버전은 블로그 Dockerfile의 base image가 정한다. cluster는 버전을 묻지 않는다.

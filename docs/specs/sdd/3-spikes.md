@@ -2,7 +2,7 @@
 
 <!-- [interaction] SPMP가 핵심 불확실성을 적었을 때만. 코드는 spikes/<name>/. -->
 
-SPMP 5가 "설계 전에 스파이크로 확인한다"고 적은 위험 둘과, SDD를 쓰며 나온 Gateway 질문 하나다. 셋 다 control plane VM과 homelab worker가 있어야 돌릴 수 있어 아직 돌리지 않았다. 구현 순서 1(SPMP 3)에서 VM을 만든 직후, cluster 설정을 커밋하기 전에 돌린다. 결과가 나오면 결론과 결과 표를 채우고, 설계를 바꿔야 하면 12절에 새 항목을 단다.
+SPMP 5가 "설계 전에 스파이크로 확인한다"고 적은 위험 둘과, SDD를 쓰며 나온 Gateway 질문 하나, 블로그 빌드 자리를 정하며 나온 BuildKit 질문 하나(3.4, 2026-11-30 추가)다. 셋 다 control plane VM과 homelab worker가 있어야 돌릴 수 있어 아직 돌리지 않았다. 구현 순서 1(SPMP 3)에서 VM을 만든 직후, cluster 설정을 커밋하기 전에 돌린다. 결과가 나오면 결론과 결과 표를 채우고, 설계를 바꿔야 하면 12절에 새 항목을 단다.
 
 이미 확인한 것은 kibotos-blog 스파이크에 있고 여기서 다시 돌리지 않는다: Tunnel로 공유기 포트 없이 HTTPS 200 (kibotos-blog SDD 3.2), 점검 Worker가 origin이 꺼졌을 때 503을 주고 켜졌을 때 응답을 바꾸지 않음 (kibotos-blog SDD 3.3, 13/13), 같은 Tunnel의 connector 둘에 요청이 나뉘지 않음과 `cloudflared`가 SIGTERM에 진행 중 요청을 끝냄 (kibotos-blog SDD 3.4).
 
@@ -56,3 +56,23 @@ SPMP 5가 "설계 전에 스파이크로 확인한다"고 적은 위험 둘과, 
 
 - 설계에 반영한 사실: 없음.
 - 남은 선택: route별 기록 끄기가 안 되면 Gateway 구현을 Envoy Gateway로 바꿀지 (12.2). origin-down 코드 목록 (12.2).
+
+### 3.4 콘텐츠 노드에서 BuildKit rootless (2026-11-30 추가)
+
+- 질문: 콘텐츠 노드(homelab-01, Ubuntu 26.04, `kernel.apparmor_restrict_unprivileged_userns = 1`)의 빌드 namespace에서 BuildKit rootless가 블로그 Dockerfile을 빌드하려면 NFR-26의 예외 네 칸 중 무엇이 필요한가. 빌드 Pod가 실제로 연결하는 대상은 어디인가.
+- 결론: **아직 돌리지 않았다.**
+- 방법: `platform/argocd/build-namespace-pods.yaml`과 빌드 namespace가 cluster에 들어간 뒤, `moby/buildkit` rootless image로 COPY만 있는 시험 Dockerfile을 push 없이 빌드한다. 모든 변형은 `capabilities.drop: [ALL]`이다. 실패하면 오류 문구로 seccomp, AppArmor, capability 중 어디서 막혔는지 가른다. 각 Pod의 Hubble flow로 나가는 대상을 센다.
+- 결과:
+
+| 단계 | 확인 | 결과 |
+| --- | --- | --- |
+| 1 | seccomp·AppArmor `Unconfined`, `add: [SETUID, SETGID]`, `allowPrivilegeEscalation` 기본값으로 빌드 성공 | 안 돌림 |
+| 2 | 1에서 AppArmor를 `Localhost` `rootlesskit`으로 | 안 돌림 |
+| 3 | 2에서 `add`를 빼고 | 안 돌림 |
+| 4 | 2에서 `allowPrivilegeEscalation: false`로 | 안 돌림 |
+| 5 | 2에서 seccomp를 노드에 둔 `Localhost` profile로 (되면 `baseline` 후보, 12.2) | 안 돌림 |
+| 6 | RUN 단계에서 buildkitd의 registry 인증 파일이 읽히는지 (가짜 token) | 안 돌림 |
+| 7 | 빌드 Pod가 연결한 FQDN 목록 | 안 돌림 |
+
+- 설계에 반영한 사실: 없음.
+- 남은 선택: 성공한 가장 좁은 조합으로 `build-namespace-pods`의 예외와 NFR-26을 줄인다 (12.2). 5가 되면 빌드 namespace를 `baseline` enforce로 올린다. 6이 읽히면 push를 다른 container로 뺀다 (12.2).
