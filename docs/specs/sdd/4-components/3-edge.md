@@ -35,7 +35,7 @@
 
 #### 4.3.3 ingress 규칙 (FR-15)
 
-- 경로: 운영자가 SOPS 파일을 `sops` 명령으로 고쳐 `main`에 넣는다 → Argo CD sync → `cloudflared` Pod가 설정 변경을 보고 재시작한다(Secret 해시 annotation으로 rollout).
+- 경로: 운영자가 SOPS 파일을 `sops` 명령으로 고쳐 `main`에 넣는다 → Argo CD sync → `cloudflared` Pod가 설정 변경을 보고 재시작한다(Secret 이름에 kustomize가 내용 해시를 붙여 Deployment의 참조가 바뀌고 rollout이 돈다). (2026-11-30 변경. 이전에는 "Secret 해시 annotation으로 rollout"이었다. 12.1)
 - 처리: Cloudflare 대시보드의 public hostname은 쓰지 않는다(locally managed Tunnel). 새 hostname의 DNS 레코드(Tunnel로 가는 CNAME)는 운영자가 `cloudflared tunnel route dns`로 한 번 만든다. 레코드 이름과 tunnel ID는 레포에 없다.
 - 오류: 규칙에 없는 hostname은 404다.
 
