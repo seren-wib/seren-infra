@@ -1,0 +1,8 @@
+# values.yaml here belongs to Application velero-chart (platform/argocd/velero.yaml), not to this kustomization.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - schedule.yaml
+generators:
+  - ksops.yaml

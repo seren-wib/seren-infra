@@ -1,0 +1,17 @@
+# Daily cluster backup (SDD 4.7.1, 4.7.2, FR-43). etcd snapshots are not kept (NFR-17).
+apiVersion: velero.io/v1
+kind: Schedule
+metadata:
+  name: daily
+  namespace: velero
+  annotations:
+    # The CRD comes from Application velero-chart, which may sync after this one.
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  schedule: "0 18 * * *" # UTC, 03:00 KST
+  template:
+    ttl: 720h
+    includedNamespaces: ["*"]
+    snapshotVolumes: false
+    # A PV is backed up only when its pod carries backup.velero.io/backup-volumes.
+    defaultVolumesToFsBackup: false
