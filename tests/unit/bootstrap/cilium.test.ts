@@ -15,4 +15,9 @@ describe("bootstrap/cilium/values.yaml", () => {
   it("NFR-13 the cilium values take pod CIDRs from the kubeadm config", () => {
     expect(values().ipam?.mode).toBe("kubernetes");
   });
+
+  it("NFR-19 the cilium values use ads so Envoy drops endpoints that are gone", () => {
+    const values = parse(readRepoFile("bootstrap/cilium/values.yaml"));
+    expect(values.envoy.xdsMode).toBe("ads");
+  });
 });
