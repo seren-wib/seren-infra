@@ -1,0 +1,11 @@
+# Allows from the Gateway, monitoring and one other namespace, and overrides the quota (STP 2.3).
+namespace: test-ingress
+quota:
+  requests.cpu: "1"
+  requests.memory: 2Gi
+  limits.memory: 3Gi
+  pods: "5"
+ingressFrom:
+  - gateway
+  - monitoring
+  - test-other

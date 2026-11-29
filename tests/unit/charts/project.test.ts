@@ -1,0 +1,126 @@
+import { spawnSync } from "node:child_process";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { parseAllDocuments } from "yaml";
+import { repoRoot } from "../bootstrap/helpers";
+
+type Doc = { apiVersion: string; kind: string; metadata: { name: string; namespace?: string; labels?: Record<string, string> }; [k: string]: any };
+
+const chart = join(repoRoot, "charts/project");
+const fixture = (name: string) => join(repoRoot, "tests/fixtures/charts/project", `${name}.yaml`);
+
+function helmTemplate(values: string) {
+  return spawnSync("helm", ["template", "test", chart, "-f", fixture(values)], { encoding: "utf8" });
+}
+
+function render(values: string): Doc[] {
+  const out = helmTemplate(values);
+  expect(out.status, out.stderr).toBe(0);
+  return parseAllDocuments(out.stdout)
+    .map((d) => d.toJS() as Doc)
+    .filter((d) => d !== null);
+}
+
+const ofKind = (docs: Doc[], kind: string) => docs.filter((d) => d.kind === kind);
+const named = (docs: Doc[], kind: string, name: string) => {
+  const doc = docs.find((d) => d.kind === kind && d.metadata.name === name);
+  expect(doc, `${kind}/${name}`).toBeDefined();
+  return doc!;
+};
+
+describe("charts/project", () => {
+  it("FR-8 renders a namespace with one quota, one limit range and its network policies", () => {
+    const base = render("defaults");
+    expect(ofKind(base, "Namespace")).toHaveLength(1);
+    expect(ofKind(base, "ResourceQuota")).toHaveLength(1);
+    expect(ofKind(base, "LimitRange")).toHaveLength(1);
+    expect(ofKind(base, "NetworkPolicy").map((d) => d.metadata.name).sort()).toEqual(["allow-dns", "default-deny"]);
+    expect(ofKind(base, "CiliumNetworkPolicy")).toHaveLength(0);
+
+    const withIngress = render("ingress");
+    expect(ofKind(withIngress, "NetworkPolicy").map((d) => d.metadata.name).sort()).toEqual([
+      "allow-dns",
+      "allow-from-monitoring",
+      "allow-from-test-other",
+      "default-deny",
+    ]);
+    const fromGateway = named(withIngress, "CiliumNetworkPolicy", "allow-from-gateway");
+    expect(fromGateway.spec.ingress).toEqual([{ fromEntities: ["ingress"] }]);
+    const fromOther = named(withIngress, "NetworkPolicy", "allow-from-test-other");
+    expect(fromOther.spec.ingress[0].from[0].namespaceSelector.matchLabels).toEqual({
+      "kubernetes.io/metadata.name": "test-other",
+    });
+    // Every namespaced resource stays in the project namespace (DR-6).
+    for (const doc of withIngress.filter((d) => d.kind !== "Namespace")) {
+      expect(doc.metadata.namespace, `${doc.kind}/${doc.metadata.name}`).toBe("test-ingress");
+    }
+  });
+
+  it("FR-8 rejects values that break the schema", () => {
+    const out = helmTemplate("broken");
+    expect(out.status).not.toBe(0);
+    expect(out.stderr).toMatch(/schema/i);
+  });
+
+  it("FR-9, FR-10 the default policy denies ingress and egress for every pod", () => {
+    const deny = named(render("defaults"), "NetworkPolicy", "default-deny");
+    expect(deny.spec.podSelector).toEqual({});
+    expect([...deny.spec.policyTypes].sort()).toEqual(["Egress", "Ingress"]);
+    expect(deny.spec.ingress).toBeUndefined();
+    expect(deny.spec.egress).toBeUndefined();
+  });
+
+  it("FR-10 the dns policy allows only kube-dns on port 53", () => {
+    const dns = named(render("defaults"), "NetworkPolicy", "allow-dns");
+    expect(dns.spec.policyTypes).toEqual(["Egress"]);
+    expect(dns.spec.ingress).toBeUndefined();
+    expect(dns.spec.egress).toHaveLength(1);
+    expect(dns.spec.egress[0].to).toEqual([
+      {
+        namespaceSelector: { matchLabels: { "kubernetes.io/metadata.name": "kube-system" } },
+        podSelector: { matchLabels: { "k8s-app": "kube-dns" } },
+      },
+    ]);
+    expect(dns.spec.egress[0].ports).toEqual([
+      { port: 53, protocol: "UDP" },
+      { port: 53, protocol: "TCP" },
+    ]);
+  });
+
+  it("FR-11 the limit range carries the default requests and memory limit", () => {
+    const [range] = ofKind(render("defaults"), "LimitRange");
+    expect(range.spec.limits).toEqual([
+      { type: "Container", defaultRequest: { cpu: "100m", memory: "128Mi" }, default: { memory: "256Mi" } },
+    ]);
+  });
+
+  it("FR-12 the resource quota carries the chart defaults", () => {
+    const [base] = ofKind(render("defaults"), "ResourceQuota");
+    expect(base.spec.hard).toEqual({ "requests.cpu": "2", "requests.memory": "4Gi", "limits.memory": "8Gi", pods: "20" });
+    const [changed] = ofKind(render("ingress"), "ResourceQuota");
+    expect(changed.spec.hard).toEqual({ "requests.cpu": "1", "requests.memory": "2Gi", "limits.memory": "3Gi", pods: "5" });
+  });
+
+  it("NFR-21 labels the namespace with pod security restricted", () => {
+    const [ns] = ofKind(render("defaults"), "Namespace");
+    expect(ns.metadata.name).toBe("test-defaults");
+    for (const mode of ["enforce", "warn", "audit"]) {
+      expect(ns.metadata.labels?.[`pod-security.kubernetes.io/${mode}`]).toBe("restricted");
+    }
+  });
+
+  it("NFR-22 NFR-23 renders a default service account without a token and no role bindings", () => {
+    const docs = render("ingress");
+    const sa = named(docs, "ServiceAccount", "default");
+    expect(sa.automountServiceAccountToken).toBe(false);
+    for (const kind of ["Role", "RoleBinding", "ClusterRole", "ClusterRoleBinding"]) {
+      expect(ofKind(docs, kind)).toHaveLength(0);
+    }
+  });
+
+  // The route rows wait for implementation order 3 (Gateway): how the chart takes hostnames
+  // from the SOPS file is decided there (SDD 4.3.4).
+  it.todo("FR-16 renders an HTTPRoute on Gateway edge from the route values");
+  it.todo("FR-18 renders an L7 policy only when l7Flow is on");
+  it.todo("FR-17 renders no access log setting unless accessLog is on");
+});

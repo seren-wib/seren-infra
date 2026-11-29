@@ -1,0 +1,5 @@
+apiVersion: v2
+name: project
+description: Namespace template for one project (SDD 4.2). Argo CD applies it with projects/<project>/values.yaml.
+type: application
+version: 0.1.0

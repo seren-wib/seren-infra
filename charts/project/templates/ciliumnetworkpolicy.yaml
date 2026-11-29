@@ -1,0 +1,47 @@
+{{- $ns := .Values.namespace -}}
+{{- if has "gateway" .Values.ingressFrom }}
+# Cilium Gateway API sends requests from the reserved ingress identity (SDD 4.2.3).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-from-gateway
+  namespace: {{ $ns }}
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEntities:
+        - ingress
+{{- end }}
+{{- $fqdns := list }}
+{{- range .Values.egressTo }}{{ if .fqdn }}{{ $fqdns = append $fqdns .fqdn }}{{ end }}{{ end }}
+{{- if $fqdns }}
+---
+# FQDN egress needs the DNS proxy to see lookups, so this policy also carries a DNS rule.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-egress-fqdn
+  namespace: {{ $ns }}
+spec:
+  endpointSelector: {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        {{- range $fqdns }}
+        {{- if contains "*" . }}
+        - matchPattern: {{ . | quote }}
+        {{- else }}
+        - matchName: {{ . | quote }}
+        {{- end }}
+        {{- end }}
+{{- end }}

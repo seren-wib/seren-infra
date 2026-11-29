@@ -115,6 +115,12 @@
 - 2026-11-30: cluster 전체 권한은 좁히지 않고 허용 목록으로 본다(NFR-23, 9절). 버린 것: Argo CD를 namespace 범위로 설치 (platform 구성 요소의 CRD와 ClusterRole을 Argo CD가 못 넣어 GitOps 밖 작업이 생긴다), Velero 권한 줄이기 (cluster 전체 백업과 복원이 Velero의 일이다). 이유: 유지보수성. (협의 결정. Claude Opus 5.5가 제안했다. 개발자 원문 "제안 승인할게")
 - 2026-11-30: 의존성 취약점은 `npm audit`, image 취약점은 Trivy로 보고, `check.yml`의 `audit` 작업 하나에 둔다. 이 작업은 필수 check가 아니고 PR, `main` push, 하루 한 번 돈다(NFR-24, NFR-25). 버린 것: Grype (image scan만 하고 lockfile 검사는 따로 도구가 든다), OSV-Scanner (이 레포의 의존성은 npm 하나라 `npm audit`로 충분하다), Dependabot alert만 쓰기 (CI를 실패시키지 않고 image는 보지 않는다), `audit`를 필수 check로 두기 (새 취약점은 레포가 바뀌지 않아도 생겨, 문서만 고친 PR도 그날부터 merge가 막힌다). `main`에서 실패하면 GitHub Actions 실패 알림이 운영자에게 간다. Trivy action은 다른 action처럼 commit SHA로 고정한다(STP 7.1 공통 규칙). 이유: 테스트 용이성, 종속성. (협의 결정. Claude Opus 5.5가 제안했다. 개발자 원문 "제안 승인할게")
 
+#### namespace template을 만들며 정한 것 (2026-11-30)
+
+- 2026-11-30: `charts/project`의 HTTPRoute 렌더링(FR-16 ~ FR-18)은 구현 순서 3(Gateway)으로 미룬다. 이번 chart는 Namespace, `default` ServiceAccount, ResourceQuota, LimitRange, NetworkPolicy, CiliumNetworkPolicy만 만든다. `route` 칸은 schema에만 있다. 미룬 이유: Argo CD의 두 source(chart와 KSOPS manifest)는 같은 resource를 나눠 가질 수 없어, chart가 그린 HTTPRoute에 SOPS 파일의 `hostnames`를 넣는 방법(4.3.4)을 정해야 하는데 Gateway가 없으면 시험할 수 없다. STP 2.3의 세 행은 `it.todo`로 남겼다. (Claude Opus 5.5 결정, 개발자 위임)
+- 2026-11-30: `egressTo`의 CIDR은 NetworkPolicy `ipBlock` 하나(`allow-egress-cidr`), FQDN은 CiliumNetworkPolicy 하나(`allow-egress-fqdn`)로 렌더링한다. FQDN 정책에는 kube-dns 53에 DNS 규칙(`matchPattern: "*"`)을 같이 둔다. Cilium은 DNS proxy가 본 응답으로만 FQDN을 IP로 바꾸기 때문이다. 버린 것: FQDN도 NetworkPolicy로 (표준 NetworkPolicy에 FQDN 칸이 없다). 이유: 유지보수성(표준 NetworkPolicy는 CIDR까지만 쓴다, 4.2.3). (Claude Opus 5.5 결정, 개발자 위임)
+- 2026-11-30: Helm은 schema 검사 전에 chart 기본값을 합치므로 프로젝트 values에서 `quota`의 key 하나를 빼도 기본값으로 채워져 통과한다. schema가 거절하는 것은 형식이 틀린 값과 schema에 없는 칸(평문 `hostnames` 같은 것, DR-2)이다. (Claude Opus 5.5 확인. Helm 4.3.1 `helm template`으로 봤다)
+
 ### 12.2 미결
 
 - (2026-11-30 닫음. SRS 7.1의 2026-11-30 NFR-19 범위 항목으로 정했다: timeout을 두지 않고, 앱이 연결을 받고 응답하지 않는 경우는 NFR-19 밖이다. 아래는 닫기 전 내용이다) 점검 Worker의 origin `fetch` timeout (NFR-19): origin이 연결을 받고 응답하지 않으면 Cloudflare가 100초 뒤 524를 주고, 그동안 점검 화면이 나가지 않아 NFR-19의 5초를 넘는다. `fetch`를 몇 초 뒤 끊고 점검 응답을 내면 5초 안에 들지만, 5초보다 오래 걸리는 정상 응답(큰 파일, 느린 첫 요청)도 점검 화면으로 바뀐다. 지금 안 정하는 이유: 이 cluster에서 origin이 매달리는 경우가 실제로 생기는지(Gateway가 backend 없을 때 바로 응답하는지) 안 쟀고, 프로젝트의 가장 느린 정상 응답 시간도 모른다. 다시 정하는 신호: SIP 5의 Gateway 응답 코드 확인과 STP 8 순서 4의 측정. 그때까지 NFR-19의 측정은 origin을 내린(replica 0) 경우만 본다. (Claude Opus 5.5 제안, 협의 전) (2026-11-30 추가)
