@@ -1,0 +1,129 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "projects/<project>/values.yaml (SDD 6.1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["namespace", "quota", "limitRange"],
+  "definitions": {
+    "dnsLabel": { "type": "string", "maxLength": 63, "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" },
+    "quantity": { "type": "string", "minLength": 1 }
+  },
+  "properties": {
+    "namespace": { "$ref": "#/definitions/dnsLabel" },
+    "quota": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requests.cpu", "requests.memory", "limits.memory", "pods"],
+      "properties": {
+        "requests.cpu": { "$ref": "#/definitions/quantity" },
+        "requests.memory": { "$ref": "#/definitions/quantity" },
+        "limits.memory": { "$ref": "#/definitions/quantity" },
+        "pods": { "$ref": "#/definitions/quantity" }
+      }
+    },
+    "limitRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["defaultRequest", "default"],
+      "properties": {
+        "defaultRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cpu", "memory"],
+          "properties": { "cpu": { "$ref": "#/definitions/quantity" }, "memory": { "$ref": "#/definitions/quantity" } }
+        },
+        "default": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["memory"],
+          "properties": { "memory": { "$ref": "#/definitions/quantity" } }
+        }
+      }
+    },
+    "ingressFrom": {
+      "description": "gateway, monitoring or another namespace name (FR-9)",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/definitions/dnsLabel" }
+    },
+    "egressTo": {
+      "description": "Destinations allowed beyond kube-dns. Node addresses are not allowed (FR-10, DR-4)",
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["cidr"],
+            "properties": { "cidr": { "type": "string", "pattern": "^[0-9a-fA-F:.]+/[0-9]{1,3}$" } }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["fqdn"],
+            "properties": { "fqdn": { "type": "string", "pattern": "^[a-z0-9*]([-a-z0-9.*]*[a-z0-9])?$" } }
+          }
+        ]
+      }
+    },
+    "route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["service", "port", "hostnamesFile"],
+      "properties": {
+        "service": { "$ref": "#/definitions/dnsLabel" },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "hostnamesFile": { "type": "string", "pattern": "\\.sops\\.yaml$" },
+        "accessLog": { "type": "boolean" },
+        "l7Flow": { "type": "boolean" }
+      }
+    },
+    "uptimeCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path"],
+      "properties": { "path": { "type": "string", "pattern": "^/" } }
+    },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "tagPattern"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "tagPattern": { "type": "string", "minLength": 1, "not": { "pattern": "latest" } }
+      }
+    },
+    "backup": {
+      "description": "path, check and schedule are all set or the block is left out (FR-45, FR-46)",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "check", "schedule"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "check": { "type": "string", "minLength": 1 },
+        "schedule": { "type": "string", "minLength": 1 }
+      }
+    },
+    "alerts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lastSuccess": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["metric", "maxAge"],
+            "properties": {
+              "metric": { "type": "string", "pattern": "_last_success_timestamp_seconds$" },
+              "maxAge": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "route": ["uptimeCheck"]
+  }
+}

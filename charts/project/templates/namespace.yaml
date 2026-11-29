@@ -1,0 +1,9 @@
+# Pod Security restricted. Values cannot switch it off (NFR-21, SDD 4.2.2).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.namespace }}
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
