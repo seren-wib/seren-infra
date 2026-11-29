@@ -8,7 +8,11 @@ busybox="busybox:1.37.0"
 # project_namespace <namespace> [helm args...]: the namespace template, applied like Argo CD does.
 project_namespace() {
   local ns="$1"; shift
-  helm template "$ns" "$root/charts/project" --set namespace="$ns" "$@" | kubectl apply -f - >/dev/null
+  local manifest
+  manifest=$(helm template "$ns" "$root/charts/project" --set namespace="$ns" "$@")
+  # The ServiceAccount controller may create "default" between the Namespace and our apply.
+  for _ in 1 2 3; do echo "$manifest" | kubectl apply -f - >/dev/null 2>&1 && break; sleep 2; done
+  echo "$manifest" | kubectl apply -f - >/dev/null
   kubectl wait --for=jsonpath='{.status.phase}'=Active "namespace/$ns" --timeout=60s >/dev/null
 }
 

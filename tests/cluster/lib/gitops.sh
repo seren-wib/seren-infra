@@ -2,6 +2,8 @@
 # wait on Argo CD. Source after common.sh.
 
 state="${GITOPS_STATE:-$root/artifacts/gitops}"
+# Rebases after a concurrent push make commits too, so the identity is set for every git call.
+export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.test GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.test
 push_url="$(cat "$state/push-url")"
 
 # commit <message> <function> [args...]: clones the repository, runs the function inside it,
