@@ -1,0 +1,16 @@
+# FR-2, DR-5 (STP 3). The checks are in check.sh next to this file.
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: fr-2-control-plane-runs-no-test-pods
+  labels:
+    kind: "true"
+    live: "true"
+spec:
+  steps:
+    - try:
+        - script:
+            content: bash ./check.sh
+      finally:
+        - script:
+            content: bash ./check.sh cleanup

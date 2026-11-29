@@ -1,0 +1,16 @@
+# FR-10 (STP 3). The checks are in check.sh next to this file.
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: fr-10-allows-dns-and-blocks-other-egress
+  labels:
+    kind: "true"
+    live: "true"
+spec:
+  steps:
+    - try:
+        - script:
+            content: bash ./check.sh
+      finally:
+        - script:
+            content: bash ./check.sh cleanup
