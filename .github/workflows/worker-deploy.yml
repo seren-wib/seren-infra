@@ -1,0 +1,54 @@
+# Deploys the shared maintenance Worker when workers/ changes on main (SDD 11, STP 7.1 item 8).
+# Routes are not deployed from here; the operator attaches them (SDD 4.4.1).
+name: worker-deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "workers/**"
+      - "tools/maintenance-html/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/worker-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: worker-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Unit tests (STP 2.1)
+        run: npx vitest run tests/unit/maintenance
+
+      - name: Maintenance HTML check (FR-50)
+        run: npm run check:maintenance-html
+
+      - name: wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT_BY_HOST: ${{ secrets.PROJECT_BY_HOST }}
+          WRANGLER_SEND_METRICS: "false"
+        # PROJECT_BY_HOST holds hostnames (DR-2), so it goes up as a Worker secret, not a plain var.
+        run: |
+          test -n "$PROJECT_BY_HOST" || { echo "PROJECT_BY_HOST secret is missing"; exit 1; }
+          secrets="$RUNNER_TEMP/worker-secrets.json"
+          node -e 'require("node:fs").writeFileSync(process.argv[1], JSON.stringify({ PROJECT_BY_HOST: process.env.PROJECT_BY_HOST }), { mode: 0o600 })' "$secrets"
+          npx wrangler deploy --config workers/maintenance/wrangler.toml --secrets-file "$secrets"
+          rm -f "$secrets"
