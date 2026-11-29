@@ -4,13 +4,13 @@ CI는 GitHub Actions의 GitHub 호스팅 runner다. 레포 파일과 runner 안 
 
 | 브랜치 | 어디서 따서 | 어디로 | CI |
 | --- | --- | --- | --- |
-| 작업 브랜치 (`docs/…`, `feat/…`, `fix/…`) | `main` | `main` (PR) | PR마다 7.1의 1 ~ 6. `cloudflare/`를 바꾼 같은 레포 브랜치의 PR은 7도 |
-| `main` | | cluster (Argo CD 자동 sync) | push마다 1 ~ 6. `workers/` 변경이면 Worker 배포, `cloudflare/` 변경이면 7, 문서 변경이면 `docs-sync` |
-| Image Updater 커밋 | | `main`에 직접 | branch protection을 건너뛴다 (SDD 4.5.5). push 뒤 1 ~ 6이 돌지만 막지는 않는다 |
+| 작업 브랜치 (`docs/…`, `feat/…`, `fix/…`) | `main` | `main` (PR) | PR마다 7.1의 1 ~ 6과 9. `cloudflare/`를 바꾼 같은 레포 브랜치의 PR은 7도 (2026-11-30 변경. 이전에는 9가 없었다) |
+| `main` | | cluster (Argo CD 자동 sync) | push마다 1 ~ 6과 9(9는 하루 한 번 schedule로도). `workers/` 변경이면 Worker 배포, `cloudflare/` 변경이면 7, 문서 변경이면 `docs-sync` |
+| Image Updater 커밋 | | `main`에 직접 | branch protection을 건너뛴다 (SDD 4.5.5). push 뒤 1 ~ 6과 9가 돌지만 막지는 않는다 |
 
 ### 7.1 작업
 
-워크플로 파일은 `.github/workflows/check.yml`(검사), `.github/workflows/worker-deploy.yml`(Worker 배포), 이미 있는 `docs-sync.yml` 셋이다. 1 ~ 6은 같이 돌고 6만 오래 걸린다. 작업마다 걸리는 시간은 아직 안 쟀다.
+워크플로 파일은 `.github/workflows/check.yml`(검사), `.github/workflows/worker-deploy.yml`(Worker 배포), 이미 있는 `docs-sync.yml` 셋이다. 1 ~ 6과 9는 같이 돌고 6만 오래 걸린다 (2026-11-30 변경. 이전에는 "1 ~ 6은 같이 돌고"였다). 작업마다 걸리는 시간은 아직 안 쟀다.
 
 1. `secrets`: gitleaks (NFR-3), `npm run check:addresses` (NFR-3, DR-2), `npm run check:workflows` (NFR-5). `check:addresses`의 hostname 검사는 GitHub Actions secret `HOSTNAME_DENYLIST`를 읽는다. fork PR에는 secret이 없어 그 부분만 건너뛰고 `main` push에서 다시 본다 (2026-11-30 추가). gitleaks는 PR에서 그 PR의 커밋 범위를, `main` push에서 전체 이력을 본다. checkout은 `fetch-depth: 0`이다.
 2. `sops`: `npm run check:sops` (NFR-4, DR-3)와 `AGE-SECRET-KEY-` 검사 (FR-30).
@@ -26,7 +26,7 @@ CI는 GitHub Actions의 GitHub 호스팅 runner다. 레포 파일과 runner 안 
 
 - 워크플로 권한은 `contents: read`뿐이다. 시크릿이 필요한 것은 1의 hostname 검사, 7, 8이다. 7과 8은 fork PR에서 돌지 않고, 1은 hostname 검사만 건너뛴다 (2026-11-30 변경. 이전에는 7과 8뿐이었다).
 - `runs-on`은 GitHub 호스팅 runner만 쓴다. `self-hosted`는 `check:workflows`가 막는다 (NFR-5).
-- 남이 만든 action은 commit SHA로 고정한다. kind node image, Cilium chart, Kyverno CLI, kubeconform, promtool, Chainsaw, gitleaks도 버전을 고정하고, Kubernetes와 Cilium 버전은 운영 값과 같게 둔다 (1.2).
+- 남이 만든 action은 commit SHA로 고정한다. kind node image, Cilium chart, Kyverno CLI, kubeconform, promtool, Chainsaw, gitleaks, Trivy(2026-11-30 추가)도 버전을 고정하고, Kubernetes와 Cilium 버전은 운영 값과 같게 둔다 (1.2).
 - 테스트는 외부로 요청을 보내지 않는다 (1.2). 외부로 나가는 것은 도구와 image 내려받기, 7의 Cloudflare API, 8의 배포, 9의 취약점 정보뿐이다 (2026-11-30 변경. 이전에는 9가 없었다).
 - 2026-11-30: 문서만 바뀐 PR에서도 작업을 건너뛰지 않는다. 버린 것: `paths` 필터로 건너뛰기 (필수 check가 건너뛴 상태로 남으면 merge가 막힌다). 6이 길면 구현 뒤 시간을 재고 그때 줄이는 방법을 정한다. 이유: 유지보수성(필수 check 상태가 늘 하나로 정해진다). (Claude Opus 5.5 제안, 협의 전)
 

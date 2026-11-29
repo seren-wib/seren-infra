@@ -31,7 +31,7 @@ cluster 없이 도는 테스트다. CI의 `unit` 작업(2.1, 2.3 ~ 2.7)과 `mani
 | `FR-35, DR-9 rejects latest and untagged images` | FR-35, DR-9 | `:latest`, tag 없음이 실패. 고정 tag와 `@sha256:` digest가 통과 |
 | `FR-35, DR-8 rejects hostPath volumes in project namespaces` | FR-35, DR-8 | 프로젝트 manifest의 hostPath volume이 실패. PVC volume이 통과 |
 | `FR-35 kubeconform rejects a manifest that breaks the schema` | FR-35 | 필드 이름이 틀린 Deployment와 CRD schema에 안 맞는 HTTPRoute가 실패 |
-| `FR-35 passes a manifest that keeps every rule` | FR-35, NFR-20, NFR-22 | FR-35의 일곱 규칙과 NFR-20, NFR-22 규칙을 다 지킨 fixture가 정책과 schema 검사를 모두 통과 (2026-11-30 변경. 처음에는 다섯 규칙이었다. SRS FR-35에 DR-4, DR-6, DR-7 규칙이 들어갔다. 같은 날 NFR-20, NFR-22 규칙을 더했다) |
+| `FR-35 passes a manifest that keeps every rule` | FR-35, NFR-20, NFR-22 | FR-35의 일곱 규칙과 NFR-20, NFR-22 규칙을 다 지킨 fixture가 정책과 schema 검사를 모두 통과 (2026-11-30 변경. 이전에는 다섯 규칙이었다. SRS FR-35에 DR-4, DR-6, DR-7 규칙이 들어갔다) (2026-11-30 같은 날 변경. 이전에는 SRS 칸이 FR-35뿐이었고 기대가 "일곱 규칙을 다 지킨 fixture가"였다. NFR-20, NFR-22 규칙을 더했다) |
 | `FR-35, DR-6 rejects a project manifest that names another namespace` | FR-35, DR-6 | `projects/<p>/manifests/`의 resource가 `metadata.namespace`에 `<p>` 말고 다른 값을 적으면 실패 |
 | `FR-35, DR-4, DR-7 rejects pinning a project workload to a node name or address` | FR-35, DR-4, DR-7 | 프로젝트 manifest의 `nodeName`, `kubernetes.io/hostname` nodeSelector나 affinity, IP 주소가 든 `hostAliases`가 실패. `content` label nodeSelector는 통과 |
 | `NFR-20 rejects containers that can gain privileges` | NFR-20 | `privileged: true`, `allowPrivilegeEscalation`이 없거나 true, `runAsNonRoot`가 없거나 false, `capabilities.drop`에 `ALL` 없음, `seccompProfile.type`이 없거나 `Unconfined`, `hostNetwork: true`, `hostPID: true`, `hostIPC: true`인 fixture 여덟 개가 각각 실패. init container에 규칙을 어긴 fixture도 실패 (2026-11-30 추가) |

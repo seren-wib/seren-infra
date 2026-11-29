@@ -16,7 +16,7 @@
   - 레포 public: hostname, IP 주소, tailnet 주소, tunnel ID, 계정 ID를 넣지 않는다. CI의 gitleaks와 패턴 grep이 막는다 (DR-2, NFR-3).
 - workload 권한 (2026-11-30 추가):
   - 프로젝트 namespace는 Pod Security Admission `restricted`로 enforce한다(NFR-21). container 규칙은 CI 정책 검사가 먼저 막고(NFR-20), cluster의 admission이 한 번 더 막는다.
-  - platform namespace는 구성 요소마다 수준을 둔다: Cilium agent(`kube-system`)와 콘텐츠 백업 CronJob(ns `backup`, hostPath)은 노드 권한이 필요해 `privileged`, 나머지 platform namespace(`argocd`, `cloudflared`, `gateway`, `monitoring`, `velero`)는 `baseline`을 enforce하고 `restricted`를 warn으로 둔다. 각 chart가 `restricted`를 지키는지는 구현 때 보고, 지키면 `restricted`로 올린다.
+  - platform namespace는 구성 요소마다 수준을 둔다: 노드 권한이 필요한 것이 있는 namespace는 `privileged`다: Cilium agent(`kube-system`), 콘텐츠 백업 CronJob(ns `backup`, hostPath), node-exporter DaemonSet(ns `monitoring`, hostNetwork·hostPID·hostPath), Velero node-agent DaemonSet(ns `velero`, hostPath). 나머지 platform namespace(`argocd`, `cloudflared`, `gateway`)는 `baseline`을 enforce하고 `restricted`를 warn으로 둔다. 각 chart가 `restricted`를 지키는지는 구현 때 보고, 지키면 `restricted`로 올린다.
   - 프로젝트 Pod는 API token을 마운트하지 않는다(NFR-22). 프로젝트 namespace에는 RoleBinding이 없다(NFR-23).
   - cluster 전체 권한(`cluster-admin`이나 모든 resource·verb에 `*`)을 받는 주체는 `tools/rbac/allowlist.yaml`에 이름으로 둔다: kubeadm이 만드는 것, Argo CD application controller, Velero. Argo CD와 Velero는 chart가 기본으로 cluster 전체 권한을 쓰고, 좁히면 cluster의 아무 resource나 다루는 그 일 자체가 안 된다. 그래서 좁히는 대신 목록 밖 주체가 생기는지를 본다(NFR-23). 목록의 이름은 ServiceAccount 이름이라 민감 정보가 아니다.
 - 취약점 (2026-11-30 추가): 레포의 npm 의존성은 `npm audit`, manifest의 image는 Trivy가 본다(NFR-24, NFR-25, GitOps의 CI manifest 검사). 수정판이 없는 취약점은 실패로 치지 않는다(SRS 7.1).

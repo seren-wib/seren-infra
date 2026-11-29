@@ -40,6 +40,7 @@ seren-infra/
   .sops.yaml              # SOPS 규칙: 어느 경로를 어느 age 공개 키로 암호화하는지 (DR-3)
   .github/workflows/      # check.yml(CI 검사), worker-deploy.yml(점검 Worker 배포), docs-sync
   package.json            # 단위 테스트와 Worker 빌드 도구 (STP 1)
+  package-lock.json       # 의존성 고정. `npm audit`가 본다 (NFR-24, 2026-11-30 추가)
 ```
 
 - `bootstrap/`은 cluster가 없을 때 쓰는 것이라 Argo CD가 관리하지 않는다. 나머지는 전부 Argo CD가 `main`에서 읽는다.
