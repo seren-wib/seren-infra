@@ -158,6 +158,11 @@
 - 2026-11-30 남은 것: control plane 노드의 Envoy에서 homelab-01의 Pod로 가는 노드 사이 요청은 값 0을 적용한 뒤에도 503이었다. cp-1에서 SYN이 `cilium_vxlan`으로 나가고 SYN-ACK이 없었고, homelab-01 Hubble에 노드 사이 `First logical datagram fragment not found` drop이 있었다(둘의 연결은 안 확인했다). 지금 방문자 경로는 `cloudflared`, Envoy, backend가 모두 homelab-01에 있어 이 길을 안 쓴다. worker가 둘이 되기 전(STP 8 순서 12, 18)에 풀어야 한다.
 - 2026-11-30: `cloudflared`는 `quic` 연결이 timeout으로 실패한 뒤 `http2`로 바꿔 connector 2개가 붙었다. 원인(UDP 7844 차단인지 Pod MTU 1230인지)은 안 쟀다. 지금은 기본 protocol 설정(자동)을 그대로 둔다.
 
+#### 점검 Worker를 cluster 앞에서 재고 정한 것 (2026-11-30)
+
+- 2026-11-30: backend replica 0인 시험 route에 Cilium Gateway는 5.02초 뒤 503 `upstream connect error or disconnect/reset before headers. reset reason: connection timeout`을 냈다(25초, 55초, 100초 뒤 세 번 같음, EndpointSlice에 endpoint 없음). 공용 Worker 목록(4.4.2)에 503이 없어 점검 화면이 안 나갔다. 4.4.2의 "origin에 닿지 못함"에 "본문이 Gateway의 자체 503 문구로 시작하는 503"을 더한다. 앱이 낸 503은 그대로 보낸다. 버린 것: 503 전부를 목록에 넣기 (앱의 503과 그 `Retry-After`를 점검 화면이 덮는다), `x-envoy-upstream-service-time` header가 없는 것으로 가르기 (header가 꺼지거나 바뀌면 모든 503이 점검 화면이 된다). 걸림: Envoy의 문구가 바뀌면 점검 화면이 안 나간다. STP 8 순서 4가 잡는다. 이 항목이 12.2의 "Gateway가 backend 없을 때 내는 응답 코드"를 닫는다. (Claude Sonnet 5.5 결정, 개발자 위임)
+- 2026-11-30 남은 것(NFR-19): 같은 상태에서 공개 hostname의 `curl` 전체 시간이 6건 5.62 ~ 5.92초였다. 5.0초는 Gateway의 backend 연결 timeout이라 Worker만으로는 5초 안에 못 든다. Envoy 연결 timeout을 줄이는 설정, HTTPRoute `timeouts`, Worker `fetch` timeout 중 무엇으로 할지 안 정했다(협의 전).
+
 ### 12.2 미결
 
 - (2026-11-30 닫음. SRS 7.1의 2026-11-30 NFR-19 범위 항목으로 정했다: timeout을 두지 않고, 앱이 연결을 받고 응답하지 않는 경우는 NFR-19 밖이다. 아래는 닫기 전 내용이다) 점검 Worker의 origin `fetch` timeout (NFR-19): origin이 연결을 받고 응답하지 않으면 Cloudflare가 100초 뒤 524를 주고, 그동안 점검 화면이 나가지 않아 NFR-19의 5초를 넘는다. `fetch`를 몇 초 뒤 끊고 점검 응답을 내면 5초 안에 들지만, 5초보다 오래 걸리는 정상 응답(큰 파일, 느린 첫 요청)도 점검 화면으로 바뀐다. 지금 안 정하는 이유: 이 cluster에서 origin이 매달리는 경우가 실제로 생기는지(Gateway가 backend 없을 때 바로 응답하는지) 안 쟀고, 프로젝트의 가장 느린 정상 응답 시간도 모른다. 다시 정하는 신호: SIP 5의 Gateway 응답 코드 확인과 STP 8 순서 4의 측정. 그때까지 NFR-19의 측정은 origin을 내린(replica 0) 경우만 본다. (Claude Opus 5.5 제안, 협의 전) (2026-11-30 추가)
