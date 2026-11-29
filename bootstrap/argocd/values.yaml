@@ -1,0 +1,59 @@
+# Argo CD Helm values (chart argo/argo-cd, version in platform/argocd/argocd.yaml). The operator
+# installs with these once (SIP 3.6), then Application argocd keeps Argo CD in sync with them.
+
+# No SSO and no notifications: the operator signs in as admin through port-forward (SDD 4.5.7),
+# and alerts come from Prometheus (SDD 4.5.3).
+dex:
+  enabled: false
+notifications:
+  enabled: false
+
+configs:
+  cm:
+    # KSOPS is a kustomize exec plugin (SDD 4.5.4, FR-30).
+    kustomize.buildOptions: --enable-alpha-plugins --enable-exec
+
+server:
+  service:
+    type: ClusterIP # reached only through kubectl port-forward (FR-33)
+  ingress:
+    enabled: false
+
+repoServer:
+  env:
+    - name: SOPS_AGE_KEY_FILE
+      value: /.config/sops/age/keys.txt
+  initContainers:
+    # Copies ksops and its kustomize into the shared volume (KSOPS README, Argo CD Helm).
+    - name: install-ksops
+      image: viaductoss/ksops:v4.5.1
+      command: ["/usr/local/bin/ksops", "install", "--with-kustomize", "/custom-tools"]
+      securityContext:
+        runAsNonRoot: true
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+        seccompProfile:
+          type: RuntimeDefault
+        capabilities:
+          drop:
+            - ALL
+      volumeMounts:
+        - mountPath: /custom-tools
+          name: custom-tools
+  volumeMounts:
+    - mountPath: /usr/local/bin/kustomize
+      name: custom-tools
+      subPath: kustomize
+    - mountPath: /usr/local/bin/ksops
+      name: custom-tools
+      subPath: ksops
+    - mountPath: /.config/sops/age
+      name: sops-age
+      readOnly: true
+  volumes:
+    - name: custom-tools
+      emptyDir: {}
+    # The operator creates this Secret by hand before the install. It is not in the repository (FR-30).
+    - name: sops-age
+      secret:
+        secretName: sops-age
