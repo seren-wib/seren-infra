@@ -5,7 +5,7 @@
 ### 4.1 control plane VM을 만든 직후
 
 - ☐ SDD 3의 스파이크 셋(etcd fsync, Tailscale 지연·MTU, Cilium Gateway)을 돌렸고 결과를 SDD 3에 적었다 (3.2의 6, SDD 3 머리말).
-- ☐ VM의 VPC firewall rule에 `0.0.0.0/0` 허용 ingress가 없다. 직렬 콘솔로 VM에 들어갈 수 있다 (3.2의 5). 포트 스캔 자체는 4.2의 STP 8 순서 1이다.
+- ☑ VM의 VPC firewall rule에 `0.0.0.0/0` 허용 ingress가 없다. 직렬 콘솔로 VM에 들어갈 수 있다 (3.2의 5). 포트 스캔 자체는 4.2의 STP 8 순서 1이다. 2026-11-30: 3.2의 8 임시 rule을 지운 뒤 방화벽 목록에 남은 ingress는 `default-allow-internal`(VPC 내부 대역) 하나다. 개발자가 VM 로컬 계정 비밀번호를 직접 정해 암호 관리자에 두고 직렬 콘솔로 로그인했다(개발자 "로그인했어"). VM journal에 ttyS0 로그인과 login session 열림이 있고 `who`에 ttyS0 세션이 보였다(tailnet SSH로 읽음). SSH 비밀번호 로그인은 꺼져 있다(`sshd -T`의 `passwordauthentication no`).
 
 ### 4.2 첫 설치가 끝난 뒤 (구현 순서 1 ~ 5)
 
