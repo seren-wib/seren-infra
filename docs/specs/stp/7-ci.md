@@ -20,13 +20,14 @@ CI는 GitHub Actions의 GitHub 호스팅 runner다. 레포 파일과 runner 안 
 6. `cluster`: `npm run test:cluster:kind` (3절). 실패하면 Chainsaw 보고서와 `kubectl get events -A`를 artifact로 올린다.
 7. `zone`: `npm run check:zone` (FR-19). 매일 한 번(schedule), `cloudflare/`를 바꾼 `main` push와 같은 레포 브랜치의 PR에서 돈다. GitHub Actions secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ZONE_ID`를 쓰는 유일한 검사 작업이다. fork에서 온 PR에는 secret이 없어 돌지 않는다.
 8. Worker 배포(`worker-deploy.yml`): `workers/` 변경이 `main`에 들어오면 `npm test`의 2.1과 `npm run check:maintenance-html`(FR-50, 2026-11-30 추가)을 다시 돌고 `wrangler deploy`를 한다. `PROJECT_BY_HOST`는 secret에서 Worker 환경 변수로 넣는다 (SDD 10).
+9. `audit` (2026-11-30 추가): `npm audit --audit-level=high` (NFR-24)와 Trivy image scan `--severity CRITICAL --ignore-unfixed --exit-code 1` (NFR-25, 대상은 `projects/`와 `platform/`을 렌더링한 manifest의 image 전부). PR, `main` push, 하루 한 번 schedule에서 돈다. 필수 check가 아니다(SDD 12.1). npm registry와 image registry에서 취약점 정보를 받으므로 외부로 나간다.
 
 공통 규칙.
 
 - 워크플로 권한은 `contents: read`뿐이다. 시크릿이 필요한 것은 1의 hostname 검사, 7, 8이다. 7과 8은 fork PR에서 돌지 않고, 1은 hostname 검사만 건너뛴다 (2026-11-30 변경. 이전에는 7과 8뿐이었다).
 - `runs-on`은 GitHub 호스팅 runner만 쓴다. `self-hosted`는 `check:workflows`가 막는다 (NFR-5).
 - 남이 만든 action은 commit SHA로 고정한다. kind node image, Cilium chart, Kyverno CLI, kubeconform, promtool, Chainsaw, gitleaks도 버전을 고정하고, Kubernetes와 Cilium 버전은 운영 값과 같게 둔다 (1.2).
-- 테스트는 외부로 요청을 보내지 않는다 (1.2). 외부로 나가는 것은 도구와 image 내려받기, 7의 Cloudflare API, 8의 배포뿐이다.
+- 테스트는 외부로 요청을 보내지 않는다 (1.2). 외부로 나가는 것은 도구와 image 내려받기, 7의 Cloudflare API, 8의 배포, 9의 취약점 정보뿐이다 (2026-11-30 변경. 이전에는 9가 없었다).
 - 2026-11-30: 문서만 바뀐 PR에서도 작업을 건너뛰지 않는다. 버린 것: `paths` 필터로 건너뛰기 (필수 check가 건너뛴 상태로 남으면 merge가 막힌다). 6이 길면 구현 뒤 시간을 재고 그때 줄이는 방법을 정한다. 이유: 유지보수성(필수 check 상태가 늘 하나로 정해진다). (Claude Opus 5.5 제안, 협의 전)
 
 ### 7.2 필수 검사

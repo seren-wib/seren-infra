@@ -30,7 +30,7 @@ seren-infra/
       pages/              #   모든 프로젝트가 같이 쓰는 점검 화면 HTML, 언어마다 하나 (FR-52, 2026-11-30 추가)
   cloudflare/
     zone.yaml             # zone 기본값 선언 파일 (FR-19)
-  tools/                  # 검사 스크립트: zone 차이, CIDR 겹침, manifest 정책, 주소·hostname, 점검 HTML (FR-19, FR-35, FR-50, NFR-3, NFR-13)
+  tools/                  # 검사 스크립트: zone 차이, CIDR 겹침, manifest 정책, 주소·hostname, 점검 HTML, cluster 전체 권한 허용 목록(rbac/) (FR-19, FR-35, FR-50, NFR-3, NFR-13, NFR-23)
     rehearsal/            #   STP 8 리허설 스크립트
   tests/                  # 테스트 (STP): unit, policy, rules, cluster, fixtures
   spikes/<name>/          # 스파이크 코드 (3절)

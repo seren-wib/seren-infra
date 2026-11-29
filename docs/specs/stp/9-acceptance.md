@@ -24,5 +24,7 @@
 - ☐ 비용 (NFR-15, NFR-16): 8절 순서 15. Workers 하루 요청 7일 최댓값, budget 금액
 - ☐ control plane memory (NFR-12): 8절 순서 16. 7일 최댓값
 - ☐ branch protection (NFR-18, NFR-5): 8절 순서 17. 필수 check 목록
+- ☐ workload 권한 (NFR-20 ~ NFR-23): 자동 2.2, 2.3, 3.2, 5.2. 근거로 적을 것: 정책 fixture 통과·실패 수, PSA 거절 메시지, 허용 목록과 실제 주체의 차이 0개 (2026-11-30 추가)
+- ☐ 취약점 (NFR-24, NFR-25): CI `audit` 통과와 8절 순서 20. 근거로 적을 것: `npm audit` 0건, Trivy 수정판 있는 critical 0건, 리허설에서 쓴 권고 ID (2026-11-30 추가)
 - ☐ 노드 하나가 빠질 때 (NFR-7, NFR-8): 8절 순서 18. 두 번째 worker를 붙일 때까지 미룬다 (SRS 7.1)
 - ☐ cluster 밖 확인 (FR-51): 8절 순서 19. 메일 도착까지 걸린 시간 (2026-11-30 추가)

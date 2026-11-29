@@ -31,9 +31,12 @@ cluster 없이 도는 테스트다. CI의 `unit` 작업(2.1, 2.3 ~ 2.7)과 `mani
 | `FR-35, DR-9 rejects latest and untagged images` | FR-35, DR-9 | `:latest`, tag 없음이 실패. 고정 tag와 `@sha256:` digest가 통과 |
 | `FR-35, DR-8 rejects hostPath volumes in project namespaces` | FR-35, DR-8 | 프로젝트 manifest의 hostPath volume이 실패. PVC volume이 통과 |
 | `FR-35 kubeconform rejects a manifest that breaks the schema` | FR-35 | 필드 이름이 틀린 Deployment와 CRD schema에 안 맞는 HTTPRoute가 실패 |
-| `FR-35 passes a manifest that keeps every rule` | FR-35 | 일곱 규칙을 다 지킨 fixture가 정책과 schema 검사를 모두 통과 (2026-11-30 변경. 이전에는 다섯 규칙이었다. SRS FR-35에 DR-4, DR-6, DR-7 규칙이 들어갔다) |
+| `FR-35 passes a manifest that keeps every rule` | FR-35, NFR-20, NFR-22 | FR-35의 일곱 규칙과 NFR-20, NFR-22 규칙을 다 지킨 fixture가 정책과 schema 검사를 모두 통과 (2026-11-30 변경. 처음에는 다섯 규칙이었다. SRS FR-35에 DR-4, DR-6, DR-7 규칙이 들어갔다. 같은 날 NFR-20, NFR-22 규칙을 더했다) |
 | `FR-35, DR-6 rejects a project manifest that names another namespace` | FR-35, DR-6 | `projects/<p>/manifests/`의 resource가 `metadata.namespace`에 `<p>` 말고 다른 값을 적으면 실패 |
 | `FR-35, DR-4, DR-7 rejects pinning a project workload to a node name or address` | FR-35, DR-4, DR-7 | 프로젝트 manifest의 `nodeName`, `kubernetes.io/hostname` nodeSelector나 affinity, IP 주소가 든 `hostAliases`가 실패. `content` label nodeSelector는 통과 |
+| `NFR-20 rejects containers that can gain privileges` | NFR-20 | `privileged: true`, `allowPrivilegeEscalation`이 없거나 true, `runAsNonRoot`가 없거나 false, `capabilities.drop`에 `ALL` 없음, `seccompProfile.type`이 없거나 `Unconfined`, `hostNetwork: true`, `hostPID: true`, `hostIPC: true`인 fixture 여덟 개가 각각 실패. init container에 규칙을 어긴 fixture도 실패 (2026-11-30 추가) |
+| `NFR-22 rejects a pod spec that mounts the service account token` | NFR-22 | Pod template에 `automountServiceAccountToken`이 없거나 true인 Deployment, CronJob fixture가 실패, false가 통과 (2026-11-30 추가) |
+| `NFR-23 rejects role bindings in project manifests` | NFR-23 | 프로젝트 manifest의 RoleBinding, ClusterRoleBinding fixture가 각각 실패 (2026-11-30 추가) |
 
 ### 2.3 namespace template (`charts/project`)
 
@@ -49,6 +52,8 @@ Vitest가 `helm template charts/project -f <fixture values>`를 돌리고 결과
 | `FR-12 the resource quota carries the chart defaults` | FR-12 | ResourceQuota의 `hard`가 SDD 4.2.1의 기본값과 같고, values로 바꾸면 그 값이다 |
 | `FR-16 renders an HTTPRoute on Gateway edge from the route values` | FR-16 | HTTPRoute의 `parentRefs`가 ns `gateway`의 `edge`이고 backend가 `route.service`와 `route.port`다. `hostnames`는 SOPS 파일에서 오고 렌더링 결과에 평문 값이 없다 |
 | `FR-18 renders an L7 policy only when l7Flow is on` | FR-18 | 기본 values에는 L7 규칙이 있는 CiliumNetworkPolicy가 0개, `l7Flow: true`면 1개다 |
+| `NFR-21 labels the namespace with pod security restricted` | NFR-21 | Namespace에 `pod-security.kubernetes.io/enforce`, `warn`, `audit` label이 모두 `restricted`다 (2026-11-30 추가) |
+| `NFR-22 NFR-23 renders a default service account without a token and no role bindings` | NFR-22, NFR-23 | `default` ServiceAccount가 `automountServiceAccountToken: false`이고, 렌더링 결과에 Role, RoleBinding이 0개다 (2026-11-30 추가) |
 | `FR-17 renders no access log setting unless accessLog is on` | FR-17 | 기본 values에서 route에 요청 기록을 켜는 설정이 없다. 켜는 방법이 SDD 3.3에서 정해지면 그 설정의 모양으로 기대를 적는다 |
 
 ### 2.4 레포 검사 (`tools/`)
