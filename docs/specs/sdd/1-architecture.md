@@ -1,6 +1,6 @@
 ## 1. 아키텍처
 
-![시스템 아키텍처: 방문자의 요청이 Cloudflare edge와 공용 점검 Worker를 지나 Tunnel로 cluster 안 cloudflared에 닿고 Gateway API를 거쳐 homelab worker node의 Pod로 가며, Google Cloud VM은 control plane만 맡고, Argo CD가 seren-infra 레포를 읽어 적용하고, Prometheus와 백업(Velero는 Cloud Storage bucket, rclone은 Google Drive)이 homelab worker node에서 돈다](../../images/system-architecture.drawio.svg)
+![시스템 아키텍처: 방문자의 요청이 Cloudflare edge와 공용 점검 Worker를 지나 Tunnel로 cluster 안 cloudflared에 닿고 Gateway API를 거쳐 homelab worker node의 Pod로 가며, Google Cloud VM은 control plane만 맡고, Argo CD가 seren-infra 레포를 읽어 적용하고, Prometheus와 백업(Velero는 Cloud Storage bucket, rclone은 Google Drive)이 homelab worker node에서 돌고, cluster 밖 Google Cloud Monitoring uptime check가 공개 주소를 확인한다](../../images/system-architecture.drawio.svg)
 
 cluster는 upstream Kubernetes(kubeadm) 하나다. Google Cloud 서울 region의 VM 1대가 control plane만 맡고, Tailscale로 붙는 homelab 컴퓨터가 worker node다. 방문자 요청은 Cloudflare Tunnel로 cluster 안에 바로 들어오고 control plane을 거치지 않는다. 그림의 회색 점선은 아직 없는 것(later)이다. 구조 결정은 SPMP 8.1, 기술 근거는 12절에 있다.
 

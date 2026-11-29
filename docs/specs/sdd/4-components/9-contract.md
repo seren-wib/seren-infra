@@ -15,6 +15,7 @@
 | --- | --- | --- | --- |
 | container port | `route.port` | 숫자 | 블로그 SDD가 정함 |
 | readiness·liveness 경로 | manifest의 probe | HTTP 경로 | 블로그 SDD가 정함 |
+| cluster 밖 확인 경로 | `uptimeCheck.path` | 공개 hostname에서 200을 주고 `Cache-Control: no-store`인 경로 하나 (2026-11-30 추가) | 블로그 SDD가 정함 |
 | requests | manifest | CPU, memory (DR-10) | 블로그 SDD가 정함 |
 | 환경 변수와 Secret 이름 | `projects/<project>/manifests/*.sops.yaml` | Secret 이름과 key 이름은 평문(DR-3) | 블로그 SDD가 정함 |
 | image 이름과 tag 규칙 | `image.name`, `image.tagPattern` | GHCR 경로, 정규식 | `<코드 sha7>-<콘텐츠 hash7>` (12.1) |

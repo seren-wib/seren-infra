@@ -19,6 +19,7 @@
 | `route.service`, `route.port` | 문자열, 숫자 | `route`가 있으면 필수 | FR-16 |
 | `route.hostnamesFile` | 경로 | 이름이 `.sops.yaml`로 끝난다. 평문 hostname 칸은 schema에 없다 | DR-2 |
 | `route.accessLog`, `route.l7Flow` | 불리언 | 기본 false | FR-17, FR-18 |
+| `uptimeCheck.path` | 문자열 | `/`로 시작. `route`가 있으면 필수 | (SPMP 8.1의 uptime check 결정) |
 | `image.name`, `image.tagPattern` | 문자열 | `latest`와 맞는 패턴 금지 | DR-9, FR-31 |
 | `backup.path`, `backup.check`, `backup.schedule` | 문자열 | 셋 다 있거나 셋 다 없다 | FR-45, FR-46 |
 | `alerts.lastSuccess[]` | 객체 목록 | `metric`, `maxAge` 필수 | FR-41 |

@@ -1,6 +1,6 @@
 ## 2. 디렉터리 구조
 
-cluster 설정을 커밋하기 전의 목표 구조다. SRS와 SDD가 확정되기 전에는 `docs/`와 `.github/` 말고 아무것도 커밋하지 않는다 (SPMP 3). 폴더 이름은 Claude Opus 5.5가 정했다(개발자가 맡긴 작은 선택).
+cluster 설정을 커밋하기 전의 목표 구조다. SRS와 SDD가 확정되기 전에는 `docs/`와 `.github/` 말고 아무것도 커밋하지 않는다 (SPMP 3). 폴더 이름은 Claude Opus 5.5가 정했다(개발자가 맡긴 작은 선택). `tests/`, `tools/rehearsal/`, `package.json`, `worker-deploy.yml`은 STP가 쓰는 자리다 (2026-11-30 추가).
 
 ```
 seren-infra/
@@ -30,12 +30,15 @@ seren-infra/
   cloudflare/
     zone.yaml             # zone 기본값 선언 파일 (FR-19)
   tools/                  # 검사 스크립트: zone 차이, CIDR 겹침, manifest 정책 (FR-19, FR-35, NFR-13)
+    rehearsal/            #   STP 8 리허설 스크립트
+  tests/                  # 테스트 (STP): unit, policy, rules, cluster, fixtures
   spikes/<name>/          # 스파이크 코드 (3절)
   docs/
     specs/                # 단계 문서
     images/               # 시스템 아키텍처 그림
   .sops.yaml              # SOPS 규칙: 어느 경로를 어느 age 공개 키로 암호화하는지 (DR-3)
-  .github/workflows/      # CI 검사, Worker 배포, docs-sync
+  .github/workflows/      # check.yml(CI 검사), worker-deploy.yml(점검 Worker 배포), docs-sync
+  package.json            # 단위 테스트와 Worker 빌드 도구 (STP 1)
 ```
 
 - `bootstrap/`은 cluster가 없을 때 쓰는 것이라 Argo CD가 관리하지 않는다. 나머지는 전부 Argo CD가 `main`에서 읽는다.

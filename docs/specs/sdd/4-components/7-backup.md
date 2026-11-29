@@ -32,6 +32,7 @@
 
 - 경로: 새 cluster에 Velero를 같은 bucket(읽기 전용 `BackupStorageLocation`)으로 넣고 `velero restore create --from-backup <이름>`.
 - 처리: Argo CD가 레포에서 다시 만드는 것과 겹치는 resource는 Velero가 건너뛴다(이미 있으면 덮지 않음). 되살리는 순서와 시간은 SMP와 NFR-17 측정이 정한다.
+- 시험 cluster에 되살릴 때는 `cloudflared`와 Argo CD Image Updater를 replica 0으로 둔다. 실제 Tunnel에 connector로 붙거나 이 레포 `main`에 커밋하지 않게 하려는 것이다 (STP 8의 NFR-17 리허설). SMP의 복구 절차도 같다.
 
 #### 4.7.4 콘텐츠 백업 (FR-45, FR-46, FR-47)
 
@@ -45,6 +46,7 @@
 | 2 | `rclone sync <폴더> <remote>/current --backup-dir <remote>/changed/<날짜> --max-delete 50` | Job 실패. 50개 넘게 지우려 하면 rclone이 아무것도 지우지 않는다 |
 | 3 | 글 파일 수를 ConfigMap이 아니라 Drive의 `last-count` 파일에 쓰고, Pushgateway에 `content_backup_last_success_timestamp_seconds`를 push한다 (FR-47) | Job 실패 |
 
+- 스크립트는 지금 시각을 환경 변수 `BACKUP_NOW`(없으면 실제 현재 시각)로 받는다. 단위 테스트가 날짜 폴더 이름과 metric 값을 고정하려는 것이다 (STP 1.2).
 - 직전 성공 때 글 수는 Job 사이에 남아야 해서 Drive의 `last-count` 파일에 둔다. 노드 디스크에 두지 않는 것은 노드가 바뀌어도 이어지게 하려는 것이다.
 - 응답: Job `Complete`, Pushgateway metric 갱신.
 - 오류: 실패하면 metric이 갱신되지 않고 26시간 뒤 `LastSuccessTooOld`가 운영자에게 간다 (FR-41). Job 실패 자체도 alert한다(monitoring의 `JobFailed`).

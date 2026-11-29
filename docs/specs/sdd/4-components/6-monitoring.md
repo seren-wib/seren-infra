@@ -39,7 +39,7 @@ kube-prometheus-stack 하나로 Prometheus Operator, Prometheus, Alertmanager, n
 | `ControlPlaneMemoryHigh` | control plane 노드 memory 사용률 > 80% | 30분 | NFR-12 |
 | `LastSuccessTooOld` | `time() - <metric> > <contract 기준>` | 0 | FR-41 |
 | `JobFailed` | `kube_job_failed{condition="true"} > 0` (platform과 프로젝트 namespace) | 0 | FR-46 |
-| `ArgoAppUnhealthy` | Application health가 `Degraded`이거나 sync 실패 | 15분 | FR-28 |
+| `ArgoAppUnhealthy` | Application health가 `Degraded`이거나 sync 실패 | 15분 | FR-28 (적용이 실패한 것을 알린다. 이 alert에 딱 맞는 FR은 SRS에 없다) |
 
 - 숫자는 Claude Opus 5.5가 내고 개발자가 동의했다(협의 결정). kube-prometheus-stack 기본 rule(노드 NotReady 15분 같은 것)보다 짧게 잡은 것은 노드가 한두 대라 노드 하나가 곧 서비스 전부이기 때문이다. 첫 한 달 alert 수를 보고 고친다 (12.2).
 - `LastSuccessTooOld`의 metric 이름과 기준은 workload contract에서 받는다. 콘텐츠 백업은 `content_backup_last_success_timestamp_seconds`, 기준 26시간이다(하루 한 번 + 2시간 여유, 백업).
@@ -52,7 +52,7 @@ kube-prometheus-stack 하나로 Prometheus Operator, Prometheus, Alertmanager, n
 #### 4.6.5 homelab이 멈춘 것 알기
 
 - homelab이 한 대인 동안 그 노드가 멈추면 Prometheus와 Alertmanager도 같이 멈춰 alert가 나가지 않는다.
-- cluster 밖에서 Google Cloud Monitoring uptime check가 프로젝트의 공개 주소를 확인한다. 대상은 프로젝트마다 edge cache에 남지 않는 경로 하나다(contract의 readiness 경로처럼 `Cache-Control: no-store`인 것). homelab이 멈추면 점검 Worker가 503을 주므로 check가 실패한다. 실패하면 alert policy가 운영자 메일로 알린다. (개발자 결정, 12.1)
+- cluster 밖에서 Google Cloud Monitoring uptime check가 프로젝트의 공개 주소를 확인한다. 대상은 프로젝트마다 edge cache에 남지 않는 공개 경로 하나다(workload contract의 `uptimeCheck.path`). homelab이 멈추면 점검 Worker가 503을 주므로 check가 실패한다. 실패하면 alert policy가 운영자 메일로 알린다. (개발자 결정, 12.1)
 - 설정 자리: control plane과 같은 Google Cloud 프로젝트의 콘솔이다. 대상 hostname이 들어가므로 레포에 두지 않는다. checker는 최소 셋이다(Google Cloud 문서). 확인 간격과 무료 한도는 확인 전이다 (SPMP 4).
 - 못 잡는 것: 사이트는 응답하는데 Alertmanager만 멈춘 경우. 받아들였다 (SPMP 8.1). monitoring 이중화는 미룬 것이다 (SPMP 2.2.2).
 

@@ -7,7 +7,7 @@ kibotos-blog SDD 4.12(301a0e7)를 공용으로 바꾼 것이다. 대비 hostname
 | 책임 | 여러 프로젝트 hostname의 요청을 origin으로 그대로 넘기고, origin에 닿지 못한 응답만 그 프로젝트의 점검 응답(503)으로 바꾼다 |
 | 제공 인터페이스 | Cloudflare Worker 하나. route는 프로젝트마다 `<hostname>/*`. 프로젝트 설정 `workers/maintenance/projects/<project>/`. 순수 함수 `handle`, `isOriginDown`, `isPageRequest`, `pickLocale`, `maintenanceResponse`. FR-21 ~ FR-26 |
 | 의존 | 방문자 경로(Tunnel 뒤 origin), workload contract(프로젝트의 경로 패턴, 점검 HTML, 언어 규칙) |
-| 구현 모듈 | `workers/maintenance/src/index.ts`(얇은 껍데기), `handle.ts`(순수 함수), `projects.ts`(빌드 때 묶는 프로젝트 설정), `wrangler.toml`(route 없음) |
+| 구현 모듈 | `workers/maintenance/src/index.ts`(얇은 껍데기), `handle.ts`(순수 함수), `projects.ts`(빌드 때 묶는 프로젝트 설정), `wrangler.toml`(route 없음), `.github/workflows/worker-deploy.yml` |
 
 #### 4.4.1 구성
 
@@ -54,7 +54,7 @@ export default {
 
 #### 4.4.4 단위 테스트 자리
 
-`handle`은 `fetch`를 인자로 받아 가짜 응답으로 돌린다. FR-22 ~ FR-26의 검증이 전부 이 단위 테스트다. kibotos-blog STP 2.7의 7개를 새 FR ID로 옮기는 것은 STP 몫이다.
+`handle`은 `fetch`를 인자로 받아 가짜 응답으로 돌린다. FR-22 ~ FR-26의 검증이 전부 이 단위 테스트다. kibotos-blog STP 2.7의 FR 행 7개 중 블로그에 남는 FR-235(점검 HTML 내용)를 뺀 6개를 새 FR ID로 옮기는 것은 STP 몫이다.
 
 #### 4.4.5 시퀀스
 
