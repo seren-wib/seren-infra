@@ -4,8 +4,8 @@
 
 | 날짜 | 환경 | 확인 | 결과 |
 | --- | --- | --- | --- |
-| control plane VM을 만든 직후 | Google Cloud 서울 | Ubuntu Server 26.04 LTS image가 Compute Engine 공개 image에 있고, 고른 Kubernetes minor의 kubeadm, kubelet, containerd 패키지가 그 OS에 설치된다 (1.1) | 안 잼 |
-| control plane VM을 만든 직후 | control plane VM | 디스크 종류마다 `fio` fdatasync 99번째 백분위가 10 ms 미만인지 (SDD 3.1, SDD 12.2) | 안 잼 |
+| control plane VM을 만든 직후 | Google Cloud 서울 | Ubuntu Server 26.04 LTS image가 Compute Engine 공개 image에 있고, 고른 Kubernetes minor의 kubeadm, kubelet, containerd 패키지가 그 OS에 설치된다 (1.1) | 일부. image는 있다(2026-11-30, 그 image로 VM을 만들었다). 패키지 설치는 안 잼 |
+| control plane VM을 만든 직후 | control plane VM | 디스크 종류마다 `fio` fdatasync 99번째 백분위가 10 ms 미만인지 (SDD 3.1, SDD 12.2) | 통과 (2026-11-30). Balanced PD 2.21 ~ 2.28 ms, Standard PD 2.38 ~ 2.47 ms, 3회씩 6회 모두 10 ms 미만 (SDD 3.1) |
 | cluster 구축 뒤 | 모든 노드 | 노드 kernel이 고른 Cilium 버전의 요구(eBPF, kube-proxy 대체)를 채우고 `cilium status`가 오류 없다 | 안 잼 |
 | cluster 구축 뒤 | homelab ↔ control plane | Tailscale 경로 MTU와 Cilium MTU 1230에서 큰 packet이 조각나지 않는다. 직접 연결인지 DERP relay인지 (SDD 3.2, NFR-14) | 안 잼 |
 | cluster 구축 뒤 | homelab | 각 사이트 LAN 대역이 Pod CIDR `10.32.0.0/12`, Service CIDR `10.96.0.0/12`와 겹치지 않는다 (NFR-13, SDD 12.2) | 안 잼 |
@@ -17,4 +17,6 @@
 
 ### 5.1 발견
 
-아직 없다. 확인하다 문제가 나오면 번호를 붙여 적고, 설계를 바꾸면 SDD 12.1에 새 항목을 단다.
+확인하다 문제가 나오면 번호를 붙여 적고, 설계를 바꾸면 SDD 12.1에 새 항목을 단다. (2026-11-30 변경. 이전에는 앞에 "아직 없다."가 있었다)
+
+1. (2026-11-30, homelab 노트북에 SSH로 접속해 잼) 디스크는 SATA SSD 하나(238.5 GB)이고 partition은 EFI system partition 1 GiB와 `/` 237.4 GiB 둘이다(`/` 사용 14 GB). 3.5의 1과 SDD 4.1.6이 전제한 storage 전용 disk나 partition이 없다. 어떻게 둘지(`/`를 줄여 partition을 나누기, disk 더하기)는 3.5의 1을 하면서 정하고, 정하면 SDD 12.1에 항목을 단다. 같은 날 잰 것: 충전 한도는 kernel의 `charge_control_end_threshold`로 걸 수 있고 값은 80이다(그 값에서 실제로 충전이 멈추는지는 안 쟀다). 덮개는 logind 설정이 덮개 닫힘을 무시한다(덮개를 닫은 채 SSH가 유지되는지는 안 쟀다). 3.5의 1 상태 칸은 남은 확인이 끝난 뒤 고친다.

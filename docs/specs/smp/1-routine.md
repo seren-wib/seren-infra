@@ -51,7 +51,7 @@
 | 날짜 | 하는 일 | 누가 |
 | --- | --- | --- |
 | 2026-12-29 전 | 끝 (2026-11-30 확인). 지운 kibotos-blog Google Cloud 프로젝트에 콘텐츠 백업 OAuth client가 없었는지 본다. 개발자 Google 계정의 연결된 앱 목록(Google 계정으로 로그인 34개, 계정 액세스 권한 보유 10개)에 rclone이나 백업 client가 0개였고, kibotos-blog SIP 3.4의 순서 1(client 만들기)도 "안 함"이었다. client와 token이 만들어진 적이 없어 프로젝트를 복구하지 않는다 (2026-11-29 kibotos-blog `sdd/12-rationale.md:143`에서 옮김) | 개발자 확인, Claude |
-| 2027-02-13까지 | billing account를 체험에서 유료 계정으로 올린다. control plane은 체험 크레딧이 끝난(2027-02-28) 뒤에도 유지한다 (SPMP 8.1, SIP 3.2의 7) | 개발자 |
+| 2027-02-13까지 | 끝 (2026-11-30, 콘솔 결제 개요가 "유료 계정"). billing account를 체험에서 유료 계정으로 올린다. control plane은 체험 크레딧이 끝난(2027-02-28) 뒤에도 유지한다 (SPMP 8.1, SIP 3.2의 7) | 개발자 |
 | 2027-02-28 전 | Google Cloud worker VM을 붙였다면 크레딧이 끝난 뒤에도 유지할지 정한다 (SPMP 8.2) | 개발자 |
 | AWS 크레딧 만료일 전 | 만료일은 확인 전이다 (SPMP 3). EC2 worker를 유지할지, 빼고 지울지 정한다 | 개발자 |
 
