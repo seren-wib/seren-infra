@@ -26,7 +26,7 @@
 - 경로: Velero Schedule `daily`(cron `0 18 * * *` UTC = 03:00 KST).
 - 처리: Velero가 모든 resource를 tar로 묶어 bucket에 올리고, annotation이 달린 PV는 node-agent(DaemonSet)가 Kopia로 올린다.
 - 응답: `velero backup get`에 `Completed`. Velero metric `velero_backup_last_successful_timestamp`에 alert를 건다(26시간, monitoring의 `LastSuccessTooOld`와 같은 방식).
-- 오류: `PartiallyFailed`도 alert 대상이다.
+- 오류: `PartiallyFailed`도 alert 대상이다. 마지막 성공 시각이 갱신되지 않아 `VeleroBackupTooOld`가 된다 (2026-11-30, 12.1).
 
 #### 4.7.3 다른 cluster에 되살리기 (FR-44)
 
@@ -43,7 +43,7 @@
 | 순서 | 하는 일 | 실패하면 |
 | --- | --- | --- |
 | 1 | 검사 스크립트를 돈다. 블로그 규칙: 폴더가 있고 `category-tree.json`이 있고 `.mdx` 수가 직전 성공 때의 절반 이상 | Job 실패, rclone을 돌리지 않는다 (FR-46) |
-| 2 | `rclone sync <폴더> <remote>/current --backup-dir <remote>/changed/<날짜> --max-delete 50` | Job 실패. 50개 넘게 지우려 하면 rclone이 아무것도 지우지 않는다 |
+| 2 | `current/`에만 있는 파일 수를 세고 50개를 넘으면 멈춘다. 아니면 `rclone sync <폴더> <remote>/current --backup-dir <remote>/changed/<날짜> --max-delete 50` (2026-11-30 변경. 이전에는 `--max-delete 50`만 두고 "rclone이 아무것도 지우지 않는다"였다, 12.1) | Job 실패. 50개 넘게 지울 상황이면 `sync`를 돌리지 않는다 |
 | 3 | 글 파일 수를 ConfigMap이 아니라 Drive의 `last-count` 파일에 쓰고, Pushgateway에 `content_backup_last_success_timestamp_seconds`를 push한다 (FR-47) | Job 실패 |
 
 - 스크립트는 지금 시각을 환경 변수 `BACKUP_NOW`(없으면 실제 현재 시각)로 받는다. 단위 테스트가 날짜 폴더 이름과 metric 값을 고정하려는 것이다 (STP 1.2).
