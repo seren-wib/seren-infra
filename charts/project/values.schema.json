@@ -85,7 +85,7 @@
         "service": { "$ref": "#/definitions/dnsLabel" },
         "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
         "hostnamesFile": { "type": "string", "pattern": "\\.sops\\.yaml$" },
-        "accessLog": { "type": "boolean" },
+        "accessLog": { "type": "boolean", "const": false },
         "l7Flow": { "type": "boolean" }
       }
     },

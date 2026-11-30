@@ -20,4 +20,8 @@ describe("bootstrap/cilium/values.yaml", () => {
     const values = parse(readRepoFile("bootstrap/cilium/values.yaml"));
     expect(values.envoy.xdsMode).toBe("ads");
   });
+
+  it("FR-17 the cilium values turn off Gateway Envoy access log forwarding cluster-wide", () => {
+    expect(values().envoy?.log?.accessLogEnabled).toBe(false);
+  });
 });

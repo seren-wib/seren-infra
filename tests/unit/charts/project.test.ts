@@ -136,8 +136,13 @@ describe("charts/project", () => {
     ]);
   });
 
-  // FR-17 waits for SDD 3.3: how Cilium turns request records off per route is not known yet.
-  it.todo("FR-17 renders no access log setting unless accessLog is on");
+  it("FR-17 rejects route.accessLog true because Envoy access log is off cluster-wide", () => {
+    const out = spawnSync("helm", ["template", "test", chart, "-f", fixture("route"), "--set", "route.accessLog=true"], {
+      encoding: "utf8",
+    });
+    expect(out.status).not.toBe(0);
+    expect(out.stderr).toMatch(/accessLog/i);
+  });
 
   describe("build namespace", () => {
     const inNs = (docs: Doc[], ns: string) => docs.filter((d) => d.metadata.namespace === ns);

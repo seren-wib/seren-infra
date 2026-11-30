@@ -41,12 +41,12 @@ kind의 노드는 한 runner 안의 container라 사이트가 다른 노드, Tai
 
 Tunnel은 kind에 없다. 테스트는 Gateway `edge`의 Service에 `Host` 헤더를 붙여 cluster 안 시험 Pod에서 보낸다. hostname은 `test-<무작위>.invalid`처럼 실제로 없는 이름을 쓴다.
 
-(2026-11-30 진행: `fr-16`을 kind `cluster` job에 넣었다. 테스트는 `platform/gateway/gateway.yaml`을 적용하고 지우지 않는다(다른 Gateway 테스트와 같이 쓸 수 있고, 운영 cluster에서 실수로 돌려도 Gateway가 남는다). `fr-18`은 써서 kind에서 돌렸고 실패해 넣지 않았다(PR #67 첫 실행): Gateway를 거친 요청 뒤 `hubble observe --protocol http`가 `l7Flow: false` namespace에서 22건, `true`에서 44건이었다. 꺼도 남는 것은 Gateway Envoy의 요청 기록으로 보인다(추론, 4.3.5). FR-17을 끄는 방법(SDD 3.3)이 정해지기 전에는 위 FR-18 행의 "0건"을 만들 수 없다. `fr-16`의 `env=live` label은 안 달았다. 운영 cluster의 같은 확인은 STP 8 순서 2의 시험 hostname으로 한다. FR-18의 L7 policy는 Pod port를 고르므로 `route.port`는 Service port와 Pod port가 같아야 한다. `fr-17`은 SDD 3.3 스파이크 전이라 없다. kind 노드에는 `tailscaled`가 없어 `src_valid_mark`로 Gateway 요청이 503이 되던 것(SDD 12.1)은 kind에서 재현되지 않는다. 그 수정은 단위 테스트(2절)와 운영 cluster 측정이 본다)
+(2026-11-30 진행: `fr-16`을 kind `cluster` job에 넣었다. 테스트는 `platform/gateway/gateway.yaml`을 적용하고 지우지 않는다(다른 Gateway 테스트와 같이 쓸 수 있고, 운영 cluster에서 실수로 돌려도 Gateway가 남는다). `fr-18`은 써서 kind에서 돌렸고 실패해 넣지 않았다(PR #67 첫 실행): Gateway를 거친 요청 뒤 `hubble observe --protocol http`가 `l7Flow: false` namespace에서 22건, `true`에서 44건이었다. 꺼도 남는 것은 Gateway Envoy의 요청 기록이었다(3.3 실측으로 확인). `envoy.log.accessLogEnabled: false` 적용 뒤 `fr-17`과 `fr-18` kind 테스트는 후속 PR로 넣는다. `fr-16`의 `env=live` label은 안 달았다. 운영 cluster의 같은 확인은 STP 8 순서 2의 시험 hostname으로 한다. FR-18의 L7 policy는 Pod port를 고르므로 `route.port`는 Service port와 Pod port가 같아야 한다. kind 노드에는 `tailscaled`가 없어 `src_valid_mark`로 Gateway 요청이 503이 되던 것(SDD 12.1)은 kind에서 재현되지 않는다. 그 수정은 단위 테스트(2절)와 운영 cluster 측정이 본다)
 
 | 테스트 | SRS | 기대 |
 | --- | --- | --- |
 | `fr-16-route-sends-host-to-project-service` (`env=kind,live`) | FR-16 | 시험 namespace route의 hostname으로 보낸 요청에 그 namespace 시험 Service의 본문이 온다. 다른 hostname은 404다 |
-| `fr-17-access-log-off-leaves-no-gateway-log` (`env=kind`) | FR-17 | access log를 끈 시험 route에 요청 10개를 보낸 뒤 Gateway(Envoy) Pod 로그와 Hubble L7 flow에 그 hostname이 0줄이다. 켠 route는 10줄이다. 끄는 방법이 SDD 3.3 스파이크에서 정해진 뒤에 쓴다 |
+| `fr-17-access-log-off-leaves-no-gateway-log` (`env=kind`) | FR-17 | `envoy.log.accessLogEnabled: false` 상태에서 `l7Flow: false` 시험 route에 요청 10개를 보낸 뒤 Gateway(Envoy) Pod 로그와 Hubble L7 HTTP flow에 그 hostname이 0줄이다 (2026-11-30 변경. 이전에는 "켠 route는 10줄이다"가 있었으나 Cilium 1.20.5에서 Envoy access log는 cluster 전체 끔이고 프로젝트별 L7 관측은 `fr-18`이 본다, SDD 3.3·12.1) |
 | `fr-18-l7-flow-off-leaves-no-hubble-http-flow` (`env=kind`) | FR-18 | `l7Flow: false` 시험 namespace에 HTTP 요청 10개를 보낸 뒤 `hubble observe --namespace <ns> --protocol http`가 0건이다. `l7Flow: true` namespace는 10건 이상이다 |
 
 ### 3.4 GitOps
