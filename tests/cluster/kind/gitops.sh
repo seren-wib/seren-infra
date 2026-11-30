@@ -68,13 +68,15 @@ kubectl -n argocd create secret generic sops-age --from-file=keys.txt="$state/ag
 # Chart argo-cd 10.20.0 pulls ecr-public.aws.com/docker/library/redis:8.6.4-alpine.
 # Anonymous pulls of that registry returned 429, so the pod stayed ImagePullBackOff and
 # helm --wait failed on Deployment/argocd/argocd-redis (runs 46396692834, 46399933798).
-# mirror.gcr.io serves the same digest. Load it under the chart's name so kubelet
-# uses IfNotPresent and does not pull from public ECR.
+# mirror.gcr.io serves the same digest. Pull one platform: kind's ctr import
+# --all-platforms fails on the manifest list with "content digest ...: not found"
+# (run 46403058136). Load it under the chart's name so kubelet uses IfNotPresent
+# and does not pull from public ECR.
 redis_image="ecr-public.aws.com/docker/library/redis:8.6.4-alpine"
 mirror_image="mirror.gcr.io/library/redis:8.6.4-alpine"
 pulled=0
 for wait in 5 10 20 40; do
-  if docker pull "$mirror_image"; then
+  if docker pull --platform linux/amd64 "$mirror_image"; then
     pulled=1
     break
   fi
