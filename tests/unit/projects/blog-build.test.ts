@@ -1,4 +1,5 @@
-// The blog build Job is a template until it is listed from the root kustomization (NFR-26, DR-7, DR-8).
+// The blog build manifests are listed from the project kustomization, so Argo CD applies
+// blog-build-poll (NFR-26, DR-7, DR-8).
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -6,8 +7,9 @@ import { parse, parseAllDocuments } from "yaml";
 import { readRepoFile, repoRoot } from "../bootstrap/helpers";
 
 const BUILD = "projects/kibotos-blog/manifests/build";
-// The only image reference on kibotos-blog main 3e00f26 (Dockerfile).
-const NODE_IMAGE = "node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530";
+// kibotos-blog deploy/tools.Dockerfile plus /opt/kibotos-blog/deploy/build, loaded on the
+// content node. The build that produced bea1cfc-6387da4 ran this image.
+const TOOLS_IMAGE = "docker.io/library/kibotos-blog-tools:stage2";
 // Spike 3.4 ran this tag and did not record a digest.
 const BUILDKIT_IMAGE = "moby/buildkit:v0.35.1-rootless";
 // Blog SDD 10.2. No tag: push.sh appends it. latest-build is a second tag on this name.
@@ -150,15 +152,28 @@ describe("projects/kibotos-blog build manifests", () => {
     ]);
     expect(step.envFrom).toEqual([{ configMapRef: { name: "blog-build-env" } }]);
     expect(text(step)).toContain("/work/repo/deploy/build/build.sh");
+    // image.sh needs bash and node; the rootless BuildKit image has neither. The static
+    // merge runs in the build step, with the two previous images' static folders.
+    expect(text(step)).toContain("/work/repo/deploy/build/merge-static.mjs");
+    expect(text(step)).toContain("prev-1");
+    expect(text(step)).toContain("prev-2");
     expect(text(image)).toContain("--oci-worker-no-process-sandbox");
-    expect(text(image)).toContain("/work/repo/deploy/build/image.sh");
+    expect(text(image)).not.toContain("image.sh");
+    expect(text(image)).not.toContain("node ");
+    expect(text(image)).toContain('if [ -f "$STATE_DIR/skip" ]');
+    expect(text(image)).toContain("buildctl build");
+    // push.sh runs crane push on the tar, which reads a docker tarball.
+    expect(text(image)).toContain("type=docker,dest=");
+    for (const label of ["code-sha", "content-hash", "prev"]) {
+      expect(text(image)).toContain(`label:org.kibotos.${label}=`);
+    }
     expect(push.env).toEqual([{ name: "IMAGE", value: IMAGE }]);
     expect(text(push)).toContain("/work/repo/deploy/build/push.sh");
     expect(text(push)).toContain("HOME=/home/user");
     expect(hold.env.map((e: { name: string }) => e.name)).not.toContain("IMAGE");
 
     for (const container of [hold, fetch, step, push]) {
-      expect(container.image).toBe(NODE_IMAGE);
+      expect(container.image).toBe(TOOLS_IMAGE);
       expect(container.securityContext).toMatchObject({
         allowPrivilegeEscalation: false,
         readOnlyRootFilesystem: true,
@@ -252,7 +267,7 @@ describe("projects/kibotos-blog build manifests", () => {
     });
   });
 
-  it("NFR-26 blog-build-env lists key names only and the build folder adds no Role, Secret, or applied resource", () => {
+  it("NFR-26 blog-build-env lists key names only and the build folder adds no Role or plain Secret", () => {
     const [config] = docs(`${BUILD}/blog-build-env.yaml`);
     expect(config.kind).toBe("ConfigMap");
     expect(config.metadata).toMatchObject({ name: "blog-build-env", namespace: "kibotos-blog-build" });
@@ -272,6 +287,7 @@ describe("projects/kibotos-blog build manifests", () => {
     expect(kinds).not.toContain("ImageUpdater");
 
     const kustomization = parse(readRepoFile("projects/kibotos-blog/manifests/kustomization.yaml"));
-    expect(kustomization.resources ?? []).not.toEqual(expect.arrayContaining([expect.stringMatching(/^build\//)]));
+    // SDD 4.2 isolation: the same Application applies manifests/build/.
+    expect(kustomization.resources).toEqual(expect.arrayContaining(files().map((name) => `build/${name}`)));
   });
 });
