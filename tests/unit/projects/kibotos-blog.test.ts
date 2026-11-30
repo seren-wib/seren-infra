@@ -128,8 +128,10 @@ describe("projects/kibotos-blog workload", () => {
     expect(route.metadata.namespace).toBe(values.namespace);
     expect(route.spec.parentRefs).toEqual([{ name: "edge", namespace: "gateway" }]);
     expect(route.spec.rules).toEqual([{ backendRefs: [{ name: "blog", port: 80 }] }]);
-    expect(route.spec.hostnames).toHaveLength(1);
-    expect(route.spec.hostnames[0]).toMatch(/^ENC\[/);
+    expect(route.spec.hostnames).toHaveLength(2);
+    for (const hostname of route.spec.hostnames) {
+      expect(hostname).toMatch(/^ENC\[/);
+    }
     expect(route.sops).toBeDefined();
     expect(values.uptimeCheck).toEqual({ path: "/healthz.txt" });
     expect(values.image).toBeUndefined();
