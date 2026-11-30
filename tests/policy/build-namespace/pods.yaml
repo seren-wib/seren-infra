@@ -1782,3 +1782,47 @@ spec:
       secret:
         secretName: ghcr-push
   hostNetwork: true
+
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: init-image-mounts-a-secret
+  namespace: test-build-build
+spec:
+  automountServiceAccountToken: false
+  nodeSelector:
+    content: test-project
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  initContainers:
+    - name: image
+      image: example.org/buildkit:rootless
+      securityContext:
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Unconfined
+        appArmorProfile:
+          type: Localhost
+          localhostProfile: rootlesskit
+      volumeMounts:
+        - name: push
+          mountPath: /push
+          readOnly: true
+  containers:
+    - name: push
+      image: example.org/crane:1.0
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+  volumes:
+    - name: push
+      secret:
+        secretName: ghcr-push

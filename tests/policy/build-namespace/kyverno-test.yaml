@@ -21,6 +21,7 @@ results:
     resources:
       - image-apparmor-unconfined
       - image-mounts-a-secret
+      - init-image-mounts-a-secret
       - image-mounts-a-projected-secret
       - image-env-from-a-secret
       - image-env-from-all-of-a-secret

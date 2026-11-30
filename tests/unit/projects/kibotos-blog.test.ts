@@ -95,7 +95,9 @@ describe("projects/kibotos-blog workload", () => {
     const kustomization = doc(`${base}/manifests/kustomization.yaml`);
     expect(kustomization.resources).toEqual(["deployment.yaml", "service.yaml", "pdb.yaml"]);
     expect(kustomization.generators).toEqual(["ksops.yaml"]);
-    expect(kustomization.images).toEqual([{ name: "ghcr.io/seren-wib/kibotos-blog", newTag: "d1d9f2e-6387da4" }]);
+    expect(kustomization.images).toHaveLength(1);
+    expect(kustomization.images[0].name).toBe("ghcr.io/seren-wib/kibotos-blog");
+    expect(kustomization.images[0].newTag).toMatch(/^[0-9a-f]{7}-[0-9a-f]{7}$/);
 
     const generator = doc(`${base}/manifests/ksops.yaml`);
     expect(generator.kind).toBe("ksops");

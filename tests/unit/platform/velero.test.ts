@@ -23,6 +23,9 @@ describe("platform/velero", () => {
     expect(secret.metadata).toMatchObject({ name: "velero-gcs", namespace: "velero" });
     expect(secret.stringData.cloud).toMatch(/^ENC\[/);
     const location = gcs.find((d) => d.kind === "BackupStorageLocation");
+    expect(location.metadata.annotations?.["argocd.argoproj.io/sync-options"]).toBe(
+      "SkipDryRunOnMissingResource=true",
+    );
     expect(location.spec.objectStorage.bucket).toMatch(/^ENC\[/);
     expect(location.spec).toMatchObject({ provider: "gcp", default: true });
     const [repo] = docs("platform/velero/repo-credentials.sops.yaml");
