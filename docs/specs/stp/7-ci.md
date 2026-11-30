@@ -35,4 +35,4 @@ CI는 GitHub Actions의 GitHub 호스팅 runner다. 레포 파일과 runner 안 
 - 2026-11-30: `main`의 branch protection 필수 check는 `secrets`, `sops`, `cidr`, `manifests`, `unit`, `cluster`다. NFR-18이 요구하는 넷(secret scan, SOPS 검사, CIDR 검사, manifest 검사)이 앞의 넷이고, `unit`과 `cluster`를 더한다. SDD 11.1은 이 목록을 가리킨다 (2026-11-30 변경. 이전에는 "NFR-18과 SDD 11.1이 요구하는 넷"이었다. SDD 11.1이 여섯을 이 절로 넘겼다). 버린 것: 넷만 걸기 (실패하는 테스트가 있는 채로 머지돼 TDD 순서가 지켜지는지 CI가 보지 못한다). 이유: 테스트 용이성, 유지보수성. `cluster`가 너무 길면 이 결정을 다시 본다. (Claude Opus 5.5 제안, 협의 전)
 - `zone`은 필수가 아니다. zone 설정은 대시보드에서 바뀌므로 PR과 상관없이 실패할 수 있다. 실패는 매일 실행의 알림으로 본다.
 - Image Updater의 deploy key만 bypass 목록에 넣는다 (SDD 4.5.5).
-- branch protection은 `main` ruleset으로 활성화했다. 현재 필수 check는 `unit`과 `sops`(strict)이고, Image Updater의 `DeployKey`만 bypass 목록에 들어 있다. 나머지 `secrets`, `cidr`, `manifests`, `cluster`는 해당 workflow·도구와 함께 추가할 예정이다 (2026-11-30 변경. 이전에는 설정 전이었다).
+- branch protection은 `main` ruleset으로 활성화했다. 필수 check는 처음에 `unit`과 `sops`(strict)였고 2026-12-01 `manifests`, `cluster`를 더했다(strict). Image Updater의 `DeployKey`만 bypass 목록에 들어 있다. 나머지 `secrets`, `cidr`은 그 job이 `check.yml`에 생긴 뒤 더한다 (2026-12-01 변경) (2026-11-30 변경. 이전에는 설정 전이었다).

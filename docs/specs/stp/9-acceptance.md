@@ -23,7 +23,7 @@
 - ☐ 운영 접근 (FR-48, FR-49): (2026-11-30 부분 완료) 8절 순서 14. tailnet SSH·kube-apiserver 200 확인, tailnet 차단·외부 회선 SSH 차단 리허설 기록은 미완.
 - ☐ 비용 (NFR-15, NFR-16): (2026-11-30 부분 완료) 8절 순서 15. Google Cloud budget ₩52,295(50/90/100% 알림) 설정, AWS 무료 플랜·크레딧 확인. 블로그 전환 뒤 7일 Workers 하루 요청 수는 2026-12-07 확인 예정.
 - ☐ control plane memory (NFR-12): (2026-11-30 측정 중) 8절 순서 16. monitoring 배포 직후 64.9% 확인, 7일 최댓값 측정 중.
-- ☐ branch protection (NFR-18, NFR-5): (2026-11-30 부분 완료) 8절 순서 17. `main` ruleset 활성, 현재 필수 check는 `unit`·`sops`이고 `DeployKey` bypass 적용, self-hosted runner 0개. `secrets`, `cidr`, `manifests`, `cluster`는 추후 추가.
+- ☐ branch protection (NFR-18, NFR-5): (2026-11-30 부분 완료) 8절 순서 17. `main` ruleset 활성, 필수 check는 `unit`·`sops`였고 2026-12-01 `manifests`·`cluster`를 더했다(strict). `DeployKey` bypass 적용, self-hosted runner 0개. `secrets`, `cidr`은 job이 생긴 뒤 추가.
 - ☑ workload 권한 (NFR-20 ~ NFR-23): (2026-11-30) PR #62·#66·#80·#106으로 Kyverno CLI `tests/policy/` 통과(33/33+·CI `manifests` 13/13), `namespace-pod-security`·`build-namespace-pods` VAP(`initContainers` 포함) 적용, server dry-run으로 `privileged`·`nodeName`·`AppArmor Unconfined` Pod 거절 확인, 프로젝트별 `AppProject` destination 격리 완료.
 - ☐ 취약점 (NFR-24, NFR-25): CI `audit` job 미구현, 8절 순서 20 미실행.
 - ☐ 노드 하나가 빠질 때 (NFR-7, NFR-8): 8절 순서 18. 두 번째 worker를 붙일 때까지 미룬다 (SRS 7.1).
