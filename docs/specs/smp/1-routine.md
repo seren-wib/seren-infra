@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | Kubernetes minor (kubeadm, kubelet, kubectl) | 새 minor가 나온 뒤 3개월 안에 하나씩 올리고, 운영 버전이 최신 minor보다 둘 이상 뒤처지지 않게 한다. kubeadm은 한 번에 한 minor씩만 올린다 (SPMP 5) (Claude Opus 5.5 결정, 개발자 위임) | control plane: apt hold를 풀고 kubeadm만 올림 → `kubeadm upgrade plan` → `kubeadm upgrade apply v<버전>` → kubelet·kubectl 올림, 재시작 → hold. worker마다: `kubectl drain` → kubeadm 올림 → `kubeadm upgrade node` → kubelet 올림, 재시작 → `kubectl uncordon`. control plane을 올리는 동안 떠 있는 workload는 계속 응답한다 (NFR-9) | STP 5 전부, STP 8 순서 10. CI kind node image를 같은 버전으로 |
 | Cilium | Kubernetes minor를 올리기 전, 그 minor를 지원하는 버전으로 | `bootstrap/cilium/values.yaml`의 chart 버전을 올린 PR → 운영자가 `helm upgrade`. Cilium 문서의 upgrade 전 점검(`cilium preflight`)을 먼저 | SDD 3.2(MTU), SDD 3.3(Gateway 응답 코드, 요청 기록), STP 8 순서 2, 4, 12, 13 |
-| Argo CD, KSOPS, Image Updater | minor마다, 보안 patch는 나온 주 | `platform/argocd/` chart 버전 PR. Argo CD가 자기를 갱신한다 | STP 8 순서 3, 11 |
+| Argo CD, KSOPS, Image Updater | minor마다, 보안 patch는 나온 주 | `platform/argocd/` chart 버전 PR. Argo CD가 자기를 갱신한다. Image Updater는 `--interval=2m`으로 GHCR tag를 확인해 `ImageUpdater` CR의 `writeBackConfig`(`method: git`)로 `main`에 write-back한다 (2026-11-30 추가) | STP 8 순서 3, 11 |
 | kube-prometheus-stack, Pushgateway | 분기마다 (Claude Opus 5.5 결정, 개발자 위임) | `platform/monitoring/` chart 버전 PR. CRD는 chart가 자동으로 올리지 않으므로 release note의 CRD 단계를 먼저 | `npm run test:rules`, STP 8 순서 6, 7 |
 | Velero | minor마다 | `platform/velero/` chart 버전 PR. plugin(`velero-plugin-for-gcp`)을 같은 표의 짝 버전으로 | STP 8 순서 8, 9 |
 | `cloudflared`, `rclone/rclone` image | 분기마다, 보안 patch는 나온 주 (Claude Opus 5.5 결정, 개발자 위임) | manifest의 tag를 올린 PR | `cloudflared`: STP 8 순서 2, 10. rclone: STP 8 순서 8 |
@@ -59,6 +59,8 @@
 
 | 일 | 주기 | 절차 |
 | --- | --- | --- |
+| Velero 일일 백업 | 매일 03:00 KST (18:00 UTC) | `platform/velero/schedule.yaml`의 `daily` schedule(`0 18 * * *`, TTL 720h, `defaultVolumesToFsBackup: false`)로 돈다. annotation이 있는 PV만 file system backup에 들어간다 (2026-11-30 추가) |
+| 콘텐츠 백업 (`content-backup`) | 매일 04:00 Asia/Seoul | `platform/backup-content/cronjob.yaml`(`0 4 * * *`, `timeZone: Asia/Seoul`, `suspend: false`)로 돈다. homelab 노드의 `/srv/local-path/content/kibotos-blog`를 Drive `current/`와 맞춘다 (2026-11-30 추가) |
 | 백업 복구 연습 | 6개월마다와 Velero·Argo CD major를 올린 뒤 (Claude Opus 5.5 결정, 개발자 위임) | STP 8 순서 9(시험 cluster에 되살리기)와 SIP 4.2의 콘텐츠 되살리기를 돈다. 걸린 시간을 STP 9에 이어 적는다. 시험 cluster 주의는 3.2의 첫 항목 |
 | 백업 알림 | 상시 | Velero `velero_backup_last_successful_timestamp`와 콘텐츠 백업 `content_backup_last_success_timestamp_seconds`가 26시간보다 오래되면 메일이 온다 (FR-41, SDD 4.7.2). 받으면 3.1. kibotos-blog가 미뤘던 백업 알림은 이것으로 대신한다 (2026-11-29 kibotos-blog `sdd/4-components/9-deploy.md:187`에서 옮김) |
 | Drive `changed/` 정리 | 매달 첫 주 (Claude Opus 5.5 결정, 개발자 위임) | `changed/<날짜>/` 중 90일이 지난 폴더를 운영자가 `rclone purge`로 지운다. 지우기 전에 `rclone lsf --dirs-only`로 지울 목록을 본다. 90일은 Velero 보관 30일보다 길게, Drive 무료 용량을 넘지 않게 고른 안이다. 잰 값이 아니다 (2026-11-29 kibotos-blog `sdd/4-components/9-deploy.md:188`에서 옮김) |

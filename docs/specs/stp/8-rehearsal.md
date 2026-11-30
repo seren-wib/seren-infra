@@ -29,3 +29,11 @@
 | 20 | 취약점 검사가 실패를 내는지 (NFR-24, NFR-25) (2026-11-30 추가) | 같은 레포 브랜치에서 high 권고가 알려진 옛 npm 패키지 버전을 고정한 lockfile과, 수정판 있는 critical 취약점이 알려진 옛 image를 쓰는 시험 manifest를 넣은 PR을 열고 `audit` 작업을 본다. 확인 뒤 PR을 닫고 브랜치를 지운다 | `npm audit`과 Trivy가 각각 그 패키지와 image를 이름으로 보고하며 실패한다. 되돌린 `main`의 `audit`은 통과한다. 쓴 패키지 버전, image, 권고 ID를 적는다 | PR 승인 |
 
 - (2026-11-30) 순서 4에 FR-52, FR-53, NFR-19를 더했다. 이전에는 인수 항목이 "FR-21 ~ FR-26, UC-7"이었고 확인이 "화면 주소는 503과 설정의 HTML이고"로 시작했다. kibotos-blog STP 8 순서 8(점검 화면, 그쪽 FR-232 ~ FR-236, NFR-33)이 이 순서로 왔다.
+- (2026-11-30 추가) 2026-11-30까지 완료한 리허설 실측 요약(상세 판정과 미결은 9절):
+  - 순서 2 (Tunnel): PR #73(404 5/5) → PR #74(200 5/5), `--protocol http2` 고정(PR #76, ready 11초·2초, quic 에러 0건), production hostname 사전 추가(PR #104, connector 2개 `2026.11.2`).
+  - 순서 4 (점검 Worker, NFR-19): PR #78(`envoy.xdsMode: ads`) 적용 뒤 `test-smoke` replica 0에서 503 6건 **0.62 ~ 0.92초**(NFR-19 5초 통과), 화면 3/3·언어 일치, 비화면 3/3 0 byte, `Retry-After: 60`, `Cache-Control: no-store`, 복구 뒤 200 3/3(0.67 ~ 0.97초). (`wrangler dev` 예외 시험과 브라우저 "다시 시도" 클릭은 미실행).
+  - 순서 6 (alert 전송): 시험 alert → 운영자 Gmail 도착 **31초**(실패 0건).
+  - 순서 8 (백업): Velero `daily-first` `Completed` 573/573(7초, bucket 3,500,717 bytes)·시험 ns 복구 `Completed` 5/5(3초). PV 복구 시험(PR #72 후) backup `Completed` 16/16(**13초**, PodVolumeBackup 52,428,821 bytes)·restore `Completed` 8/8(Restore **16초**, 대기 포함 19초, 파일 4개 hash 일치). 실제 콘텐츠 첫 백업 `content-backup-first` Complete **9m53s**(35.641 MiB, 209 posts), Drive `current/` **808/808** matching(0 differences), Pushgateway metric 갱신.
+  - 순서 13 (요청 기록, FR-17/18): PR #79(`envoy.log.accessLogEnabled=false`, `route.accessLog: const false`) 적용 뒤 공개 시험 hostname 10건 200 10/10, Envoy access log 0건, `l7Flow: false` Hubble HTTP flow 0건(`l7Flow: true` 임시 CNP 2건 요청에서 Hubble HTTP 4건·Envoy 로그 0건 확인).
+  - 순서 17 (branch protection): `main` ruleset 활성(`unit`, `sops` 필수, 2026-12-01 `manifests`, `cluster` 추가, `DeployKey` bypass), self-hosted runner 0개.
+  - 순서 19 (cluster 밖 확인): Google Cloud Monitoring uptime check·메일 alert policy 생성 완료(`test-smoke` 및 블로그 운영 hostname `/healthz.txt`). (`test-smoke` 간헐 실패 원인 조사 중).
