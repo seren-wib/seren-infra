@@ -1,0 +1,5 @@
+apiVersion: v2
+name: appproject
+description: Isolated Argo CD AppProject for one projects/<project>/ folder (DR-6, NFR-23, NFR-26)
+type: application
+version: 0.1.0

@@ -38,9 +38,15 @@ revert() {
 
 # Ask Argo CD to read the repository now instead of on its 3 minute poll (STP 3.4).
 refresh() {
-  kubectl -n argocd annotate applicationset projects argocd.argoproj.io/application-set-refresh=true --overwrite >/dev/null
-  if [ -n "${1:-}" ] && kubectl -n argocd get application "$1" >/dev/null 2>&1; then
-    kubectl -n argocd annotate application "$1" argocd.argoproj.io/refresh=hard --overwrite >/dev/null
+  for set in project-appprojects projects; do
+    kubectl -n argocd annotate applicationset "$set" argocd.argoproj.io/application-set-refresh=true --overwrite >/dev/null
+  done
+  if [ -n "${1:-}" ]; then
+    for app in "appproject-$1" "$1"; do
+      if kubectl -n argocd get application "$app" >/dev/null 2>&1; then
+        kubectl -n argocd annotate application "$app" argocd.argoproj.io/refresh=hard --overwrite >/dev/null
+      fi
+    done
   fi
 }
 

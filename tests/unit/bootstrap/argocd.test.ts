@@ -17,7 +17,7 @@ const values = () => parse(readRepoFile("bootstrap/argocd/values.yaml"));
 const repoURL = "https://github.com/seren-wib/seren-infra";
 const appProjectChart = join(repoRoot, "charts/appproject");
 const renderAppProject = (name: string, url = repoURL) =>
-  spawnSync("helm", ["template", `appproject-${name}`, appProjectChart, "--set", `name=${name}`, "--set", `repoURL=${url}`], {
+  spawnSync("helm", ["template", "test", appProjectChart, "--set", `name=${name}`, "--set", `repoURL=${url}`], {
     encoding: "utf8",
   });
 
@@ -168,15 +168,15 @@ describe("Argo CD setup", () => {
   });
 
   it("DR-6, NFR-26 charts/appproject rejects platform namespaces, -build names and invalid names", () => {
+    const schema = JSON.parse(readRepoFile("charts/appproject/values.schema.json"));
+    const forbidden: string[] = schema.properties.name.not.anyOf.find((c: any) => Array.isArray(c.enum))?.enum ?? [];
     const platformDirs = readdirSync(join(repoRoot, "platform"), { withFileTypes: true })
       .filter((e) => e.isDirectory())
       .map((e) => e.name);
     for (const ns of new Set([...expectedPlatformNamespaces, ...platformDirs])) {
-      const res = renderAppProject(ns);
-      expect(res.status, `platform namespace ${ns} must be rejected`).not.toBe(0);
-      expect(res.stderr, `platform namespace ${ns} schema error`).toMatch(/schema/i);
+      expect(forbidden, `charts/appproject schema missing platform namespace ${ns}`).toContain(ns);
     }
-    for (const bad of ["kibotos-blog-build", "-build", "UPPER", "a".repeat(56)]) {
+    for (const bad of ["argocd", "monitoring", "kibotos-blog-build", "-build", "UPPER", "a".repeat(56)]) {
       const res = renderAppProject(bad);
       expect(res.status, `bad name ${bad} must be rejected`).not.toBe(0);
       expect(res.stderr, `bad name ${bad} schema error`).toMatch(/schema/i);

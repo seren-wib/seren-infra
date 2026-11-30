@@ -1,5 +1,49 @@
-# One Application per folder (SDD 4.5.1, 4.5.2). selfHeal is off so a direct change shows as
-# OutOfSync instead of being overwritten (FR-29, DR-1).
+# One isolated AppProject and one Application per projects/<project>/ folder (SDD 4.5.1, 4.5.2, DR-6).
+# selfHeal is off so a direct change shows as OutOfSync instead of being overwritten (FR-29, DR-1).
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: project-appprojects
+  namespace: argocd
+  annotations:
+    # The root Application never prunes this set; deleting it would delete every project AppProject generator.
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/seren-wib/seren-infra
+        revision: main
+        directories:
+          - path: projects/*
+  template:
+    metadata:
+      name: "appproject-{{ .path.basename }}"
+      # No resources-finalizer: removing a project folder deletes both Applications at once, and
+      # removing the AppProject before the project Application finishes pruning would block its
+      # finalizer. A leftover AppProject permits only its own deleted <project> and <project>-build.
+    spec:
+      project: appprojects
+      source:
+        repoURL: https://github.com/seren-wib/seren-infra
+        targetRevision: main
+        path: charts/appproject
+        helm:
+          releaseName: "{{ .path.basename }}"
+          parameters:
+            - name: name
+              value: "{{ .path.basename }}"
+            - name: repoURL
+              value: https://github.com/seren-wib/seren-infra
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: argocd
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: false
+---
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -24,7 +68,7 @@ spec:
       finalizers:
         - resources-finalizer.argocd.argoproj.io
     spec:
-      project: projects
+      project: "project-{{ .path.basename }}"
       sources:
         # Namespace template (FR-8). The values file sits next to the manifests.
         - repoURL: https://github.com/seren-wib/seren-infra

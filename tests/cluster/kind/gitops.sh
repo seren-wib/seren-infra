@@ -74,6 +74,8 @@ for file in platform/argocd/projects.yaml platform/argocd/applicationsets.yaml; 
   sed "s#https://github.com/seren-wib/seren-infra#$gitea_url#g" "$file" > "$state/$(basename "$file")"
 done
 kubectl apply -f "$state/projects.yaml"
-# Only the projects set: platform/ is not in the Gitea repository.
-kubectl apply -f <(awk 'BEGIN{RS="---\n"} /name: projects\n/' "$state/applicationsets.yaml")
+kubectl apply -f platform/argocd/build-namespace-pods.yaml
+kubectl apply -f platform/argocd/namespace-pod-security.yaml
+# Only the project sets: platform/ is not in the Gitea repository.
+kubectl apply -f <(awk 'BEGIN{RS="---\n"; ORS="---\n"} /name: (project-appprojects|projects)\n/' "$state/applicationsets.yaml")
 echo "gitops ready"

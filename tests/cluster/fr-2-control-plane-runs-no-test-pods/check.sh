@@ -8,7 +8,32 @@ if [ "${1:-}" = cleanup ]; then kubectl -n "$ns" delete deploy test-fr2 --ignore
 taints=$(kubectl get nodes -l node-role.kubernetes.io/control-plane -o jsonpath='{range .items[*]}{range .spec.taints[*]}{.key}:{.effect}{"\n"}{end}{end}')
 echo "$taints" | grep -qx 'node-role.kubernetes.io/control-plane:NoSchedule' || fail "control plane taint missing: $taints"
 
-kubectl -n "$ns" create deployment test-fr2 --image=registry.k8s.io/pause:3.10 --replicas=3 >/dev/null
+kubectl apply -f - >/dev/null <<EOF
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: test-fr2
+  namespace: $ns
+spec:
+  replicas: 3
+  selector:
+    matchLabels: { app: test-fr2 }
+  template:
+    metadata:
+      labels: { app: test-fr2 }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: pause
+          image: registry.k8s.io/pause:3.10
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+EOF
 kubectl -n "$ns" rollout status deploy/test-fr2 --timeout=120s >/dev/null
 control_planes=$(kubectl get nodes -l node-role.kubernetes.io/control-plane -o jsonpath='{.items[*].metadata.name}')
 placed=$(kubectl -n "$ns" get pods -l app=test-fr2 -o jsonpath='{.items[*].spec.nodeName}')
