@@ -10,7 +10,7 @@ CI는 GitHub Actions의 GitHub 호스팅 runner다. 레포 파일과 runner 안 
 
 ### 7.1 작업
 
-워크플로 파일은 `.github/workflows/check.yml`(검사), `.github/workflows/worker-deploy.yml`(Worker 배포), 이미 있는 `docs-sync.yml` 셋이다. `check.yml`에서는 `unit`, `manifests`, `sops`, `cluster`, `zone` 5개 작업이 구현돼 PR #82 ~ #106에서 5/5 통과했고, 실측 시간은 `unit` 19 ~ 40초, `manifests` 6 ~ 11초, `sops` 10 ~ 15초, `zone` 4 ~ 8초, `cluster` 5분 54초 ~ 6분 14초다 (`secrets`, `cidr`, `audit`는 아직 `check.yml`에 추가 전이다) (2026-11-30 변경. 이전에는 "1 ~ 6과 9는 같이 돌고 6만 오래 걸린다. 작업마다 걸리는 시간은 아직 안 쟀다"였다).
+워크플로 파일은 `.github/workflows/check.yml`(검사), `.github/workflows/worker-deploy.yml`(Worker 배포), 이미 있는 `docs-sync.yml` 셋이다. `check.yml`에서는 `unit`, `manifests`, `sops`, `cluster`, `zone` 5개 작업이 구현돼 PR #82 ~ #106 중 check가 돈 PR 13개에서 작업마다 13/13 통과했고, 실측 시간(GitHub Actions job 시작·끝 시각)은 `unit` 18 ~ 40초, `manifests` 5 ~ 11초, `sops` 10 ~ 17초, `zone` 3 ~ 8초, `cluster` 5분 22초 ~ 6분 37초다 (`secrets`, `cidr`, `audit`는 아직 `check.yml`에 추가 전이다) (2026-11-30 변경. 이전에는 "1 ~ 6과 9는 같이 돌고 6만 오래 걸린다. 작업마다 걸리는 시간은 아직 안 쟀다"였다).
 
 1. `secrets`: gitleaks (NFR-3), `npm run check:addresses` (NFR-3, DR-2), `npm run check:workflows` (NFR-5). `check:addresses`의 hostname 검사는 GitHub Actions secret `HOSTNAME_DENYLIST`를 읽는다. fork PR에는 secret이 없어 그 부분만 건너뛰고 `main` push에서 다시 본다 (2026-11-30 추가). gitleaks는 PR에서 그 PR의 커밋 범위를, `main` push에서 전체 이력을 본다. checkout은 `fetch-depth: 0`이다.
 2. `sops`: `npm run check:sops` (NFR-4, DR-3)와 age 비밀 키 검사 (FR-30). 둘 다 `tools/sops-check/`의 한 명령이다 (2026-11-30 변경. 이전에는 키 검사를 따로 적었다)
@@ -35,4 +35,4 @@ CI는 GitHub Actions의 GitHub 호스팅 runner다. 레포 파일과 runner 안 
 - 2026-11-30: `main`의 branch protection 필수 check는 `secrets`, `sops`, `cidr`, `manifests`, `unit`, `cluster`다. NFR-18이 요구하는 넷(secret scan, SOPS 검사, CIDR 검사, manifest 검사)이 앞의 넷이고, `unit`과 `cluster`를 더한다. SDD 11.1은 이 목록을 가리킨다 (2026-11-30 변경. 이전에는 "NFR-18과 SDD 11.1이 요구하는 넷"이었다. SDD 11.1이 여섯을 이 절로 넘겼다). 버린 것: 넷만 걸기 (실패하는 테스트가 있는 채로 머지돼 TDD 순서가 지켜지는지 CI가 보지 못한다). 이유: 테스트 용이성, 유지보수성. `cluster`가 너무 길면 이 결정을 다시 본다. (Claude Opus 5.5 제안, 협의 전)
 - `zone`은 필수가 아니다. zone 설정은 대시보드에서 바뀌므로 PR과 상관없이 실패할 수 있다. 실패는 매일 실행의 알림으로 본다.
 - Image Updater의 deploy key만 bypass 목록에 넣는다 (SDD 4.5.5).
-- branch protection은 `main` ruleset(id `28355351`)으로 활성화했다. 현재 필수 check는 `unit`과 `sops`(strict)이고, Image Updater의 `DeployKey`만 bypass 목록에 들어 있다. 나머지 `secrets`, `cidr`, `manifests`, `cluster`는 해당 workflow·도구와 함께 추가할 예정이다 (2026-11-30 변경. 이전에는 설정 전이었다).
+- branch protection은 `main` ruleset으로 활성화했다. 현재 필수 check는 `unit`과 `sops`(strict)이고, Image Updater의 `DeployKey`만 bypass 목록에 들어 있다. 나머지 `secrets`, `cidr`, `manifests`, `cluster`는 해당 workflow·도구와 함께 추가할 예정이다 (2026-11-30 변경. 이전에는 설정 전이었다).

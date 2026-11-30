@@ -35,5 +35,5 @@
   - 순서 6 (alert 전송): 시험 alert → 운영자 Gmail 도착 **31초**(실패 0건).
   - 순서 8 (백업): Velero `daily-first` `Completed` 573/573(7초, bucket 3,500,717 bytes)·시험 ns 복구 `Completed` 5/5(3초). PV 복구 시험(PR #72 후) backup `Completed` 16/16(**13초**, PodVolumeBackup 52,428,821 bytes)·restore `Completed` 8/8(Restore **16초**, 대기 포함 19초, 파일 4개 hash 일치). 실제 콘텐츠 첫 백업 `content-backup-first` Complete **9m53s**(35.641 MiB, 209 posts), Drive `current/` **808/808** matching(0 differences), Pushgateway metric 갱신.
   - 순서 13 (요청 기록, FR-17/18): PR #79(`envoy.log.accessLogEnabled=false`, `route.accessLog: const false`) 적용 뒤 공개 시험 hostname 10건 200 10/10, Envoy access log 0건, `l7Flow: false` Hubble HTTP flow 0건(`l7Flow: true` 임시 CNP 2건 요청에서 Hubble HTTP 4건·Envoy 로그 0건 확인).
-  - 순서 17 (branch protection): `main` ruleset(`28355351`) 활성(`unit`, `sops` 필수, `DeployKey` bypass), self-hosted runner 0개.
+  - 순서 17 (branch protection): `main` ruleset 활성(`unit`, `sops` 필수, `DeployKey` bypass), self-hosted runner 0개.
   - 순서 19 (cluster 밖 확인): Google Cloud Monitoring uptime check·메일 alert policy 생성 완료(`test-smoke` 및 블로그 운영 hostname `/healthz.txt`). (`test-smoke` 간헐 실패 원인 조사 중).
