@@ -104,7 +104,7 @@ spec:
       message: AppArmor Localhost rootlesskit is allowed only on the image container, Unconfined nowhere
     # The registry token goes to a separate push container; BuildKit runs code from the build (spike 3.4).
     - expression: >-
-        object.spec.containers.all(c, c.name != "image" ||
+        variables.containers.all(c, c.name != "image" ||
           ((!has(c.env) || c.env.all(e, !has(e.valueFrom) || !has(e.valueFrom.secretKeyRef))) &&
            (!has(c.envFrom) || c.envFrom.all(e, !has(e.secretRef))) &&
            (!has(c.volumeMounts) || !has(object.spec.volumes) || c.volumeMounts.all(m,
