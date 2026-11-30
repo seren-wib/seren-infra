@@ -1,8 +1,11 @@
+import { spawnSync } from "node:child_process";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse, parseAllDocuments } from "yaml";
-import { readRepoFile } from "./helpers";
+import { readRepoFile, repoRoot } from "./helpers";
 
-type Doc = { kind: string; metadata: { name: string }; spec: any };
+type Doc = { kind: string; metadata: { name: string; namespace?: string; annotations?: Record<string, string> }; spec: any };
 
 const docs = (path: string): Doc[] => parseAllDocuments(readRepoFile(path)).map((d) => d.toJS() as Doc);
 const find = (path: string, kind: string, name: string) => {
@@ -12,9 +15,50 @@ const find = (path: string, kind: string, name: string) => {
 };
 const values = () => parse(readRepoFile("bootstrap/argocd/values.yaml"));
 const repoURL = "https://github.com/seren-wib/seren-infra";
+const appProjectChart = join(repoRoot, "charts/appproject");
+const renderAppProject = (name: string, url = repoURL) =>
+  spawnSync("helm", ["template", `appproject-${name}`, appProjectChart, "--set", `name=${name}`, "--set", `repoURL=${url}`], {
+    encoding: "utf8",
+  });
+
+const expectedPlatformNamespaces = [
+  "argocd",
+  "backup",
+  "backup-content",
+  "cilium-secrets",
+  "cloudflared",
+  "default",
+  "gateway",
+  "kube-node-lease",
+  "kube-public",
+  "kube-system",
+  "local-path-storage",
+  "monitoring",
+  "storage",
+  "velero",
+];
 
 describe("Argo CD setup", () => {
-  it("FR-27 the projects ApplicationSet makes one Application per projects folder", () => {
+  it("FR-27 the projects ApplicationSet makes one isolated Application per projects folder", () => {
+    const appProjects = find("platform/argocd/applicationsets.yaml", "ApplicationSet", "project-appprojects");
+    expect(appProjects.spec.goTemplate).toBe(true);
+    expect(appProjects.spec.generators[0].git).toEqual({
+      repoURL,
+      revision: "main",
+      directories: [{ path: "projects/*" }],
+    });
+    const projApp = appProjects.spec.template;
+    expect(projApp.metadata.name).toBe("appproject-{{ .path.basename }}");
+    expect(projApp.metadata.finalizers).toBeUndefined();
+    expect(projApp.spec.project).toBe("appprojects");
+    expect(projApp.spec.source.repoURL).toBe(repoURL);
+    expect(projApp.spec.source.path).toBe("charts/appproject");
+    expect(projApp.spec.source.helm.parameters).toEqual([
+      { name: "name", value: "{{ .path.basename }}" },
+      { name: "repoURL", value: repoURL },
+    ]);
+    expect(projApp.spec.destination).toEqual({ server: "https://kubernetes.default.svc", namespace: "argocd" });
+
     const set = find("platform/argocd/applicationsets.yaml", "ApplicationSet", "projects");
     expect(set.spec.goTemplate).toBe(true);
     const git = set.spec.generators[0].git;
@@ -24,7 +68,7 @@ describe("Argo CD setup", () => {
 
     const app = set.spec.template;
     expect(app.metadata.name).toBe("{{ .path.basename }}");
-    expect(app.spec.project).toBe("projects");
+    expect(app.spec.project).toBe("project-{{ .path.basename }}");
     expect(app.spec.destination).toEqual({ server: "https://kubernetes.default.svc", namespace: "{{ .path.basename }}" });
     const [chart, manifests] = app.spec.sources;
     expect(chart.path).toBe("charts/project");
@@ -34,7 +78,7 @@ describe("Argo CD setup", () => {
   });
 
   it("FR-28, FR-29 project and platform Applications sync on their own with prune and without self heal", () => {
-    for (const name of ["projects", "platform"]) {
+    for (const name of ["project-appprojects", "projects", "platform"]) {
       const policy = find("platform/argocd/applicationsets.yaml", "ApplicationSet", name).spec.template.spec.syncPolicy;
       expect(policy.automated, name).toEqual({ prune: true, selfHeal: false });
     }
@@ -45,7 +89,7 @@ describe("Argo CD setup", () => {
   it("FR-27 removing a project folder removes its resources, but removing the ApplicationSets file does not", () => {
     const projects = find("platform/argocd/applicationsets.yaml", "ApplicationSet", "projects");
     expect(projects.spec.template.metadata.finalizers).toEqual(["resources-finalizer.argocd.argoproj.io"]);
-    for (const name of ["projects", "platform"]) {
+    for (const name of ["project-appprojects", "projects", "platform"]) {
       const set = find("platform/argocd/applicationsets.yaml", "ApplicationSet", name);
       expect(set.metadata.annotations?.["argocd.argoproj.io/sync-options"], name).toBe("Prune=false");
     }
@@ -83,15 +127,84 @@ describe("Argo CD setup", () => {
     expect(server.ingress?.enabled ?? false).toBe(false);
   });
 
-  it("NFR-23, DR-6 the projects AppProject allows only Namespace at cluster scope and no RBAC kinds", () => {
-    const project = find("platform/argocd/projects.yaml", "AppProject", "projects");
-    expect(project.spec.sourceRepos).toEqual([repoURL]);
-    expect(project.spec.clusterResourceWhitelist).toEqual([{ group: "", kind: "Namespace" }]);
-    const denied = project.spec.namespaceResourceBlacklist.map((r: any) => `${r.group}/${r.kind}`);
+  it("DR-6, NFR-23, NFR-26 removes the wildcard projects AppProject and restricts appprojects to AppProject in argocd", () => {
+    const all = docs("platform/argocd/projects.yaml");
+    expect(all.find((d) => d.kind === "AppProject" && d.metadata.name === "projects")).toBeUndefined();
+
+    const appprojects = find("platform/argocd/projects.yaml", "AppProject", "appprojects");
+    expect(appprojects.spec.sourceRepos).toEqual([repoURL]);
+    expect(appprojects.spec.destinations).toEqual([{ server: "https://kubernetes.default.svc", namespace: "argocd" }]);
+    expect(appprojects.spec.clusterResourceWhitelist ?? []).toEqual([]);
+    expect(appprojects.spec.namespaceResourceWhitelist).toEqual([{ group: "argoproj.io", kind: "AppProject" }]);
+  });
+
+  it("DR-6, NFR-23, NFR-26 charts/appproject scopes each project to its own namespace and -build namespace", () => {
+    const out = renderAppProject("kibotos-blog");
+    expect(out.status, out.stderr).toBe(0);
+    const rendered = parseAllDocuments(out.stdout)
+      .map((d) => d.toJS() as Doc)
+      .filter((d) => d !== null);
+    expect(rendered).toHaveLength(1);
+    const [proj] = rendered;
+    expect(proj.kind).toBe("AppProject");
+    expect(proj.metadata).toEqual({ name: "project-kibotos-blog", namespace: "argocd" });
+    expect(proj.spec.sourceRepos).toEqual([repoURL]);
+    expect(proj.spec.destinations).toEqual([
+      { server: "https://kubernetes.default.svc", namespace: "kibotos-blog" },
+      { server: "https://kubernetes.default.svc", namespace: "kibotos-blog-build" },
+    ]);
+    expect(proj.spec.clusterResourceWhitelist).toEqual([{ group: "", kind: "Namespace" }]);
+    const denied = proj.spec.namespaceResourceBlacklist.map((r: any) => `${r.group}/${r.kind}`);
     expect(denied).toEqual(expect.arrayContaining(["rbac.authorization.k8s.io/Role", "rbac.authorization.k8s.io/RoleBinding"]));
-    const namespaces = project.spec.destinations.map((d: any) => d.namespace);
-    for (const platform of ["!argocd", "!kube-system", "!kube-public", "!kube-node-lease", "!default"]) {
-      expect(namespaces).toContain(platform);
+
+    const projectDirs = readdirSync(join(repoRoot, "projects"), { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name);
+    expect(projectDirs.length).toBeGreaterThan(0);
+    for (const dir of projectDirs) {
+      const res = renderAppProject(dir);
+      expect(res.status, `${dir}: ${res.stderr}`).toBe(0);
+    }
+  });
+
+  it("DR-6, NFR-26 charts/appproject rejects platform namespaces, -build names and invalid names", () => {
+    const platformDirs = readdirSync(join(repoRoot, "platform"), { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name);
+    for (const ns of new Set([...expectedPlatformNamespaces, ...platformDirs])) {
+      const res = renderAppProject(ns);
+      expect(res.status, `platform namespace ${ns} must be rejected`).not.toBe(0);
+      expect(res.stderr, `platform namespace ${ns} schema error`).toMatch(/schema/i);
+    }
+    for (const bad of ["kibotos-blog-build", "-build", "UPPER", "a".repeat(56)]) {
+      const res = renderAppProject(bad);
+      expect(res.status, `bad name ${bad} must be rejected`).not.toBe(0);
+      expect(res.stderr, `bad name ${bad} schema error`).toMatch(/schema/i);
+    }
+  });
+
+  it("NFR-21, NFR-26 namespace-pod-security policy runs at wave -1 and covers every platform namespace", () => {
+    const policy = find("platform/argocd/namespace-pod-security.yaml", "ValidatingAdmissionPolicy", "namespace-pod-security");
+    const binding = find(
+      "platform/argocd/namespace-pod-security.yaml",
+      "ValidatingAdmissionPolicyBinding",
+      "namespace-pod-security",
+    );
+    expect(policy.metadata.annotations?.["argocd.argoproj.io/sync-wave"]).toBe("-1");
+    expect(binding.metadata.annotations?.["argocd.argoproj.io/sync-wave"]).toBe("-1");
+    expect(policy.spec.failurePolicy).toBe("Fail");
+    expect(policy.spec.matchConstraints.resourceRules).toEqual([
+      { apiGroups: [""], apiVersions: ["v1"], operations: ["CREATE", "UPDATE"], resources: ["namespaces"] },
+    ]);
+    expect(binding.spec.policyName).toBe("namespace-pod-security");
+    expect(binding.spec.validationActions).toEqual(["Deny"]);
+
+    const isPlatformExpr: string = policy.spec.variables.find((v: any) => v.name === "isPlatform")?.expression ?? "";
+    const platformDirs = readdirSync(join(repoRoot, "platform"), { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name);
+    for (const ns of new Set([...expectedPlatformNamespaces, ...platformDirs])) {
+      expect(isPlatformExpr, `isPlatform missing ${ns}`).toContain(`"${ns}"`);
     }
   });
 });

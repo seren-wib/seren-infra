@@ -98,9 +98,22 @@ describe("tools/rehearsal cross-site (STP 8 step 12)", () => {
   });
 
   it("FR-13 pins one test pod to each node", () => {
-    const pods = crossSiteManifest({ home: "home", cloud: "cloud" }).items.filter((i) => i.kind === "Pod");
+    const manifest = crossSiteManifest({ home: "home", cloud: "cloud" });
+    const ns = manifest.items.find((i) => i.kind === "Namespace");
+    expect((ns?.metadata as { labels?: Record<string, string> })?.labels).toEqual({
+      "pod-security.kubernetes.io/enforce": "restricted",
+      "pod-security.kubernetes.io/warn": "restricted",
+      "pod-security.kubernetes.io/audit": "restricted",
+    });
+    const pods = manifest.items.filter((i) => i.kind === "Pod");
     expect(pods.map((p) => p.spec?.nodeName)).toEqual(["home", "cloud"]);
-    for (const pod of pods) expect(pod.spec?.automountServiceAccountToken).toBe(false);
+    for (const pod of pods) {
+      expect(pod.spec?.automountServiceAccountToken).toBe(false);
+      expect(pod.spec?.securityContext).toMatchObject({
+        runAsNonRoot: true,
+        seccompProfile: { type: "RuntimeDefault" },
+      });
+    }
   });
 });
 
