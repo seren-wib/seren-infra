@@ -65,8 +65,16 @@ age-keygen -o "$state/age.txt" 2>/dev/null
 age-keygen -y "$state/age.txt" > "$state/age.pub"
 kubectl create namespace argocd
 kubectl -n argocd create secret generic sops-age --from-file=keys.txt="$state/age.txt"
+# Chart argo-cd 10.20.0 pulls ecr-public.aws.com/docker/library/redis:8.6.4-alpine.
+# Anonymous pulls returned 429, the pod stayed ImagePullBackOff, and helm --wait
+# failed on Deployment/argocd/argocd-redis (runs 46396692834, 46399933798).
+# kind load of the same image failed twice with "content digest ...: not found"
+# (runs 46403058136, 46403632342), including after a linux/amd64 pull.
+# mirror.gcr.io serves that digest. Production values stay on the chart default.
 helm install argocd argo-cd --repo https://argoproj.github.io/argo-helm --version "$argocd_chart_version" \
-  -n argocd -f bootstrap/argocd/values.yaml --wait --timeout 10m
+  -n argocd -f bootstrap/argocd/values.yaml \
+  --set redis.image.repository=mirror.gcr.io/library/redis \
+  --wait --timeout 10m
 
 # The operating projects and ApplicationSet, pointed at Gitea.
 gitea_url="http://gitea.gitea.svc:3000/test-admin/seren-infra.git"

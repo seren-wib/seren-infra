@@ -22,7 +22,10 @@ function docs(path: string): Doc[] {
 }
 
 function files(): string[] {
-  return readdirSync(join(repoRoot, BUILD)).filter((name) => name.endsWith(".yaml")).sort();
+  // *.sops.yaml in this folder is stored beside the manifests and is not an applied resource.
+  return readdirSync(join(repoRoot, BUILD))
+    .filter((name) => name.endsWith(".yaml") && !name.endsWith(".sops.yaml"))
+    .sort();
 }
 
 function allDocs(): Doc[] {
