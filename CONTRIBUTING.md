@@ -34,9 +34,12 @@
 
 - A pull request is required for every change to `main`, and the developer approves each
   merge.
-- `main` has no branch protection yet. Once CI exists, the required checks are `secrets`,
-  `sops`, `cidr`, `manifests`, `unit` and `cluster`
-  ([STP 7](docs/specs/stp/7-ci.md)). Not implemented yet.
+- The `main` ruleset requires the `unit`, `sops`, `manifests` and `cluster` checks on a branch
+  that is up to date with `main`. [STP 7](docs/specs/stp/7-ci.md) also plans `secrets` and
+  `cidr`; they have no job yet.
+- Fill in the "Remaining work and temporary measures" section of the
+  [pull request template](.github/pull_request_template.md), or write "None". A pull request
+  opened from the command line keeps the same section.
 - The PR title follows the commit message format below. The body cites the requirement IDs
   it touches (`FR-22`, `NFR-19`).
 
