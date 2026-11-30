@@ -1,10 +1,10 @@
 # Cache purge and warm (kibotos-blog SDD 4.9.9).
 # Not listed in kustomization.yaml, so Argo CD does not apply this Job.
 # Secret cloudflare-purge (key token, SDD 10.1) and ConfigMap blog-purge-env
-# are created at cutover. This file does not hold a zone id, a token, or a hostname.
+# are created at cutover. This file does not hold a zone id, a token, or a site hostname.
 # Egress names belong in a SOPS CiliumNetworkPolicy (seren-infra SDD 12.2).
-# SDD 10.2 does not name the GHCR package, and no immutable tag exists yet.
-# The image below is a stand-in: not a registry path, and not a moving tag.
+# The image is the blog package named in kibotos-blog SDD 10.2. No tag is set.
+# This Job is not in the kustomization, so nothing pulls it.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: purge
-          image: blog:not-a-tag
+          image: ghcr.io/seren-wib/kibotos-blog
           workingDir: /app
           command: ["node", "deploy/purge-and-warm.mjs"]
           env:
