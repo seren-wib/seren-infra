@@ -83,6 +83,8 @@ spec:
                   value: /content
                 - name: OG_CACHE_DIR
                   value: /og-cache
+                - name: IMAGE
+                  value: ghcr.io/seren-wib/kibotos-blog
                 - name: BUILD_ONLY_IF_CODE_CHANGED
                   value: "1"
               resources:
@@ -120,6 +122,8 @@ spec:
                   value: /content
                 - name: OG_CACHE_DIR
                   value: /og-cache
+                - name: IMAGE
+                  value: ghcr.io/seren-wib/kibotos-blog
               envFrom:
                 - configMapRef:
                     name: blog-build-env
@@ -194,6 +198,9 @@ spec:
                   export STATE_DIR=/work
                   export HOME=/home/user
                   exec /work/repo/deploy/build/push.sh
+              env:
+                - name: IMAGE
+                  value: ghcr.io/seren-wib/kibotos-blog
               resources:
                 requests:
                   cpu: 100m

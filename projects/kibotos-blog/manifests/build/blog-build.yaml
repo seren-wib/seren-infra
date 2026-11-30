@@ -5,11 +5,12 @@
 # Step 3 is the hold-lock sidecar. hold-lock.sh flocks $OG_CACHE_DIR/.build.lock and writes
 # $STATE_DIR/lock-acquired. fetch.sh runs with BUILD_LOCK=wait.
 #
-# deploy/tools.Dockerfile is not on kibotos-blog 3e00f26, so fetch, hold-lock and push use the
-# Node.js 24 digest pinned by that commit's Dockerfile. That image does not contain git, crane
-# or the build scripts. The build container is the one the blog SDD assigns to this image.
-# The image container is BuildKit rootless at the tag spike 3.4 ran. That spike recorded no digest.
-# SDD 10.2 does not name the registry package, so IMAGE is not set. GA4 is omitted.
+# fetch, hold-lock, build and push use the Node.js 24 digest pinned by the blog Dockerfile.
+# deploy/tools.Dockerfile is on blog main, and that tools image has never been built, so these
+# containers do not run it. The image container is BuildKit rootless at the tag spike 3.4 ran.
+# That spike recorded no digest.
+# IMAGE is ghcr.io/seren-wib/kibotos-blog with no tag (blog SDD 10.2). push.sh appends the tag.
+# GA4 is omitted.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -90,6 +91,8 @@ spec:
                   value: /content
                 - name: OG_CACHE_DIR
                   value: /og-cache
+                - name: IMAGE
+                  value: ghcr.io/seren-wib/kibotos-blog
               resources:
                 requests:
                   cpu: 100m
@@ -125,6 +128,8 @@ spec:
                   value: /content
                 - name: OG_CACHE_DIR
                   value: /og-cache
+                - name: IMAGE
+                  value: ghcr.io/seren-wib/kibotos-blog
               envFrom:
                 - configMapRef:
                     name: blog-build-env
@@ -199,6 +204,9 @@ spec:
                   export STATE_DIR=/work
                   export HOME=/home/user
                   exec /work/repo/deploy/build/push.sh
+              env:
+                - name: IMAGE
+                  value: ghcr.io/seren-wib/kibotos-blog
               resources:
                 requests:
                   cpu: 100m
