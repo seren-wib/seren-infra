@@ -9,7 +9,7 @@ ID 칸은 그 파일이 인용한 SRS ID다. 전략, CI, 인수 체크리스트�
 | 파일 | 내용 | ID |
 | --- | --- | --- |
 | [1-strategy.md](1-strategy.md) | 테스트 전략, 도구 결정 | |
-| [2-unit.md](2-unit.md) | 단위 테스트 | FR-1 ~ FR-4, FR-8 ~ FR-12, FR-14, FR-16 ~ FR-19, FR-21 ~ FR-26, FR-28, FR-30, FR-35, FR-39 ~ FR-41, FR-43, FR-45 ~ FR-47, FR-50, FR-52, FR-53, NFR-2 ~ NFR-5, NFR-12 ~ NFR-14, NFR-20 ~ NFR-23, NFR-26, DR-2 ~ DR-4, DR-6 ~ DR-10 |
+| [2-unit.md](2-unit.md) | 단위 테스트 | FR-1 ~ FR-4, FR-8 ~ FR-12, FR-14, FR-16 ~ FR-19, FR-21 ~ FR-26, FR-28, FR-30, FR-32, FR-35, FR-39 ~ FR-41, FR-43, FR-45 ~ FR-47, FR-50, FR-52, FR-53, NFR-2 ~ NFR-5, NFR-7, NFR-12 ~ NFR-14, NFR-20 ~ NFR-23, NFR-26, DR-2 ~ DR-4, DR-6 ~ DR-10 |
 | [3-integration.md](3-integration.md) | 통합 테스트 (kind) | FR-2, FR-5, FR-7 ~ FR-13, FR-16 ~ FR-18, FR-27 ~ FR-34, NFR-21, NFR-26, DR-1, DR-5, DR-8 |
 | [4-screen.md](4-screen.md) | 화면 테스트 (해당 없음) | |
 | [5-e2e.md](5-e2e.md) | 종단 테스트 (운영 cluster) | FR-1, FR-3 ~ FR-5, FR-8, FR-14, FR-16, FR-20, FR-22, FR-25, FR-27, FR-30 ~ FR-32, FR-36 ~ FR-39, FR-44, NFR-5, NFR-11, NFR-17, NFR-23, DR-2, DR-5, UC-1 ~ UC-9 |
