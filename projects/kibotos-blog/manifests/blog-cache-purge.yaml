@@ -1,0 +1,76 @@
+# Cache purge and warm (kibotos-blog SDD 4.9.9).
+# Not listed in kustomization.yaml, so Argo CD does not apply this Job.
+# Secret cloudflare-purge (key token, SDD 10.1) and ConfigMap blog-purge-env
+# are created at cutover. This file does not hold a zone id, a token, or a site hostname.
+# Egress names belong in a SOPS CiliumNetworkPolicy (seren-infra SDD 12.2).
+# The image is the blog package named in kibotos-blog SDD 10.2. No tag is set.
+# This Job is not in the kustomization, so nothing pulls it.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: blog-cache-purge
+  namespace: kibotos-blog
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  # One attempt. A failed purge stays failed until an operator syncs again (SDD 4.9.9).
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        # The blog image runs as the node user (uid 1000).
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: purge
+          image: ghcr.io/seren-wib/kibotos-blog
+          workingDir: /app
+          command: ["node", "deploy/purge-and-warm.mjs"]
+          env:
+            - name: CLOUDFLARE_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: cloudflare-purge
+                  key: token
+            - name: CLOUDFLARE_ZONE_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: blog-purge-env
+                  key: CLOUDFLARE_ZONE_ID
+            - name: SITE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: blog-purge-env
+                  key: SITE_URL
+            - name: WARM_ORIGIN
+              valueFrom:
+                configMapKeyRef:
+                  name: blog-purge-env
+                  key: WARM_ORIGIN
+                  # Absent before cutover and removed after the switch. The script uses SITE_URL.
+                  optional: true
+          resources:
+            # SDD 4.9.9 sets no sizes. These match the chart LimitRange defaults (DR-10).
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
