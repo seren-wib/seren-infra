@@ -1,0 +1,28 @@
+# Content folder claim. Binds the static PV kibotos-blog-content (DR-7, DR-8).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: blog-content
+  namespace: kibotos-blog-build
+spec:
+  accessModes:
+    - ReadOnlyMany
+  storageClassName: ""
+  volumeName: kibotos-blog-content
+  resources:
+    requests:
+      storage: 20Gi
+---
+# Shared card cache. Kept across builds (kibotos-blog NFR-35). The hold-lock sidecar flocks a file here.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: blog-og-cache
+  namespace: kibotos-blog-build
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
