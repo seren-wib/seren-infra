@@ -10,4 +10,4 @@ generators:
   - ksops.yaml
 images:
   - name: ghcr.io/seren-wib/kibotos-blog
-    newTag: d1d9f2e-6387da4
+    newTag: bea1cfc-6387da4
