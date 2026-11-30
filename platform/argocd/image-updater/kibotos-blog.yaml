@@ -1,0 +1,34 @@
+# Blog ImageUpdater (SDD 4.5.5, FR-31, FR-34). This file is not listed in
+# kustomization.yaml, so Argo CD does not apply it. No image tag exists yet.
+apiVersion: argocd-image-updater.argoproj.io/v1alpha1
+kind: ImageUpdater
+metadata:
+  name: kibotos-blog
+  namespace: argocd
+spec:
+  applicationRefs:
+    - namePattern: kibotos-blog
+      images:
+        - alias: blog
+          # Repository only. The tag shape is <code sha7>-<content hash7>.
+          imageName: ghcr.io/seren-wib/kibotos-blog
+          commonUpdateSettings:
+            updateStrategy: newest-build
+            # Image Updater 1.5 matches tags with a match function. This is that
+            # shape. latest-build is a second tag on this repository; ignoreTags
+            # keeps newest-build from choosing it when the build time is shared.
+            allowTags: "regexp:^[0-9a-f]{7}-[0-9a-f]{7}$"
+            ignoreTags:
+              - latest-build
+          manifestTargets:
+            kustomize:
+              name: ghcr.io/seren-wib/kibotos-blog
+  writeBackConfig:
+    # git write-back. The deploy key Secret holds sshPrivateKey, so the
+    # repository URL is SSH. The only file this may change is the images key of
+    # projects/kibotos-blog/manifests/kustomization.yaml.
+    method: git:secret:argocd/argocd-image-updater-git
+    gitConfig:
+      repository: git@github.com:seren-wib/seren-infra.git
+      branch: main
+      writeBackTarget: kustomization
