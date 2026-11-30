@@ -65,6 +65,24 @@ age-keygen -o "$state/age.txt" 2>/dev/null
 age-keygen -y "$state/age.txt" > "$state/age.pub"
 kubectl create namespace argocd
 kubectl -n argocd create secret generic sops-age --from-file=keys.txt="$state/age.txt"
+# Chart argo-cd 10.20.0 pulls ecr-public.aws.com/docker/library/redis:8.6.4-alpine.
+# Anonymous pulls of that registry returned 429, so the pod stayed ImagePullBackOff and
+# helm --wait failed on Deployment/argocd/argocd-redis (runs 46396692834, 46399933798).
+# mirror.gcr.io serves the same digest. Load it under the chart's name so kubelet
+# uses IfNotPresent and does not pull from public ECR.
+redis_image="ecr-public.aws.com/docker/library/redis:8.6.4-alpine"
+mirror_image="mirror.gcr.io/library/redis:8.6.4-alpine"
+pulled=0
+for wait in 5 10 20 40; do
+  if docker pull "$mirror_image"; then
+    pulled=1
+    break
+  fi
+  sleep "$wait"
+done
+[ "$pulled" -eq 1 ]
+docker tag "$mirror_image" "$redis_image"
+kind load docker-image "$redis_image" --name "${KIND_CLUSTER_NAME:-seren-kind}"
 helm install argocd argo-cd --repo https://argoproj.github.io/argo-helm --version "$argocd_chart_version" \
   -n argocd -f bootstrap/argocd/values.yaml --wait --timeout 10m
 
