@@ -1,0 +1,31 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+    name: web
+    namespace: kibotos-blog
+spec:
+    parentRefs:
+        - name: edge
+          namespace: gateway
+    hostnames:
+        - ENC[AES256_GCM,data:/o8f7dRFLy3XUAru13so5A==,iv:rSuzebHa07lA0GlPcqwyeOfpTa7HZvWaGJeYORgqLME=,tag:jcC9QJ8Ep6lJwlNAav9QJA==,type:str]
+        - ENC[AES256_GCM,data:Ew4uFf/3NhAwjJI=,iv:iOo+dvLUzxi4JOcmeVr6m9tZRJz1HcBkyHp66cwBN5Q=,tag:aoY+rkq4j6bMwtMSfrO/gQ==,type:str]
+    rules:
+        - backendRefs:
+            - name: blog
+              port: 80
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBFYnpRTTRpS0cwNGpmeEFt
+            OTFrMzNwTjNaZmRjRjA5d3FPVWF4SGtDanpNClh6ZitLQXBCL2F6cE9tajVsRkE5
+            ODVMUXdBQlNXMDlNRnd0Y3RFakZCUHMKLS0tIHBjUmp4bGRpUFJ6N3Z4ZHp6TnJY
+            d2JmZ0tRK2xOYS9XTkdkYkNTK0JWSnMK4i2LzgKEFu/UiCVbD7d4iuH8E35V5R8k
+            s26xRnzdDVr7GlgJ2OY3rjAxURHAekm7N/GgO4IP4h0pc9DqMNZsRA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1eju393d50uh4sfqp4904hkgfyjf5gdw596fdv29tx8x6q8cxyufs4y24a8
+    encrypted_regex: ^(data|stringData|hostnames|bucket)$
+    lastmodified: "2026-11-30T11:12:26Z"
+    mac: ENC[AES256_GCM,data:Pk+C8sUFVDSjX2i7ZN0ayA3r9zU15NYYQ6y3sIaISS3IiLRdNsHN/kCHTF5BcfAiBZcjvnjeaN7pGi8vPT4WQGGle1Es5OjKVM8DwKMP4/wNKsWsoZfzHunkBjBRFLdSakmnW5gHFfEF0H2XrN6sdeVoQNy7inZwrQyvTOfP3MU=,iv:z/gnkjtdBs/6APz+dyvmRcyncM92toov67/w0bSt6qg=,tag:9MIcHWGYqmu5gMksisVBYA==,type:str]
+    version: 3.13.3
