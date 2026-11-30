@@ -11,6 +11,12 @@ metadata:
 spec:
   goTemplate: true
   goTemplateOptions: ["missingkey=error"]
+  # Argo CD 3.6 adds resources-finalizer.argocd.argoproj.io when the template has none and this
+  # is false (applicationset/utils RenderTemplateParams). That finalizer deletes AppProject
+  # project-<name> before Application <name> can prune, and the application controller then
+  # leaves <name> at sync Unknown, health Unknown (appcontroller refreshAppConditions).
+  syncPolicy:
+    preserveResourcesOnDeletion: true
   generators:
     - git:
         repoURL: https://github.com/seren-wib/seren-infra
@@ -20,9 +26,10 @@ spec:
   template:
     metadata:
       name: "appproject-{{ .path.basename }}"
-      # No resources-finalizer: removing a project folder deletes both Applications at once, and
-      # removing the AppProject before the project Application finishes pruning would block its
-      # finalizer. A leftover AppProject permits only its own deleted <project> and <project>-build.
+      # No resources-finalizer in the template. preserveResourcesOnDeletion above is what stops
+      # the controller from adding one, so deleting this Application leaves the AppProject.
+      # Application <name> can then prune its namespace. A leftover AppProject permits only its
+      # own deleted <project> and <project>-build.
     spec:
       project: appprojects
       source:

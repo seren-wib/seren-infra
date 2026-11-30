@@ -50,6 +50,7 @@ describe("Argo CD setup", () => {
     const projApp = appProjects.spec.template;
     expect(projApp.metadata.name).toBe("appproject-{{ .path.basename }}");
     expect(projApp.metadata.finalizers).toBeUndefined();
+    expect(appProjects.spec.syncPolicy).toEqual({ preserveResourcesOnDeletion: true });
     expect(projApp.spec.project).toBe("appprojects");
     expect(projApp.spec.source.repoURL).toBe(repoURL);
     expect(projApp.spec.source.path).toBe("charts/appproject");
@@ -60,6 +61,7 @@ describe("Argo CD setup", () => {
     expect(projApp.spec.destination).toEqual({ server: "https://kubernetes.default.svc", namespace: "argocd" });
 
     const set = find("platform/argocd/applicationsets.yaml", "ApplicationSet", "projects");
+    expect(set.spec.syncPolicy).toBeUndefined();
     expect(set.spec.goTemplate).toBe(true);
     const git = set.spec.generators[0].git;
     expect(git.repoURL).toBe(repoURL);
