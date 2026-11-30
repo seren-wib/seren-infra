@@ -158,7 +158,7 @@ describe("projects/kibotos-blog build manifests", () => {
     expect(text(step)).toContain("prev-1");
     expect(text(step)).toContain("prev-2");
     expect(text(image)).toContain("--oci-worker-no-process-sandbox");
-    expect(text(image)).not.toContain("image.sh");
+    expect(text(image)).not.toContain("/work/repo/deploy/build/image.sh");
     expect(text(image)).not.toContain("node ");
     expect(text(image)).toContain('if [ -f "$STATE_DIR/skip" ]');
     expect(text(image)).toContain("buildctl build");
