@@ -1,0 +1,12 @@
+# Blog Service (kibotos-blog SDD 4.9.8). Port 80 forwards to the container port.
+apiVersion: v1
+kind: Service
+metadata:
+  name: blog
+  namespace: kibotos-blog
+spec:
+  selector:
+    app: blog
+  ports:
+    - port: 80
+      targetPort: 3000
