@@ -1,0 +1,11 @@
+# KSOPS decrypts the Image Updater write-back deploy key Secret (SDD 4.5.5, 10; FR-31).
+apiVersion: viaduct.ai/v1
+kind: ksops
+metadata:
+  name: image-updater-git
+  annotations:
+    config.kubernetes.io/function: |
+      exec:
+        path: ksops
+files:
+  - git.sops.yaml
