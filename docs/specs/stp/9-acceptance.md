@@ -9,7 +9,7 @@
 - ☐ 사용사례 UC-1 ~ UC-9 (5.3): 개별 리허설로 일부 확인했으나 시나리오별 전체 표 기록은 미완.
 - ☐ 포트 (NFR-1, NFR-2): 8절 순서 1. 사이트 밖 회선 포트 스캔 미실행 (SDD 12.2 미결).
 - ☑ Tunnel (FR-14, FR-15, FR-20): (2026-11-30) 8절 순서 2. `cloudflared` connector 2개 Ready(`2026.11.2`), `tunnel.sops.yaml` SOPS 암호화 확인, PR #73(404 5/5) → PR #74(200 5/5), `--protocol http2` 고정(PR #76, ready 11초·2초, quic 에러 0건), 노드 `cloudflared` systemd unit 0개.
-- ☐ 새 image 배포 (FR-31, FR-32): (2026-11-30 부분 완료) `ImageUpdater` CR `kibotos-blog` `Ready: True` 활성화(PR #102). multi-source write-back 경로 수정 뒤 실제 tag 자동 배포 시간 측정 예정.
+- ☐ 새 image 배포 (FR-31, FR-32): (2026-11-30 부분 완료) `ImageUpdater` CR `kibotos-blog` `Ready: True` 활성화(PR #102). write-back 경로는 2026-12-01 PR #110으로 고쳤다(errors 0, SDD 12.1). 그 뒤 새 code commit이 없어 tag 자동 배포는 아직 한 번도 일어나지 않았다. 지금 tag `bea1cfc-6387da4`는 PR #108이 손으로 올린 값이다. 다음 블로그 code commit에서 GHCR push부터 Deployment image가 바뀔 때까지의 시간을 잰다.
 - ☐ 점검 Worker와 점검 화면 (FR-21 ~ FR-26, FR-52, FR-53, NFR-19): (2026-11-30 부분 완료) 8절 순서 4. PR #78(`envoy.xdsMode: ads`) 뒤 `test-smoke` replica 0에서 503 6건 **0.62 ~ 0.92초**(NFR-19 5초 통과), 화면 3/3 점검 화면·언어 일치, 비화면 3/3 0 byte, `Retry-After: 60`, `Cache-Control: no-store`, 복구 뒤 200 3/3(0.67 ~ 0.97초). FR-26 `wrangler dev` 로컬 예외 시험과 브라우저 "다시 시도" 클릭은 미실행.
 - ☑ zone 기본값 (FR-19): (2026-11-30) CI `zone`(`npm run check:zone`) PR마다 통과(3 ~ 8초, PR #39로 기본값 적용 완료).
 - ☐ alert 전송 (FR-39 ~ FR-41, NFR-11): (2026-11-30 부분 완료) 8절 순서 6. 시험 alert → 운영자 Gmail 도착 **31초**(실패 0건). kubelet 중지·disk alert·Pushgateway 만료 개별 리허설은 미완.
