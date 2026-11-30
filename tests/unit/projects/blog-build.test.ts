@@ -10,6 +10,8 @@ const BUILD = "projects/kibotos-blog/manifests/build";
 const NODE_IMAGE = "node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530";
 // Spike 3.4 ran this tag and did not record a digest.
 const BUILDKIT_IMAGE = "moby/buildkit:v0.35.1-rootless";
+// Blog SDD 10.2. No tag: push.sh appends it. latest-build is a second tag on this name.
+const IMAGE = "ghcr.io/seren-wib/kibotos-blog";
 
 type Doc = { apiVersion?: string; kind?: string; metadata?: { name?: string; namespace?: string }; spec?: any; data?: Record<string, string> };
 
@@ -69,7 +71,10 @@ describe("projects/kibotos-blog build manifests", () => {
     expect(raw).not.toContain("kubectl");
     expect(raw).toContain("OG_CACHE_DIR/.build.lock");
     expect(raw).toContain("STATE_DIR/lock-acquired");
-    expect(raw).not.toContain("ghcr.io/");
+    expect(raw).not.toContain("ghcr.io/example");
+    expect(raw).not.toContain("example.invalid");
+    expect(raw).not.toContain("kibotos-blog:ci");
+    expect(raw).not.toContain(`${IMAGE}:`);
     expect(raw).not.toContain("NEXT_PUBLIC_GA_MEASUREMENT_ID");
 
     const build = cron("blog-build");
@@ -131,19 +136,23 @@ describe("projects/kibotos-blog build manifests", () => {
     expect(fetch.env).toEqual([
       { name: "CONTENT_DIR", value: "/content" },
       { name: "OG_CACHE_DIR", value: "/og-cache" },
+      { name: "IMAGE", value: IMAGE },
     ]);
     expect(text(fetch)).toContain("BUILD_LOCK=wait");
     expect(text(fetch)).toContain("/opt/kibotos-blog/deploy/build/fetch.sh");
     expect(step.env).toEqual([
       { name: "CONTENT_DIR", value: "/content" },
       { name: "OG_CACHE_DIR", value: "/og-cache" },
+      { name: "IMAGE", value: IMAGE },
     ]);
     expect(step.envFrom).toEqual([{ configMapRef: { name: "blog-build-env" } }]);
     expect(text(step)).toContain("/work/repo/deploy/build/build.sh");
     expect(text(image)).toContain("--oci-worker-no-process-sandbox");
     expect(text(image)).toContain("/work/repo/deploy/build/image.sh");
+    expect(push.env).toEqual([{ name: "IMAGE", value: IMAGE }]);
     expect(text(push)).toContain("/work/repo/deploy/build/push.sh");
     expect(text(push)).toContain("HOME=/home/user");
+    expect(hold.env.map((e: { name: string }) => e.name)).not.toContain("IMAGE");
 
     for (const container of [hold, fetch, step, push]) {
       expect(container.image).toBe(NODE_IMAGE);
@@ -194,6 +203,7 @@ describe("projects/kibotos-blog build manifests", () => {
     expect(pollFetch.env).toEqual([
       { name: "CONTENT_DIR", value: "/content" },
       { name: "OG_CACHE_DIR", value: "/og-cache" },
+      { name: "IMAGE", value: IMAGE },
       { name: "BUILD_ONLY_IF_CODE_CHANGED", value: "1" },
     ]);
     const pollSpec = structuredClone(pod(poll));
