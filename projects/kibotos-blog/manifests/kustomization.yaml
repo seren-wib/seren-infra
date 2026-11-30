@@ -1,13 +1,18 @@
-# Blog workload (kibotos-blog SDD 4.9). The image tag is set here. The build Job
-# manifests stay under build/ with namespace kibotos-blog-build.
+# Blog workload (kibotos-blog SDD 4.9). The image tag is set here; Image Updater writes it back.
+# The build manifests under build/ carry namespace kibotos-blog-build and are applied by this
+# same Application (SDD 4.2 isolation). blog-build-poll builds new blog main commits.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - deployment.yaml
   - service.yaml
   - pdb.yaml
+  - build/blog-build-env.yaml
+  - build/blog-build-poll.yaml
+  - build/blog-build.yaml
+  - build/pvc.yaml
 generators:
   - ksops.yaml
 images:
   - name: ghcr.io/seren-wib/kibotos-blog
-    newTag: d1d9f2e-6387da4
+    newTag: bea1cfc-6387da4

@@ -1,4 +1,5 @@
-# KSOPS decrypts the HTTPRoute next to values.yaml, so its hostnames stay encrypted in Git (DR-2).
+# KSOPS decrypts the HTTPRoute next to values.yaml, so its hostnames stay encrypted in Git (DR-2),
+# and the GHCR push Secret for the build namespace (SDD 10, DR-3).
 apiVersion: viaduct.ai/v1
 kind: ksops
 metadata:
@@ -9,3 +10,4 @@ metadata:
         path: ksops
 files:
   - ../route-hostnames.sops.yaml
+  - build/ghcr-push.sops.yaml

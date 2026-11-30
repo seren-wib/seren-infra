@@ -5,10 +5,12 @@
 # Step 3 is the hold-lock sidecar. hold-lock.sh flocks $OG_CACHE_DIR/.build.lock and writes
 # $STATE_DIR/lock-acquired. fetch.sh runs with BUILD_LOCK=wait.
 #
-# fetch, hold-lock, build and push use the Node.js 24 digest pinned by the blog Dockerfile.
-# deploy/tools.Dockerfile is on blog main, and that tools image has never been built, so these
-# containers do not run it. The image container is BuildKit rootless at the tag spike 3.4 ran.
-# That spike recorded no digest.
+# hold-lock, fetch, build and push run the tools image: blog deploy/tools.Dockerfile plus the
+# blog deploy/build scripts at /opt/kibotos-blog/deploy/build. It is loaded on the content node
+# (nodeSelector below) and is in no registry. The build that made bea1cfc-6387da4 ran it.
+# The image container is BuildKit rootless at the tag spike 3.4 ran. That spike recorded no
+# digest. It has no bash or node, so blog image.sh is split: the static merge runs in build and
+# buildctl runs here in sh.
 # IMAGE is ghcr.io/seren-wib/kibotos-blog with no tag (blog SDD 10.2). push.sh appends the tag.
 # GA4 is omitted.
 apiVersion: batch/v1
@@ -48,7 +50,7 @@ spec:
           initContainers:
             - name: hold-lock
               restartPolicy: Always
-              image: node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
+              image: docker.io/library/kibotos-blog-tools:stage2
               command: ["/bin/bash", "-c"]
               args:
                 - |
@@ -77,7 +79,7 @@ spec:
                 - name: tmp
                   mountPath: /tmp
             - name: fetch
-              image: node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
+              image: docker.io/library/kibotos-blog-tools:stage2
               command: ["/bin/bash", "-c"]
               args:
                 - |
@@ -115,14 +117,26 @@ spec:
                 - name: tmp
                   mountPath: /tmp
             - name: build
-              image: node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
+              image: docker.io/library/kibotos-blog-tools:stage2
               command: ["/bin/bash", "-c"]
               args:
                 - |
                   set -euo pipefail
                   export STATE_DIR=/work
                   export HOME=/tmp
-                  exec /work/repo/deploy/build/build.sh
+                  /work/repo/deploy/build/build.sh
+                  if [ -f "$STATE_DIR/skip" ]; then
+                    exit 0
+                  fi
+                  # The static merge from blog deploy/build/image.sh. It runs here because the
+                  # BuildKit image has no node.
+                  args=("$STATE_DIR/repo/.next/static")
+                  for prev in prev-1 prev-2; do
+                    if [ -f "$STATE_DIR/$prev/app/.next/static-own.txt" ]; then
+                      args+=("$STATE_DIR/$prev/app/.next/static" "$STATE_DIR/$prev/app/.next/static-own.txt")
+                    fi
+                  done
+                  node /work/repo/deploy/build/merge-static.mjs "${args[@]}"
               env:
                 - name: CONTENT_DIR
                   value: /content
@@ -173,8 +187,22 @@ spec:
                     fi
                     sleep 1
                   done
-                  /bin/bash /work/repo/deploy/build/image.sh
-                  exit $?
+                  # blog deploy/build/image.sh in sh: the rootless BuildKit image has no bash or node.
+                  # push.sh runs crane push on the tar, so the output is a docker tarball.
+                  if [ -f "$STATE_DIR/skip" ]; then
+                    echo "nothing changed"
+                    exit 0
+                  fi
+                  repo="$STATE_DIR/repo"
+                  code=$(cat "$STATE_DIR/code-sha7")
+                  hash=$(cat "$STATE_DIR/content-hash")
+                  prev=""
+                  if [ -f "$STATE_DIR/prev-tag" ]; then
+                    prev=$(cat "$STATE_DIR/prev-tag" || true)
+                  fi
+                  buildctl build   --frontend=dockerfile.v0   --local "context=${repo}"   --local "dockerfile=${repo}"   --opt "label:org.kibotos.code-sha=${code}"   --opt "label:org.kibotos.content-hash=${hash}"   --opt "label:org.kibotos.prev=${prev}"   --output "type=docker,dest=${STATE_DIR}/image.tar"
+                  echo "tag: $(cat "$STATE_DIR/tag")"
+                  cat "$STATE_DIR/posts"
               resources:
                 requests:
                   cpu: 200m
@@ -196,7 +224,7 @@ spec:
                   mountPath: /work
           containers:
             - name: push
-              image: node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
+              image: docker.io/library/kibotos-blog-tools:stage2
               command: ["/bin/bash", "-c"]
               args:
                 - |

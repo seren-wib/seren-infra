@@ -1,5 +1,5 @@
 // The GHCR push credential is a SOPS Secret stored beside the build manifests (SDD 10, DR-3).
-// It is not a kustomization resource, so Argo CD does not apply it.
+// The KSOPS generator decrypts it, so Argo CD applies it with the build manifests.
 import { readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -20,7 +20,7 @@ function kustomizationFiles(dir: string): string[] {
 }
 
 describe("projects/kibotos-blog ghcr push secret", () => {
-  it("DR-3 the ghcr push secret is an encrypted SOPS Secret and stays out of the kustomization", () => {
+  it("DR-3 the ghcr push secret is an encrypted SOPS Secret that only the KSOPS generator reads", () => {
     const text = readRepoFile(secretPath);
     const doc = parse(text) as {
       apiVersion?: string;
@@ -47,9 +47,10 @@ describe("projects/kibotos-blog ghcr push secret", () => {
     expect(kustomizations).toEqual([kustomizationPath]);
 
     const kustomization = parse(readRepoFile(kustomizationPath)) as { resources?: string[]; generators?: string[] };
+    // KSOPS decrypts it in the repo server; the encrypted file is never a plain resource.
     expect(kustomization.resources ?? []).not.toContain("build/ghcr-push.sops.yaml");
     expect(kustomization.resources ?? []).not.toContain("ghcr-push.sops.yaml");
     const generator = parse(readRepoFile("projects/kibotos-blog/manifests/ksops.yaml")) as { files?: string[] };
-    expect(generator.files ?? []).not.toEqual(expect.arrayContaining([expect.stringContaining("ghcr-push")]));
+    expect(generator.files ?? []).toContain("build/ghcr-push.sops.yaml");
   });
 });

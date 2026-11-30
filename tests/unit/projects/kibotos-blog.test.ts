@@ -93,7 +93,15 @@ describe("projects/kibotos-blog workload", () => {
 
   it("FR-35 the blog workload is applied with the image tag and the encrypted route", () => {
     const kustomization = doc(`${base}/manifests/kustomization.yaml`);
-    expect(kustomization.resources).toEqual(["deployment.yaml", "service.yaml", "pdb.yaml"]);
+    expect(kustomization.resources).toEqual([
+      "deployment.yaml",
+      "service.yaml",
+      "pdb.yaml",
+      "build/blog-build-env.yaml",
+      "build/blog-build-poll.yaml",
+      "build/blog-build.yaml",
+      "build/pvc.yaml",
+    ]);
     expect(kustomization.generators).toEqual(["ksops.yaml"]);
     expect(kustomization.images).toHaveLength(1);
     expect(kustomization.images[0].name).toBe("ghcr.io/seren-wib/kibotos-blog");
@@ -101,7 +109,7 @@ describe("projects/kibotos-blog workload", () => {
 
     const generator = doc(`${base}/manifests/ksops.yaml`);
     expect(generator.kind).toBe("ksops");
-    expect(generator.files).toEqual(["../route-hostnames.sops.yaml"]);
+    expect(generator.files).toEqual(["../route-hostnames.sops.yaml", "build/ghcr-push.sops.yaml"]);
 
     const names = readdirSync(join(repoRoot, base, "manifests")).sort();
     expect(names).toEqual(
