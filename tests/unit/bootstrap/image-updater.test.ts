@@ -30,4 +30,28 @@ describe("Argo CD Image Updater", () => {
     expect(v.config["git.user"]).toBe("argocd-image-updater");
     expect(v.config["git.email"]).toMatch(/@users\.noreply\.github\.com$/);
   });
+
+  it("FR-31 Image Updater syncs the SOPS-encrypted write-back deploy key Secret via KSOPS", () => {
+    const a = app();
+    const kustomizeSource = a.spec.sources.find(
+      (s: any) => s.path === "platform/argocd/image-updater",
+    );
+    expect(kustomizeSource, "KSOPS source for platform/argocd/image-updater").toBeDefined();
+    expect(kustomizeSource.repoURL).toBe("https://github.com/seren-wib/seren-infra");
+
+    const kustomization = parse(readRepoFile("platform/argocd/image-updater/kustomization.yaml"));
+    expect(kustomization.namespace).toBe("argocd");
+    expect(kustomization.generators).toContain("ksops.yaml");
+
+    const ksops = parse(readRepoFile("platform/argocd/image-updater/ksops.yaml"));
+    expect(ksops.kind).toBe("ksops");
+    expect(ksops.files).toContain("git.sops.yaml");
+
+    const secret = parse(readRepoFile("platform/argocd/image-updater/git.sops.yaml"));
+    expect(secret.kind).toBe("Secret");
+    expect(secret.metadata.name).toBe("argocd-image-updater-git");
+    expect(secret.metadata.namespace).toBe("argocd");
+    expect(secret.stringData.sshPrivateKey).toMatch(/^ENC\[AES256_GCM,/);
+    expect(secret.sops).toBeDefined();
+  });
 });

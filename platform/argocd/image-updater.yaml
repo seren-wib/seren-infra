@@ -1,5 +1,5 @@
 # Argo CD Image Updater (SDD 4.5.5, FR-31). The chart installs the controller and its CRD.
-# ImageUpdater resources and the write-back key are added with the first project image.
+# KSOPS decrypts the write-back deploy key Secret from platform/argocd/image-updater/.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -18,6 +18,9 @@ spec:
     - repoURL: https://github.com/seren-wib/seren-infra
       targetRevision: main
       ref: values
+    - repoURL: https://github.com/seren-wib/seren-infra
+      targetRevision: main
+      path: platform/argocd/image-updater
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd
