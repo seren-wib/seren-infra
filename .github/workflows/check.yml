@@ -97,6 +97,12 @@ jobs:
       KUBECTL_SHA256: b08f96b43904747897fe569b3c51056b00ddfc67847f6db1bf9fe0c9583a2d26
       CHAINSAW_VERSION: v0.2.15
       CHAINSAW_SHA256: 295d226c89f126c0a97775d364be149f47a810c8a3f9829ee410583d0c1abe3c
+      SOPS_VERSION: v3.13.3
+      SOPS_SHA256: e5bec3346a873ae91d871550f3e698c1aad962aff462a080e40f25fde17fef6b
+      AGE_VERSION: v1.3.2
+      AGE_SHA256: cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10
+      ARGOCD_VERSION: v3.6.3 # same as the chart in platform/argocd/argocd.yaml
+      ARGOCD_SHA256: 3750cd7ed2a2ef05c640344b86f29aa99c9783e847c8f326c81e3900ad39412b
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -115,7 +121,15 @@ jobs:
           curl -fsSLo /tmp/chainsaw.tar.gz "https://github.com/kyverno/chainsaw/releases/download/$CHAINSAW_VERSION/chainsaw_linux_amd64.tar.gz"
           echo "$CHAINSAW_SHA256  /tmp/chainsaw.tar.gz" | sha256sum -c -
           tar -xzf /tmp/chainsaw.tar.gz -C "$HOME/bin" chainsaw
-          chmod +x "$HOME/bin/kind" "$HOME/bin/kubectl" "$HOME/bin/chainsaw"
+          # STP 3.4: SOPS and age for the run's test key, the argocd CLI for FR-33.
+          curl -fsSLo "$HOME/bin/sops" "https://github.com/getsops/sops/releases/download/$SOPS_VERSION/sops-$SOPS_VERSION.linux.amd64"
+          echo "$SOPS_SHA256  $HOME/bin/sops" | sha256sum -c -
+          curl -fsSLo /tmp/age.tar.gz "https://github.com/FiloSottile/age/releases/download/$AGE_VERSION/age-$AGE_VERSION-linux-amd64.tar.gz"
+          echo "$AGE_SHA256  /tmp/age.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/age.tar.gz -C "$HOME/bin" --strip-components=1 age/age age/age-keygen
+          curl -fsSLo "$HOME/bin/argocd" "https://github.com/argoproj/argo-cd/releases/download/$ARGOCD_VERSION/argocd-linux-amd64"
+          echo "$ARGOCD_SHA256  $HOME/bin/argocd" | sha256sum -c -
+          chmod +x "$HOME/bin/kind" "$HOME/bin/kubectl" "$HOME/bin/chainsaw" "$HOME/bin/sops" "$HOME/bin/argocd"
           echo "$HOME/bin" >> "$GITHUB_PATH"
 
       - name: Cluster tests on kind (STP 3)
