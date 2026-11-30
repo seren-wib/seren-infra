@@ -22,3 +22,9 @@ hubble:
 
 gatewayAPI:
   enabled: true
+
+# With the default split xDS, a Service that loses its last backend keeps the old endpoint in Envoy, so
+# the Gateway waits 5 s and answers "connection timeout" instead of "no healthy upstream" at once
+# (cilium/cilium#48460, SDD 12.1, NFR-19). ADS clears it.
+envoy:
+  xdsMode: ads
