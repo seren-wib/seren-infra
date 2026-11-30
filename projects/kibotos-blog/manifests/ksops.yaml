@@ -1,0 +1,11 @@
+# KSOPS decrypts the HTTPRoute next to values.yaml, so its hostnames stay encrypted in Git (DR-2).
+apiVersion: viaduct.ai/v1
+kind: ksops
+metadata:
+  name: route
+  annotations:
+    config.kubernetes.io/function: |
+      exec:
+        path: ksops
+files:
+  - ../route-hostnames.sops.yaml

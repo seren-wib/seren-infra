@@ -272,6 +272,6 @@ describe("projects/kibotos-blog build manifests", () => {
     expect(kinds).not.toContain("ImageUpdater");
 
     const kustomization = parse(readRepoFile("projects/kibotos-blog/manifests/kustomization.yaml"));
-    expect(kustomization.resources).toEqual([]);
+    expect(kustomization.resources ?? []).not.toEqual(expect.arrayContaining([expect.stringMatching(/^build\//)]));
   });
 });

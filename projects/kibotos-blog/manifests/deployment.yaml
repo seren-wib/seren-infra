@@ -1,5 +1,4 @@
-# Blog workload (kibotos-blog SDD 4.9.8). Left out of kustomization.yaml resources: the image
-# has no tag yet, so this file is not part of the Application.
+# Blog workload (kibotos-blog SDD 4.9.8). The tag is kustomization.yaml images.newTag.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -37,7 +36,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: blog
-          # Package name only. No tag exists yet, so this file stays unwired.
+          # Package name. The tag is kustomization.yaml images.newTag.
           image: ghcr.io/seren-wib/kibotos-blog
           ports:
             - containerPort: 3000
