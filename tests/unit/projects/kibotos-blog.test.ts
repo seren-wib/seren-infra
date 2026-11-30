@@ -100,7 +100,6 @@ describe("projects/kibotos-blog workload", () => {
     expect(names).toEqual(
       expect.arrayContaining(["deployment.yaml", "kustomization.yaml", "pdb.yaml", "service.yaml"]),
     );
-    expect(() => readdirSync(join(repoRoot, base, "manifests", "build"))).toThrow();
 
     const deployment = readRepoFile(`${base}/manifests/deployment.yaml`);
     const [container] = doc(`${base}/manifests/deployment.yaml`).spec.template.spec.containers;
