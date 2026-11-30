@@ -1,0 +1,79 @@
+# Blog workload (kibotos-blog SDD 4.9.8). Left out of kustomization.yaml resources: the image
+# has no tag yet, so this file is not part of the Application.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blog
+  namespace: kibotos-blog
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: blog
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: blog
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway # one worker node keeps both Pods together
+          labelSelector:
+            matchLabels:
+              app: blog
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # image USER node
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: blog
+          # Package name only. No tag exists yet, so this file stays unwired.
+          image: ghcr.io/seren-wib/kibotos-blog
+          ports:
+            - containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /kr/
+              port: 3000
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /healthz.txt
+              port: 3000
+            periodSeconds: 20
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          resources:
+            # Estimates, not measured per Pod (kibotos-blog SDD 4.9.8). No CPU limit.
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: next-cache
+              mountPath: /app/.next/cache
+      volumes:
+        - name: next-cache
+          emptyDir: {}
