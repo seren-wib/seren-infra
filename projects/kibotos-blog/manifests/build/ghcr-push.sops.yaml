@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: ghcr-push
+    namespace: kibotos-blog-build
+type: kubernetes.io/dockerconfigjson
+stringData:
+    .dockerconfigjson: ENC[AES256_GCM,data:ovMBbvzzirA2wKHfJTyYvOhhcl6bJMor4dI03f2mgO74eCzf4qYARfBhPBSeJ/5OZai6LIa/f+KZUyYG+mLHNQpTbIdK70ls1C6OhhZ2a+412RhqhrITnSNu6ex8QT6vwl3EAgg7vGl05zV3WLIhFYnPO6W+mK3XNPJySlJGUFT78OODZNh8dZ+IDH9kN5G+iDC3Pm1SoUJgaeo/cj9iknOM0wpG+Ud8PCKohcn6yabskg==,iv:ozEE9GBaeBuh9bC+AFhHSFbNUnwuNgc1rJwV0UH5G4A=,tag:xnwXGQgIp2s1Kn2ifI548g==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA3NHJpcW1meElhUFhLS2lQ
+            dDRTRmU1aysrZk1zdnlZYTlLQklhTitxTW1NCjYvSU1ETjVrL3k0LzFZVXNLSnVP
+            WmJkLzhwQjZ3TGpEL0J4TkdYK3VnZWcKLS0tIGJmNlhwOGd6emo0d2RxQVFDUFky
+            Ni9sMmgrNjkrd1czRW5QbG12c3JROEEKc/uIBT6/93q3VIum7MK5Ck7YH7w5eKzF
+            /+Vfb9RNLo1JDZyG3NT5zoLbQcQfMF4g2Fw9pFQpOdSNsGzuSdgiiA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1eju393d50uh4sfqp4904hkgfyjf5gdw596fdv29tx8x6q8cxyufs4y24a8
+    encrypted_regex: ^(data|stringData|hostnames|bucket)$
+    lastmodified: "2026-11-30T09:55:45Z"
+    mac: ENC[AES256_GCM,data:qf9qfMmyzf0wWG/BgFGG1Vyt43P0+cr/STGnonEE+110BFOO5B0mpYCIObOA0eG30psqXvNlO2NcHAyu1nsgdMXIL78rf1phrPl1/JG8172hznmLJEWLYxRMIFdKpv5Xi+RF/7hWfmYqtAnV7BF4r9dTx6Ckzu0eHtNvZsR9sAk=,iv:iawqpWHcWoFbBAtNtMOiNe+UoXSNw/ioyppGNhpCbeQ=,tag:YbcOzwWKXG/BndaIpdmffg==,type:str]
+    version: 3.13.3
