@@ -182,8 +182,8 @@ describe("platform/backup-content CronJob", () => {
     expect(pod.volumes.find((v: { name: string }) => v.name === "content").hostPath.type).toBe("Directory");
   });
 
-  it("FR-45 stays suspended until the content folder is on the node (SPMP 3 order 5)", () => {
-    expect(cronjob().spec.suspend).toBe(true);
+  it("FR-45 runs on the schedule now that the content folder is on the node", () => {
+    expect(cronjob().spec.suspend).toBe(false);
   });
 
   it("FR-45 DR-3 ships the scripts as a ConfigMap and the rclone config as a SOPS Secret", () => {

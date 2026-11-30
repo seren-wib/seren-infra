@@ -14,8 +14,8 @@ metadata:
   namespace: backup
 spec:
   schedule: "0 4 * * *"
-  # Remove when the blog content folder is on the content node (SPMP 3 order 5). Until then a run could only fail.
-  suspend: true
+  # The content folder is on the node (2026-11-30). 04:00 Asia/Seoul.
+  suspend: false
   timeZone: Asia/Seoul
   concurrencyPolicy: Forbid
   # A run missed while the node was off happens once when it comes back.
