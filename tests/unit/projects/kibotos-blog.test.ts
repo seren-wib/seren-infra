@@ -131,8 +131,8 @@ describe("projects/kibotos-blog workload", () => {
     expect(route.spec.hostnames).toHaveLength(1);
     expect(route.spec.hostnames[0]).toMatch(/^ENC\[/);
     expect(route.sops).toBeDefined();
+    expect(values.uptimeCheck).toEqual({ path: "/healthz.txt" });
     expect(values.image).toBeUndefined();
-    expect(values.uptimeCheck).toBeUndefined();
     expect(values.backup).toBeUndefined();
   });
 });

@@ -1,6 +1,6 @@
 # kibotos-blog, the first workload (SPMP 3 implementation order 5). Contract values come from
-# kibotos-blog SDD 10.2. The image tag lives in manifests/kustomization.yaml. uptimeCheck,
-# image and backup stay out.
+# kibotos-blog SDD 10.2. The image tag lives in manifests/kustomization.yaml. image and
+# backup stay out. route requires uptimeCheck in the chart schema.
 namespace: kibotos-blog
 quota:
   requests.cpu: "1"
@@ -15,6 +15,8 @@ route:
   hostnamesFile: route-hostnames.sops.yaml
   accessLog: false
   l7Flow: false
+uptimeCheck:
+  path: /healthz.txt
 egressTo: []
 # The build Job and blog-build-poll run in kibotos-blog-build (NFR-26, SDD 4.2.6). Quota is an
 # estimate (SDD 12.2): homelab-01 has 8 CPU and about 17 GiB allocatable. The Docker Hub names were
