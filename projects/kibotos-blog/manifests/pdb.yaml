@@ -1,0 +1,11 @@
+# One blog Pod may be unavailable while a node drains (kibotos-blog SDD 4.9.8, NFR-7).
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: blog
+  namespace: kibotos-blog
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: blog
