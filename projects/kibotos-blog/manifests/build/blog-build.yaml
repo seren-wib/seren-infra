@@ -1,0 +1,242 @@
+# Blog build Job template (kibotos-blog SDD 4.9.2, NFR-26, DR-7, DR-8).
+# suspend keeps the schedule from creating a Job. The operator command creates one from this CronJob.
+# The schedule is required by the CronJob API and never matches.
+#
+# Step 3 is the hold-lock sidecar. hold-lock.sh flocks $OG_CACHE_DIR/.build.lock and writes
+# $STATE_DIR/lock-acquired. fetch.sh runs with BUILD_LOCK=wait.
+#
+# deploy/tools.Dockerfile is not on kibotos-blog 3e00f26, so fetch, hold-lock and push use the
+# Node.js 24 digest pinned by that commit's Dockerfile. That image does not contain git, crane
+# or the build scripts. The build container is the one the blog SDD assigns to this image.
+# The image container is BuildKit rootless at the tag spike 3.4 ran. That spike recorded no digest.
+# SDD 10.2 does not name the registry package, so IMAGE is not set. GA4 is omitted.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: blog-build
+  namespace: kibotos-blog-build
+  labels:
+    app.kubernetes.io/name: blog-build
+    app.kubernetes.io/part-of: kibotos-blog
+spec:
+  schedule: "0 0 31 2 *"
+  suspend: true
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2016
+  failedJobsHistoryLimit: 2016
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: blog-build
+            app.kubernetes.io/part-of: kibotos-blog
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          nodeSelector:
+            content: kibotos-blog
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: hold-lock
+              restartPolicy: Always
+              image: node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
+              command: ["/bin/bash", "-c"]
+              args:
+                - |
+                  set -euo pipefail
+                  export STATE_DIR=/work
+                  exec /opt/kibotos-blog/deploy/build/hold-lock.sh
+              env:
+                - name: OG_CACHE_DIR
+                  value: /og-cache
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 64Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                - name: og-cache
+                  mountPath: /og-cache
+                - name: tmp
+                  mountPath: /tmp
+            - name: fetch
+              image: node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
+              command: ["/bin/bash", "-c"]
+              args:
+                - |
+                  set -euo pipefail
+                  export STATE_DIR=/work
+                  export HOME=/tmp
+                  export BUILD_LOCK=wait
+                  exec /opt/kibotos-blog/deploy/build/fetch.sh
+              env:
+                - name: CONTENT_DIR
+                  value: /content
+                - name: OG_CACHE_DIR
+                  value: /og-cache
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  memory: 1Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                - name: content
+                  mountPath: /content
+                  readOnly: true
+                - name: og-cache
+                  mountPath: /og-cache
+                - name: tmp
+                  mountPath: /tmp
+            - name: build
+              image: node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
+              command: ["/bin/bash", "-c"]
+              args:
+                - |
+                  set -euo pipefail
+                  export STATE_DIR=/work
+                  export HOME=/tmp
+                  exec /work/repo/deploy/build/build.sh
+              env:
+                - name: CONTENT_DIR
+                  value: /content
+                - name: OG_CACHE_DIR
+                  value: /og-cache
+              envFrom:
+                - configMapRef:
+                    name: blog-build-env
+              resources:
+                requests:
+                  cpu: 500m
+                  memory: 2Gi
+                limits:
+                  memory: 3Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                - name: content
+                  mountPath: /content
+                  readOnly: true
+                - name: og-cache
+                  mountPath: /og-cache
+                - name: tmp
+                  mountPath: /tmp
+            - name: image
+              image: moby/buildkit:v0.35.1-rootless
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -u
+                  export STATE_DIR=/work
+                  export BUILDKITD_FLAGS=--oci-worker-no-process-sandbox
+                  rootlesskit buildkitd --oci-worker-no-process-sandbox --addr "$BUILDKIT_HOST" >"$TMPDIR/buildkitd.log" 2>&1 &
+                  i=0
+                  until buildctl debug workers >/dev/null 2>&1; do
+                    i=$((i + 1))
+                    if [ "$i" -gt 30 ]; then
+                      echo "buildkitd did not start" >&2
+                      cat "$TMPDIR/buildkitd.log" >&2 || true
+                      exit 1
+                    fi
+                    sleep 1
+                  done
+                  /bin/bash /work/repo/deploy/build/image.sh
+                  exit $?
+              resources:
+                requests:
+                  cpu: 200m
+                  memory: 512Mi
+                limits:
+                  memory: 2Gi
+              securityContext:
+                allowPrivilegeEscalation: true
+                seccompProfile:
+                  type: Unconfined
+                appArmorProfile:
+                  type: Localhost
+                  localhostProfile: rootlesskit
+                capabilities:
+                  drop: ["ALL"]
+                  add: ["SETUID", "SETGID"]
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+          containers:
+            - name: push
+              image: node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
+              command: ["/bin/bash", "-c"]
+              args:
+                - |
+                  set -euo pipefail
+                  export STATE_DIR=/work
+                  export HOME=/home/user
+                  exec /work/repo/deploy/build/push.sh
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  memory: 3Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                - name: tmp
+                  mountPath: /tmp
+                - name: home
+                  mountPath: /home/user
+                - name: ghcr
+                  mountPath: /home/user/.docker
+                  readOnly: true
+          volumes:
+            - name: work
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}
+            - name: home
+              emptyDir: {}
+            - name: content
+              persistentVolumeClaim:
+                claimName: blog-content
+                readOnly: true
+            - name: og-cache
+              persistentVolumeClaim:
+                claimName: blog-og-cache
+            - name: ghcr
+              secret:
+                secretName: ghcr-push
+                items:
+                  - key: ".dockerconfigjson"
+                    path: config.json
