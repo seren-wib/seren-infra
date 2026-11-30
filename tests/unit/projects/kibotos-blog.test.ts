@@ -89,7 +89,6 @@ describe("projects/kibotos-blog workload", () => {
     expect(pod.volumes).toEqual([{ name: "next-cache", emptyDir: {} }]);
     expect(container.env).toBeUndefined();
     expect(container.envFrom).toBeUndefined();
-    expect(container.image).toBeUndefined();
   });
 
   it("FR-35 the blog workload stays out of the Application until an image tag exists", () => {
@@ -102,8 +101,11 @@ describe("projects/kibotos-blog workload", () => {
     expect(() => readdirSync(join(repoRoot, base, "manifests", "build"))).toThrow();
 
     const deployment = readRepoFile(`${base}/manifests/deployment.yaml`);
-    expect(deployment).not.toMatch(/latest/);
-    expect(deployment).not.toMatch(/ghcr\.io/);
+    const [container] = doc(`${base}/manifests/deployment.yaml`).spec.template.spec.containers;
+    expect(container.image).toBe("ghcr.io/seren-wib/kibotos-blog");
+    expect(container.image).not.toContain(":");
+    expect(deployment).not.toMatch(/:latest\b/);
+    expect(deployment).not.toMatch(/example\/blog|example\.invalid|kibotos-blog:ci/);
     expect(deployment).not.toMatch(/GA_MEASUREMENT/);
 
     const values = doc(`${base}/values.yaml`);
