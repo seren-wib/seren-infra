@@ -43,10 +43,9 @@ describe("projects/kibotos-blog cache purge", () => {
     });
     expect(container.resources.requests.cpu).toBeTruthy();
     expect(container.resources.requests.memory).toBeTruthy();
-    // SDD 10.2 does not name the package, and no tag exists yet. Not latest, and not a registry host.
-    expect(container.image).toBe("blog:not-a-tag");
-    expect(container.image).not.toMatch(/latest/);
-    expect(container.image.split(":")[0]).not.toContain(".");
+    // Blog package from kibotos-blog SDD 10.2. No tag, so this must stay out of the kustomization.
+    expect(container.image).toBe("ghcr.io/seren-wib/kibotos-blog");
+    expect(container.image).not.toMatch(/:|latest/);
 
     const env = Object.fromEntries(container.env.map((item: { name: string }) => [item.name, item]));
     expect(Object.keys(env).sort()).toEqual([
@@ -69,7 +68,9 @@ describe("projects/kibotos-blog cache purge", () => {
     expect(env.SITE_URL.valueFrom.configMapKeyRef.optional).toBeUndefined();
 
     expect(text).not.toMatch(/https?:\/\//);
-    expect(text).not.toMatch(/\bghcr\.io\b/);
+    expect(text).not.toMatch(/:latest/);
+    expect(text).not.toMatch(/ghcr\.io\/example\/blog/);
+    expect(text).not.toMatch(/example\.invalid\/kibotos-blog/);
     expect(text).not.toMatch(/\bapi\.cloudflare\.com\b/);
     expect(text).not.toMatch(/\bkibotos\.dev\b/);
     expect(text).not.toMatch(/\begressTo\b/);
