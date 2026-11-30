@@ -48,7 +48,7 @@ route:
   service: <Service 이름>
   port: 3000
   hostnamesFile: route-hostnames.sops.yaml   # SOPS로 암호화. 평문 hostname 금지
-  accessLog: false                            # FR-17, 기본 끔 (12.2)
+  accessLog: false                            # FR-17, cluster 전체 끔 (false만 허용, 12.1)
   l7Flow: false                               # FR-18, 기본 끔 (12.2)
 ```
 
@@ -56,8 +56,8 @@ route:
 
 #### 4.3.5 요청 기록 끄기 (FR-17, FR-18)
 
-- access log: Cilium Gateway의 Envoy 요청 기록은 Hubble L7 flow로 나간다. route별로 끄는 방법이 Cilium에 있는지 3.3에서 확인한다. 없으면 Envoy Gateway로 바꾸는 안을 본다 (12.2).
-- L7 flow: Hubble의 L7 HTTP 관측은 CiliumNetworkPolicy에 L7 규칙이 있는 Pod에서만 생긴다. 기본 차단 정책이 표준 NetworkPolicy라 L7 flow가 생기지 않는다. `l7Flow: true`인 프로젝트에만 L7 규칙이 있는 CiliumNetworkPolicy를 렌더링한다.
+- access log: Cilium 1.20.5 Gateway Envoy의 access log 전송은 `bootstrap/cilium/values.yaml`의 `envoy.log.accessLogEnabled: false`로 cluster 전체에서 끈다(2026-11-30 변경. 이전에는 "route별로 끄는 방법이 Cilium에 있는지 3.3에서 확인한다. 없으면 Envoy Gateway로 바꾸는 안을 본다"였다. 3.3, 12.1). `values.schema.json`은 `route.accessLog: false`만 허용해 `true`가 조용히 무시되지 않게 막는다.
+- L7 flow: Hubble의 L7 HTTP 관측은 CiliumNetworkPolicy에 L7 규칙이 있는 Pod에서만 생긴다. 기본 차단 정책이 표준 NetworkPolicy라 L7 flow가 생기지 않는다. `envoy.log.accessLogEnabled: false` 상태에서도 `l7Flow: true` 프로젝트의 L7 규칙 CiliumNetworkPolicy는 Hubble HTTP flow를 정상 기록한다(3.3 실측).
 - 기본값은 끔이다 (SRS 7.2 안을 따른다. 12.2).
 
 #### 4.3.6 zone 기본값 (FR-19)

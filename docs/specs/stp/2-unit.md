@@ -45,7 +45,7 @@ cluster 없이 도는 테스트다. CI의 `unit` 작업(2.1, 2.3 ~ 2.7)과 `mani
 
 ### 2.3 namespace template (`charts/project`)
 
-Vitest가 `helm template charts/project -f <fixture values>`를 돌리고 결과 YAML을 읽는다. fixture values는 기본값만 쓴 것, route가 있는 것, `l7Flow: true`인 것, schema를 어긴 것 넷이다. (2026-11-30 진행: 구현 순서 2에서 `tests/unit/charts/project.test.ts`와 fixture 셋(`defaults`, `ingress`(`ingressFrom` 셋과 quota 변경), `broken`)을 넣었다. route가 있는 것과 `l7Flow: true`인 것, FR-16 ~ FR-18 세 행은 HTTPRoute 렌더링과 함께 구현 순서 3에서 넣고 그때까지 `it.todo`다 (SDD 12.1)) (2026-11-30 진행: 구현 순서 3에서 fixture `route`, `l7flow`와 FR-16, FR-18 행을 넣었다. FR-17만 `it.todo`다) (2026-11-30 진행: 구현 순서 5에서 fixture `build`, `build-broken`과 NFR-26 행 여섯을 넣었다. red 3개(빌드 namespace가 없어 schema 오류) → green 16/16)
+Vitest가 `helm template charts/project -f <fixture values>`를 돌리고 결과 YAML을 읽는다. fixture values는 기본값만 쓴 것, route가 있는 것, `l7Flow: true`인 것, schema를 어긴 것 넷이다. (2026-11-30 진행: 구현 순서 2에서 `tests/unit/charts/project.test.ts`와 fixture 셋(`defaults`, `ingress`(`ingressFrom` 셋과 quota 변경), `broken`)을 넣었다. route가 있는 것과 `l7Flow: true`인 것, FR-16 ~ FR-18 세 행은 HTTPRoute 렌더링과 함께 구현 순서 3에서 넣고 그때까지 `it.todo`다 (SDD 12.1)) (2026-11-30 진행: 구현 순서 3에서 fixture `route`, `l7flow`와 FR-16, FR-18 행을 넣었다. FR-17만 `it.todo`다) (2026-11-30 진행: 구현 순서 5에서 fixture `build`, `build-broken`과 NFR-26 행 여섯을 넣었다. red 3개(빌드 namespace가 없어 schema 오류) → green 16/16) (2026-11-30 진행: SDD 3.3 실측 뒤 `FR-17` `it.todo`를 `route.accessLog: true` schema 거절 테스트로 바꿨다)
 
 | 테스트 | SRS | 기대 |
 | --- | --- | --- |
@@ -70,7 +70,7 @@ Vitest가 `helm template charts/project -f <fixture values>`를 돌리고 결과
 | `NFR-26 NFR-22 NFR-23 the build namespace has its own quota, limit range and a default service account without a token` | NFR-26, NFR-22, NFR-23 | 빌드 namespace의 ResourceQuota가 하나이고 `build.quota`와 같다. LimitRange 1개, `default` ServiceAccount `automountServiceAccountToken: false`, Role·RoleBinding 0개 (2026-11-30 추가) |
 | `NFR-26 FR-8 projects/kibotos-blog renders its project namespace and its build namespace` | NFR-26, FR-8 | 레포의 `projects/kibotos-blog/values.yaml`로 렌더링한 Namespace가 `kibotos-blog`, `kibotos-blog-build`이고 뒤의 것에 `seren-infra/build` label이 있다 (2026-11-30 추가) |
 | `NFR-26 rejects build values outside the schema` | NFR-26 | fixture `build-broken`(`build.podSecurity`)에서 `helm template`이 schema 오류로 끝난다 (2026-11-30 추가) |
-| `FR-17 renders no access log setting unless accessLog is on` | FR-17 | 기본 values에서 route에 요청 기록을 켜는 설정이 없다. 켜는 방법이 SDD 3.3에서 정해지면 그 설정의 모양으로 기대를 적는다 |
+| `FR-17 rejects route.accessLog true because Envoy access log is off cluster-wide` | FR-17 | `route.accessLog=true`를 넘기면 `values.schema.json`이 거절해 `helm template`이 0이 아닌 코드로 끝난다 (2026-11-30 변경. 이전에는 `FR-17 renders no access log setting unless accessLog is on` `it.todo`였다, SDD 3.3·12.1) |
 
 ### 2.4 레포 검사 (`tools/`)
 
@@ -84,6 +84,8 @@ Vitest가 `helm template charts/project -f <fixture values>`를 돌리고 결과
 | `NFR-3, DR-2 findAddresses reports hostnames from the deny list` | NFR-3, DR-2 | 시험 deny list(`example.test` 같은 예약 도메인)를 환경 변수 `HOSTNAME_DENYLIST`로 넣으면 그 도메인과 하위 이름이 보고되고, 비슷하지만 다른 이름(`notexample.test`)은 보고되지 않는다. 환경 변수가 없으면 hostname 검사를 건너뛰었다고 출력한다 (2026-11-30 추가, SRS NFR-3 측정) |
 | `NFR-14 the cilium values set an mtu at or below 1230` | NFR-14 | `bootstrap/cilium/values.yaml`의 `MTU`가 있고 1230 이하다 (2026-11-30 추가. 사이트가 다른 노드 사이의 전송은 8절 순서 12) (2026-11-30 변경. 이전에는 키를 `mtu`로 적었다. chart의 키는 `MTU`다) |
 | `NFR-13 the cilium values take pod CIDRs from the kubeadm config` | NFR-13 | `bootstrap/cilium/values.yaml`의 `ipam.mode`가 `kubernetes`다. 다른 모드면 Cilium이 kubeadm `podSubnet` 밖의 대역을 쓸 수 있다 (2026-11-30 추가, SDD 12.1) |
+| `NFR-19 the cilium values use ads so Envoy drops endpoints that are gone` | NFR-19 | `bootstrap/cilium/values.yaml`의 `envoy.xdsMode`가 `ads`다 (2026-11-30 추가, PR #78) |
+| `FR-17 the cilium values turn off Gateway Envoy access log forwarding cluster-wide` | FR-17 | `bootstrap/cilium/values.yaml`의 `envoy.log.accessLogEnabled`가 `false`다 (2026-11-30 추가, SDD 3.3·12.1) |
 | `FR-27 the projects ApplicationSet makes one Application per projects folder` | FR-27 | `platform/argocd/applicationsets.yaml`의 `projects`가 `main`의 `projects/*` 폴더마다 이름과 namespace가 폴더 이름인 Application을 만들고, source가 `charts/project`(그 폴더의 `values.yaml`)와 `projects/<project>/manifests` 둘이다 (2026-11-30 추가) |
 | `FR-28, FR-29 project and platform Applications sync on their own with prune and without self heal` | FR-28, FR-29 | 두 ApplicationSet의 `automated`가 `prune: true`, `selfHeal: false`이고 `projects`는 `CreateNamespace=false`다 (2026-11-30 추가) |
 | `DR-1 the platform ApplicationSet covers every platform folder but Argo CD itself` | DR-1 | `platform`이 `platform/*`에서 `platform/argocd`만 빼고, Application `argocd`가 `bootstrap/argocd/values.yaml`로 Argo CD chart를 관리하며, root Application이 `platform/argocd`를 본다 (2026-11-30 추가) |

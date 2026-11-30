@@ -2,7 +2,7 @@
 
 <!-- [interaction] SPMP가 핵심 불확실성을 적었을 때만. 코드는 spikes/<name>/. -->
 
-SPMP 5가 "설계 전에 스파이크로 확인한다"고 적은 위험 둘과, SDD를 쓰며 나온 Gateway 질문 하나, 블로그 빌드 자리를 정하며 나온 BuildKit 질문 하나(3.4, 2026-11-30 추가)다. 셋 다 control plane VM과 homelab worker가 있어야 돌릴 수 있어 아직 돌리지 않았다. 구현 순서 1(SPMP 3)에서 VM을 만든 직후, cluster 설정을 커밋하기 전에 돌린다. 결과가 나오면 결론과 결과 표를 채우고, 설계를 바꿔야 하면 12절에 새 항목을 단다.
+SPMP 5가 "설계 전에 스파이크로 확인한다"고 적은 위험 둘과, SDD를 쓰며 나온 Gateway 질문 하나, 블로그 빌드 자리를 정하며 나온 BuildKit 질문 하나(3.4, 2026-11-30 추가)다. 3.1(1·2단계), 3.3, 3.4는 돌렸고 3.1(3단계)과 3.2가 남았다(2026-11-30 갱신). 결과가 나오면 결론과 결과 표를 채우고, 설계를 바꿔야 하면 12절에 새 항목을 단다.
 
 이미 확인한 것은 kibotos-blog 스파이크에 있고 여기서 다시 돌리지 않는다: Tunnel로 공유기 포트 없이 HTTPS 200 (kibotos-blog SDD 3.2), 점검 Worker가 origin이 꺼졌을 때 503을 주고 켜졌을 때 응답을 바꾸지 않음 (kibotos-blog SDD 3.3, 13/13), 같은 Tunnel의 connector 둘에 요청이 나뉘지 않음과 `cloudflared`가 SIGTERM에 진행 중 요청을 끝냄 (kibotos-blog SDD 3.4).
 
@@ -43,19 +43,19 @@ SPMP 5가 "설계 전에 스파이크로 확인한다"고 적은 위험 둘과, 
 ### 3.3 Cilium Gateway API의 route별 access log와 backend 없을 때 응답
 
 - 질문: Cilium의 Gateway API 구현에서 (1) route나 namespace마다 요청 기록을 끌 수 있는가 (FR-17, FR-18), (2) backend Pod가 0개일 때 Gateway가 어떤 상태 코드를 주고 그것이 Tunnel을 거쳐 Worker에 어떤 코드로 닿는가 (FR-22), (3) 기본 차단 namespace가 Gateway 요청만 받는 정책이 맞는가 (FR-9).
-- 결론: **아직 돌리지 않았다.**
-- 방법: cluster에 Cilium Gateway API를 켜고 시험 namespace 둘에 HTTPRoute를 단다. 한쪽만 기록을 끄고 각 10건을 보낸 뒤 Gateway(Envoy) 로그와 Hubble flow를 센다. 시험 Deployment의 replica를 0으로 줄이고 Tunnel을 거쳐 Worker 단위 테스트용으로 상태 코드를 기록한다.
+- 결론: **Cilium 1.20.5에서 Envoy access log 전송은 `envoy.log.accessLogEnabled: false`로 cluster 전체를 끌 수 있고(route별 켜기 없음), 그 상태에서도 `l7Flow: true`(L7 `CiliumNetworkPolicy`) 프로젝트의 Hubble HTTP flow는 정상 기록된다. replica 0일 때 Gateway는 503을 내고 `envoy.xdsMode: ads` 적용 뒤 공개 hostname 응답 시간이 0.62 ~ 0.92초다. `reserved:ingress` 허용 정책만으로 Gateway 경유 요청이 200이다.** (2026-11-30 돌림)
+- 방법: 운영 cluster(`test-smoke`, 공개 시험 hostname)에서 `envoy.log.accessLogEnabled=false`로 끈 뒤 `l7Flow: false`와 임시 L7 `CiliumNetworkPolicy`(`l7Flow: true`) 각각 요청 2건씩 보내 `hubble observe --namespace test-smoke --protocol http`와 `cilium-envoy` Pod 로그를 셌고, 측정 뒤 임시 정책과 설정을 원복했다(10건 수용 테스트는 STP 8·9). replica 0 응답은 PR #78(`envoy.xdsMode: ads`) 적용 뒤 화면 3건·비화면 3건으로 쟀다.
 - 결과:
 
 | 단계 | 확인 | 결과 |
 | --- | --- | --- |
-| 1 | 기록을 끈 route의 Gateway 로그 줄 수 (목표 0) | 안 돌림 |
-| 2 | 기록을 끈 namespace의 Hubble L7 HTTP flow 수 (목표 0) | 안 돌림 |
-| 3 | replica 0일 때 Gateway 응답 코드와 Worker가 받는 코드 | 안 돌림 |
-| 4 | 기본 차단 namespace에 `reserved:ingress` 허용 CiliumNetworkPolicy만 두고 Gateway 경유 요청이 200인가 | 안 돌림 |
+| 1 | `envoy.log.accessLogEnabled=false`에서 Gateway(Envoy) Pod 로그 줄 수 (목표 0) | 0건 (`l7Flow: false` 2요청, `l7Flow: true` 2요청, 2026-11-30) |
+| 2 | `l7Flow: false` vs `true`의 Hubble L7 HTTP flow 수 | `l7Flow: false` 0건, `l7Flow: true` 4건(2요청 × req/resp, 2026-11-30) |
+| 3 | replica 0일 때 Gateway 응답 코드와 Worker가 받는 코드·시간 | 503 (`no healthy upstream`), ADS 적용 뒤 공개 hostname 6/6 503 0.62 ~ 0.92초 (2026-11-30) |
+| 4 | 기본 차단 namespace에 `reserved:ingress` 허용 CiliumNetworkPolicy만 두고 Gateway 경유 요청이 200인가 | 통과 (`test-smoke` 200, kind `fr-16` 통과, 2026-11-30) |
 
-- 설계에 반영한 사실: 없음.
-- 남은 선택: route별 기록 끄기가 안 되면 Gateway 구현을 Envoy Gateway로 바꿀지 (12.2). origin-down 코드 목록 (12.2).
+- 설계에 반영한 사실: `bootstrap/cilium/values.yaml`에 `envoy.xdsMode: ads`(PR #78)와 `envoy.log.accessLogEnabled: false`(12.1), 점검 Worker의 Gateway 503 판정(PR #65, 4.4.2), `charts/project/values.schema.json`의 `route.accessLog: false` 고정(4.3.5).
+- 남은 선택: 없음(Envoy Gateway 교체 안과 origin-down 코드 목록 모두 12.1에서 닫힘). 다시 볼 신호: Hubble L7 flow로 대체할 수 없는 Envoy access log 자체를 요구하는 프로젝트가 생길 때.
 
 ### 3.4 콘텐츠 노드에서 BuildKit rootless (2026-11-30 추가)
 

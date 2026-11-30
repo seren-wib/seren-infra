@@ -18,7 +18,7 @@
 | `egressTo` | 객체 목록 | CIDR이나 FQDN. 노드 IP 금지 | FR-10, DR-4 |
 | `route.service`, `route.port` | 문자열, 숫자 | `route`가 있으면 필수 | FR-16 |
 | `route.hostnamesFile` | 경로 | 이름이 `.sops.yaml`로 끝난다. 내용은 `hostnames`만 암호화한 HTTPRoute 하나다 (4.3.4) (2026-11-30 변경. 이전에는 파일 내용을 적지 않았다). 평문 hostname 칸은 schema에 없다 | DR-2 |
-| `route.accessLog`, `route.l7Flow` | 불리언 | 기본 false | FR-17, FR-18 |
+| `route.accessLog`, `route.l7Flow` | 불리언 | `accessLog`는 `false`만 허용(cluster 전체 끔, 4.3.5), `l7Flow`는 기본 `false` | FR-17, FR-18 |
 | `uptimeCheck.path` | 문자열 | `/`로 시작. `route`가 있으면 필수 | (SPMP 8.1의 uptime check 결정) |
 | `image.name`, `image.tagPattern` | 문자열 | `latest`와 맞는 패턴 금지 | DR-9, FR-31 |
 | `backup.path`, `backup.check`, `backup.schedule` | 문자열 | 셋 다 있거나 셋 다 없다 | FR-45, FR-46 |
