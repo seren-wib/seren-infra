@@ -63,6 +63,13 @@ describe("Argo CD Image Updater", () => {
     expect(cr.kind).toBe("ImageUpdater");
     expect(cr.metadata).toMatchObject({ name: "kibotos-blog", namespace: "argocd" });
     expect(cr.spec.writeBackConfig.method).toBe("git:secret:argocd/argocd-image-updater-git");
-    expect(cr.spec.writeBackConfig.gitConfig.writeBackTarget).toBe("kustomization");
+    // The kibotos-blog Application has two sources and a bare "kustomization" resolves
+    // against the first one (charts/project). A leading "/" is the repository root.
+    const target = cr.spec.writeBackConfig.gitConfig.writeBackTarget as string;
+    expect(target).toBe("kustomization:/projects/kibotos-blog/manifests");
+    const images = parse(readRepoFile(`${target.slice("kustomization:/".length)}/kustomization.yaml`)).images;
+    expect(images.map((i: { name: string }) => i.name)).toContain(
+      cr.spec.applicationRefs[0].images[0].manifestTargets.kustomize.name,
+    );
   });
 });

@@ -31,4 +31,6 @@ spec:
     gitConfig:
       repository: git@github.com:seren-wib/seren-infra.git
       branch: main
-      writeBackTarget: kustomization
+      # The kibotos-blog Application has two sources (charts/project first), and a bare
+      # "kustomization" resolves against the first one. A leading "/" is the repository root.
+      writeBackTarget: kustomization:/projects/kibotos-blog/manifests
