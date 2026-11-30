@@ -10,7 +10,7 @@ seren-infra/
     cilium/               #   Cilium Helm values (MTU, kube-proxy 대체, Hubble, Gateway API)
     argocd/               #   Argo CD 설치 values와 root Application
   platform/               # cluster 공용 구성 요소. Argo CD가 적용한다 (DR-1)
-    argocd/               #   Argo CD 자기 관리, ApplicationSet, AppProject, KSOPS, Image Updater, ValidatingAdmissionPolicy(build-namespace-pods, namespace-pod-security) (NFR-21, NFR-26, 2026-11-30 추가)
+    argocd/               #   Argo CD 자기 관리, ApplicationSet, AppProject, KSOPS, Image Updater(`image-updater/`의 `kibotos-blog.yaml` CR과 `git.sops.yaml` 포함, 2026-11-30 추가), ValidatingAdmissionPolicy(build-namespace-pods, namespace-pod-security) (NFR-21, NFR-26, 2026-11-30 추가)
     cloudflared/          #   Tunnel connector Deployment, tunnel.sops.yaml(ingress 규칙과 자격 증명) (FR-14, FR-15, FR-20)
     gateway/              #   Gateway 하나와 GatewayClass (FR-16)
     monitoring/           #   kube-prometheus-stack values, alert rule (FR-36 ~ FR-42)
@@ -25,8 +25,8 @@ seren-infra/
     <project>/            # 프로젝트마다 폴더 하나. 폴더를 더하면 Application이 생긴다 (FR-27)
       values.yaml         #   namespace template 값과 contract 값 (workload contract)
       route-hostnames.sops.yaml  # HTTPRoute hostname. SOPS로 암호화 (DR-2)
-      manifests/          #   그 프로젝트의 Deployment, Service 같은 workload manifest
-        build/            #   빌드 namespace `<project>-build`의 빌드 Job manifest (NFR-26, 2026-11-30 추가)
+      manifests/          #   그 프로젝트의 Deployment, Service, PostSync cache purge Job(`blog-cache-purge.yaml`, 2026-11-30 추가) 같은 workload manifest
+        build/            #   빌드 namespace `<project>-build`의 빌드 Job·CronJob·PVC·환경 설정·`ghcr-push.sops.yaml` manifest (NFR-26, 2026-11-30 추가)
   workers/
     maintenance/          # 공용 점검 Worker 코드와 프로젝트 설정 (FR-21 ~ FR-26, FR-50, FR-53)
       pages/              #   모든 프로젝트가 같이 쓰는 점검 화면 HTML, 언어마다 하나 (FR-52, 2026-11-30 추가)

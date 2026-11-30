@@ -18,8 +18,8 @@ alert는 메일로 오고(SDD 4.6.4), homelab이 통째로 멈춘 것은 cluster
 | sync 실패 | `ArgoAppUnhealthy` 메일. 그 Application은 이전 상태다 | SIP 2.1 |
 | `NodeDiskHigh`, `NodeMemoryHigh` | 메일 | 어느 Pod인지 Grafana node dashboard로 본다. disk면 image 정리(`crictl rmi --prune`)와 Prometheus TSDB 크기, memory면 requests와 실제 사용을 견준다. 반복되면 2절의 alert 기준값이나 노드 더하기 |
 | `ControlPlaneMemoryHigh` | 메일 (NFR-12, 80% 30분) | 2절의 "control plane machine type 바꾸기" |
-| `LastSuccessTooOld` (콘텐츠 백업) | 메일. 26시간 넘게 성공이 없다 (FR-41) | `kubectl -n backup logs job/<마지막 Job>`. 폴더 검사에서 멈췄으면 콘텐츠 폴더를 본다(FR-46, Drive는 그대로다). `invalid_grant`면 token이 끊긴 것이라 SMP 1.3의 `rclone-drive`. 고친 뒤 `kubectl create job --from=cronjob/content-backup`으로 한 번 돌린다 |
-| Velero 백업 `PartiallyFailed`이거나 26시간 넘게 성공 없음 | 메일 (SDD 4.7.2) | `velero backup describe <이름> --details`, `velero backup logs`. 인증 오류면 SMP 1.3의 `velero-gcs` |
+| `LastSuccessTooOld` (콘텐츠 백업) | 메일. 26시간 넘게 성공이 없다 (FR-41) | `content-backup`은 매일 04:00 Asia/Seoul 실행된다 (2026-11-30 추가). `kubectl -n backup logs job/<마지막 Job>`. 폴더 검사에서 멈췄으면 콘텐츠 폴더를 본다(FR-46, Drive는 그대로다). `invalid_grant`면 token이 끊긴 것이라 SMP 1.3의 `rclone-drive`. 고친 뒤 `kubectl create job --from=cronjob/content-backup`으로 한 번 돌린다 |
+| Velero 백업 `PartiallyFailed`이거나 26시간 넘게 성공 없음 | 메일 (SDD 4.7.2) | `velero` `daily` schedule은 매일 03:00 KST (18:00 UTC) 실행된다 (2026-11-30 추가). `velero backup describe <이름> --details`, `velero backup logs`. 인증 오류면 SMP 1.3의 `velero-gcs` |
 | `PodUnschedulable` (2026-11-30 추가) | 메일. Pod가 15분 넘게 배치되지 못함 | `kubectl -n <ns> describe pod`의 `FailedScheduling` 이유를 본다. 자원 부족(`Insufficient cpu`, `Insufficient memory`, `Too many pods`)이고 requests를 낮출 수 없으면 cloud worker를 붙인다 (SDD 12.1, SIP 3.11). 다른 이유면 그 원인을 고친다 |
 | `JobFailed` | 메일 | 그 Job의 로그. 프로젝트 Job이면 그 프로젝트에 넘긴다 |
 | uptime check 실패 메일인데 cluster 안 alert가 없음 | homelab이 멈췄거나, 프로젝트만 응답하지 않거나, Alertmanager가 멈춤 | 시험 hostname과 그 프로젝트 주소를 `curl`해 어느 쪽인지 가른다. Alertmanager만 멈춘 경우는 이 check가 못 잡는다는 것을 받아들였다 (SDD 4.6.5) |
@@ -59,9 +59,11 @@ control plane과 모든 worker를 잃었거나 overlay 단계 2로 옮길 때다
 
 #### image 되돌리기 (FR-34)
 
+Image Updater는 `--interval=2m`으로 GHCR tag를 확인해 `ImageUpdater` CR(`platform/argocd/image-updater/<project>.yaml`)의 `writeBackConfig`(`method: git`)로 `projects/<project>/manifests/kustomization.yaml`에 커밋한다 (2026-11-30 추가).
+
 1. Image Updater가 만든 그 프로젝트의 tag 커밋을 `git revert`한 PR을 머지한다. 이전 tag로 sync된다.
-2. 같은 PR이나 바로 뒤 PR에서 그 Application의 Image Updater annotation에 `ignore-tags`로 문제 tag를 넣는다. 넣지 않으면 Image Updater가 다시 새 tag로 올린다 (SDD 4.5.5).
-3. 프로젝트 쪽이 고친 image를 올리면 `ignore-tags`를 빼는 PR을 머지한다.
+2. 같은 PR이나 바로 뒤 PR에서 그 프로젝트의 `ImageUpdater` CR(`platform/argocd/image-updater/<project>.yaml`) `ignoreTags`에 문제 tag를 넣는다. 넣지 않으면 Image Updater가 2분 주기로 다시 새 tag를 올린다 (SDD 4.5.5) (2026-11-30 변경. 이전에는 "Application의 Image Updater annotation에 ignore-tags로"였다).
+3. 프로젝트 쪽이 고친 image를 올리면 `ignoreTags`를 빼는 PR을 머지한다.
 
 #### PV 하나 되살리기
 
