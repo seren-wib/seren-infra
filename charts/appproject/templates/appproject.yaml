@@ -1,0 +1,27 @@
+# Isolated AppProject for projects/{{ .Values.name }}/ (DR-6, NFR-23, NFR-26, SDD 4.5.1).
+# Destinations are limited to the project namespace and its optional -build namespace.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: project-{{ .Values.name }}
+  namespace: argocd
+spec:
+  description: Isolated AppProject for projects/{{ .Values.name }}/
+  sourceRepos:
+    - {{ .Values.repoURL }}
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: {{ .Values.name | quote }}
+    - server: https://kubernetes.default.svc
+      namespace: {{ printf "%s-build" .Values.name | quote }}
+  # charts/project creates the project Namespace (and optional -build Namespace).
+  # Namespace Pod Security labels are enforced by ValidatingAdmissionPolicy namespace-pod-security.
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  # No Role or RoleBinding from a project (NFR-23).
+  namespaceResourceBlacklist:
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding

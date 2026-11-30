@@ -10,7 +10,7 @@ seren-infra/
     cilium/               #   Cilium Helm values (MTU, kube-proxy 대체, Hubble, Gateway API)
     argocd/               #   Argo CD 설치 values와 root Application
   platform/               # cluster 공용 구성 요소. Argo CD가 적용한다 (DR-1)
-    argocd/               #   Argo CD 자기 관리, ApplicationSet, KSOPS, Image Updater, 빌드 namespace Pod의 ValidatingAdmissionPolicy(NFR-26, 2026-11-30 추가)
+    argocd/               #   Argo CD 자기 관리, ApplicationSet, AppProject, KSOPS, Image Updater, ValidatingAdmissionPolicy(build-namespace-pods, namespace-pod-security) (NFR-21, NFR-26, 2026-11-30 추가)
     cloudflared/          #   Tunnel connector Deployment, tunnel.sops.yaml(ingress 규칙과 자격 증명) (FR-14, FR-15, FR-20)
     gateway/              #   Gateway 하나와 GatewayClass (FR-16)
     monitoring/           #   kube-prometheus-stack values, alert rule (FR-36 ~ FR-42)
@@ -18,6 +18,7 @@ seren-infra/
     backup-content/       #   rclone CronJob, 검사 스크립트 ConfigMap (FR-45 ~ FR-47)
     storage/              #   local-path StorageClass, 콘텐츠 폴더 local PV(kibotos-blog-content-pv.yaml) (FR-7)
   charts/
+    appproject/           # 프로젝트별 격리 AppProject Helm chart: destination `<project>`, `<project>-build` (DR-6, NFR-23, NFR-26, 2026-11-30 추가)
     project/              # namespace template Helm chart: Namespace, ResourceQuota, LimitRange, NetworkPolicy, CiliumNetworkPolicy, HTTPRoute (FR-8)
       values.schema.json  #   projects/<project>/values.yaml 검사 (6절)
   projects/

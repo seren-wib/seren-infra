@@ -17,13 +17,14 @@ type Manifest = {
   items: {
     apiVersion: string;
     kind: string;
-    metadata: { name: string; namespace?: string };
+    metadata: { name: string; namespace?: string; labels?: Record<string, string> };
     spec?: { nodeName?: string; automountServiceAccountToken?: boolean } & Record<string, unknown>;
   }[];
 };
 
 export function crossSiteManifest(nodes: { home: string; cloud: string }): Manifest {
   const resources = { requests: { cpu: "50m", memory: "64Mi" }, limits: { memory: "128Mi" } };
+  const containerSecurityContext = { allowPrivilegeEscalation: false, capabilities: { drop: ["ALL"] } };
   const pod = (name: "home" | "cloud") => ({
     apiVersion: "v1",
     kind: "Pod",
@@ -32,6 +33,7 @@ export function crossSiteManifest(nodes: { home: string; cloud: string }): Manif
       nodeName: nodes[name],
       automountServiceAccountToken: false,
       restartPolicy: "Never",
+      securityContext: { runAsNonRoot: true, runAsUser: 65534, seccompProfile: { type: "RuntimeDefault" } },
       containers: [
         {
           name: "server",
@@ -43,15 +45,37 @@ export function crossSiteManifest(nodes: { home: string; cloud: string }): Manif
           ],
           readinessProbe: { httpGet: { path: "/blob", port: 8080 } },
           resources,
+          securityContext: containerSecurityContext,
         },
-        { name: "client", image: "curlimages/curl:8.17.0", command: ["sleep", "3600"], resources },
+        {
+          name: "client",
+          image: "curlimages/curl:8.17.0",
+          command: ["sleep", "3600"],
+          resources,
+          securityContext: containerSecurityContext,
+        },
       ],
     },
   });
   return {
     apiVersion: "v1",
     kind: "List",
-    items: [{ apiVersion: "v1", kind: "Namespace", metadata: { name: testNamespace } }, pod("home"), pod("cloud")],
+    items: [
+      {
+        apiVersion: "v1",
+        kind: "Namespace",
+        metadata: {
+          name: testNamespace,
+          labels: {
+            "pod-security.kubernetes.io/enforce": "restricted",
+            "pod-security.kubernetes.io/warn": "restricted",
+            "pod-security.kubernetes.io/audit": "restricted",
+          },
+        },
+      },
+      pod("home"),
+      pod("cloud"),
+    ],
   };
 }
 

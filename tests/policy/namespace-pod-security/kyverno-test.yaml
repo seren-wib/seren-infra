@@ -1,0 +1,46 @@
+# NFR-21, NFR-26: non-platform Namespaces enforce restricted unless named <project>-build with seren-infra/build=true (STP 2.2).
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: namespace-pod-security
+policies:
+  - ../../../platform/argocd/namespace-pod-security.yaml
+resources:
+  - namespaces.yaml
+results:
+  - policy: namespace-pod-security
+    kind: Namespace
+    resources:
+      - project-restricted
+      - project-restricted-latest
+      - project-valid-build
+      - project-baseline-build
+      - project-restricted-build
+      - monitoring
+      - gateway
+      - kube-system
+      - argocd
+      - backup
+      - local-path-storage
+      - velero
+    result: pass
+  - policy: namespace-pod-security
+    kind: Namespace
+    resources:
+      - no-labels
+      - privileged-no-build-label
+      - baseline-project
+      - privileged-non-build-name
+      - missing-label-build
+      - false-label-build
+      - "-build"
+      - missing-warn-build
+      - weakened-audit-build
+      - missing-enforce-build
+      - project-missing-warn
+      - project-weakened-audit
+      - project-old-enforce-version
+      - project-old-warn-version
+      - project-old-audit-version
+      - project-with-build-label
+    result: fail

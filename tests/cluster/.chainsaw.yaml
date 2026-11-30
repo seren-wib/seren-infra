@@ -5,6 +5,13 @@ kind: Configuration
 metadata:
   name: seren-infra
 spec:
+  namespace:
+    template:
+      metadata:
+        labels:
+          pod-security.kubernetes.io/enforce: restricted
+          pod-security.kubernetes.io/warn: restricted
+          pod-security.kubernetes.io/audit: restricted
   timeouts:
     apply: 30s
     assert: 2m

@@ -5,12 +5,32 @@
 | 책임 | 이 레포 `main`의 상태를 cluster에 적용하고, 다르면 보여 주고, 새 image tag를 레포에 적는다. SOPS 파일을 sync 때 푼다. manifest 규칙을 CI에서 검사한다 |
 | 제공 인터페이스 | `projects/<project>/` 폴더 규칙, `platform/<part>/` 폴더 규칙, Argo CD UI·CLI(Tailscale 안), Image Updater annotation. FR-27 ~ FR-35 |
 | 의존 | cluster와 노드, 운영 접근(Argo CD UI는 Tailscale로만), 프로젝트 레포의 CI(image를 GHCR에 올림) |
-| 구현 모듈 | `bootstrap/argocd/`, `platform/argocd/applicationsets.yaml`, `platform/argocd/image-updater/`, `.sops.yaml`, `.github/workflows/check.yml`, `tools/manifest-policy/` |
+| 구현 모듈 | `bootstrap/argocd/`, `platform/argocd/projects.yaml`, `platform/argocd/applicationsets.yaml`, `platform/argocd/namespace-pod-security.yaml`, `platform/argocd/image-updater/`, `charts/appproject/`, `.sops.yaml`, `.github/workflows/check.yml`, `tools/manifest-policy/` |
 
 #### 4.5.1 구성
 
 ```yaml
 # platform/argocd/applicationsets.yaml
+kind: ApplicationSet
+metadata: { name: project-appprojects }
+spec:
+  generators:
+    - git:
+        repoURL: https://github.com/seren-wib/seren-infra
+        revision: main
+        directories: [{ path: projects/* }]
+  template:
+    metadata: { name: "appproject-{{ .path.basename }}" }
+    spec:
+      project: appprojects
+      source:
+        path: charts/appproject
+        helm:
+          parameters:
+            - { name: name, value: "{{ .path.basename }}" }
+            - { name: repoURL, value: https://github.com/seren-wib/seren-infra }
+      destination: { namespace: argocd }
+---
 kind: ApplicationSet
 metadata: { name: projects }
 spec:
@@ -20,19 +40,20 @@ spec:
         revision: main
         directories: [{ path: projects/* }]
   template:
-    metadata: { name: "{{path.basename}}" }
+    metadata: { name: "{{ .path.basename }}" }
     spec:
-      project: projects
+      project: "project-{{ .path.basename }}"
       sources:
         - chart: charts/project                 # namespace template (프로젝트 격리)
-          valueFiles: ["$values/projects/{{path.basename}}/values.yaml"]
-        - path: "projects/{{path.basename}}/manifests"   # workload manifest, KSOPS
-      destination: { namespace: "{{path.basename}}" }
+          valueFiles: ["../../projects/{{ .path.basename }}/values.yaml"]
+        - path: "projects/{{ .path.basename }}/manifests"   # workload manifest, KSOPS
+      destination: { namespace: "{{ .path.basename }}" }
       syncPolicy:
         automated: { prune: true, selfHeal: false }       # FR-28, FR-29
         syncOptions: [CreateNamespace=false]
 ```
 
+- 프로젝트마다 전용 AppProject `project-<project>`를 둔다(2026-11-30 변경. 이전에는 공용 AppProject `projects` 하나였다, 12.1). `ApplicationSet` `project-appprojects`가 `AppProject` `appprojects`(`argocd` namespace의 `argoproj.io/AppProject`만 허용, cluster resource 없음) 아래에서 `charts/appproject`를 렌더링해 만든다. 각 `project-<project>`의 destination은 `<project>`와 `<project>-build` 둘뿐이고 `Role`·`RoleBinding`을 금지한다(DR-6, NFR-23, NFR-26). `charts/appproject/values.schema.json`은 platform namespace 이름과 `-build` 접미어 이름을 거절한다. `appproject-<project>` template에는 `resources-finalizer`를 두지 않고, `project-appprojects`는 `spec.syncPolicy.preserveResourcesOnDeletion: true`다(2026-11-30 변경. 이전에는 template에서 finalizer만 뺐다. Argo CD 3.6 ApplicationSet controller는 template finalizer가 없고 이 값이 false면 `resources-finalizer.argocd.argoproj.io`를 붙인다. 그 finalizer가 AppProject를 먼저 지우면 Application `<project>`의 refresh가 sync·health를 Unknown으로 두고 namespace를 prune하지 않는다). 남은 AppProject는 지워진 `<project>`와 `<project>-build`만 허용한다.
 - `platform/*`도 같은 방식의 ApplicationSet `platform` 하나가 폴더마다 Application을 만든다.
 - `selfHeal: false`: cluster에 직접 한 변경을 Argo CD가 바로 덮지 않고 `OutOfSync`로 남겨 운영자가 보게 한다(DR-1의 drift를 숨기지 않는다). 레포 변경은 자동으로 적용된다. (협의 결정)
 - 레포는 public이라 Argo CD가 읽는 데 자격 증명이 없다. 쓰기(Image Updater write-back)만 deploy key를 쓴다.

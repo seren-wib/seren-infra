@@ -62,5 +62,6 @@ Gitea의 시험 레포에 PR의 작업 트리를 push한다. `platform/argocd/ap
 | `fr-32-failing-readiness-keeps-old-pods` (`env=kind`) | FR-32 | readiness가 늘 실패하는 시험 image로 바꾼 커밋 뒤 rollout이 끝나지 않고, 이전 Pod가 `Ready`로 남아 Service 요청이 200이다. 정상 image로 바꾸면 rollout이 끝나고 Pod image가 한 가지다 |
 | `fr-34-revert-restores-previous-image` (`env=kind`) | FR-34 | image tag를 바꾼 커밋을 `git revert`하면 sync 뒤 Deployment의 image가 이전 tag다 |
 | `fr-33-argocd-shows-sync-health-image` (`env=kind,live`) | FR-33 | `argocd app list`에 Application마다 sync와 health가 있고, `argocd app get`의 summary에 image가 있다 (2026-11-30 변경. 이전에는 SRS 검증과 SDD 4.5.7이 어긋난다고 적었다. SRS FR-33 검증을 SDD에 맞췄다) |
+| `dr-6-project-isolation` (`env=kind`) | DR-6, NFR-21, NFR-26 | 프로젝트 A의 manifest가 프로젝트 B의 `-build` namespace에 ConfigMap을 넣으려 하면 전용 AppProject `project-<A>`가 거절하고 ConfigMap이 생기지 않는다. `namespace-pod-security`가 `seren-infra/build=true` 없는 `privileged` Namespace 생성과 기존 프로젝트·빌드 Namespace label 약화를 거절한다 (2026-11-30 추가) |
 
 FR-31(Image Updater와 GHCR)은 실제 GHCR와 이 레포 `main`에 쓰는 일이라 8절에서 본다.

@@ -1,0 +1,19 @@
+# DR-6, NFR-21, NFR-26 (STP 3.4). Verifies per-project AppProject destination isolation
+# and the namespace-pod-security ValidatingAdmissionPolicy in kind.
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: dr-6-project-isolation
+  labels:
+    kind: "true"
+    gitops: "true"
+spec:
+  timeouts:
+    exec: 10m
+  steps:
+    - try:
+        - script:
+            content: bash ./check.sh
+      finally:
+        - script:
+            content: bash ./check.sh cleanup

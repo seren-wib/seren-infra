@@ -1,0 +1,89 @@
+# Non-platform namespaces must enforce Pod Security restricted unless they are a build namespace
+# (<project>-build with label seren-infra/build=true, which binds build-namespace-pods) (NFR-21, NFR-26, SDD 4.2.6).
+# The root Application syncs this folder; wave -1 puts the policy in before the ApplicationSets.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: namespace-pod-security
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["namespaces"]
+  variables:
+    - name: isPlatform
+      expression: >-
+        object.metadata.name in [
+          "argocd",
+          "backup",
+          "backup-content",
+          "cilium-secrets",
+          "cloudflared",
+          "default",
+          "gateway",
+          "kube-node-lease",
+          "kube-public",
+          "kube-system",
+          "local-path-storage",
+          "monitoring",
+          "storage",
+          "velero"
+        ]
+    - name: labels
+      expression: "has(object.metadata.labels) ? object.metadata.labels : {}"
+    - name: isBuild
+      expression: >-
+        object.metadata.name.endsWith("-build") &&
+        object.metadata.name.size() > 6 &&
+        ("seren-infra/build" in variables.labels) &&
+        variables.labels["seren-infra/build"] == "true" &&
+        ("pod-security.kubernetes.io/enforce" in variables.labels) &&
+        variables.labels["pod-security.kubernetes.io/enforce"] in ["privileged", "baseline", "restricted"]
+    - name: isRestricted
+      expression: >-
+        ("pod-security.kubernetes.io/enforce" in variables.labels) &&
+        variables.labels["pod-security.kubernetes.io/enforce"] == "restricted"
+  validations:
+    - expression: "variables.isPlatform || variables.isRestricted || variables.isBuild"
+      message: >-
+        non-platform namespaces must enforce Pod Security restricted unless named <project>-build
+        with label seren-infra/build=true (NFR-21, NFR-26)
+    - expression: >-
+        variables.isPlatform ||
+        (("pod-security.kubernetes.io/warn" in variables.labels) &&
+         variables.labels["pod-security.kubernetes.io/warn"] == "restricted" &&
+         ("pod-security.kubernetes.io/audit" in variables.labels) &&
+         variables.labels["pod-security.kubernetes.io/audit"] == "restricted")
+      message: >-
+        non-platform namespaces must keep pod-security.kubernetes.io/warn and audit set to restricted (NFR-21, NFR-26)
+    - expression: >-
+        variables.isPlatform ||
+        ((!("pod-security.kubernetes.io/enforce-version" in variables.labels) ||
+          variables.labels["pod-security.kubernetes.io/enforce-version"] == "latest") &&
+         (!("pod-security.kubernetes.io/warn-version" in variables.labels) ||
+          variables.labels["pod-security.kubernetes.io/warn-version"] == "latest") &&
+         (!("pod-security.kubernetes.io/audit-version" in variables.labels) ||
+          variables.labels["pod-security.kubernetes.io/audit-version"] == "latest"))
+      message: >-
+        non-platform namespaces must not pin Pod Security versions below latest (NFR-21, NFR-26)
+    - expression: >-
+        variables.isPlatform || !("seren-infra/build" in variables.labels) ||
+        (object.metadata.name.endsWith("-build") && object.metadata.name.size() > 6 &&
+         variables.labels["seren-infra/build"] == "true")
+      message: >-
+        label seren-infra/build may only be set to true on a <project>-build namespace (NFR-26)
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: namespace-pod-security
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  policyName: namespace-pod-security
+  validationActions: [Deny]

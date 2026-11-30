@@ -1,39 +1,21 @@
-# AppProjects (SDD 4.5.1). projects: what a project folder may create. platform: cluster components.
+# AppProjects (SDD 4.5.1).
+# appprojects: generates one isolated project-<name> AppProject per projects/<name>/ folder (DR-6, NFR-26).
+# platform: cluster components under platform/<part>/.
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
-  name: projects
+  name: appprojects
   namespace: argocd
 spec:
-  description: One Application per projects/<project>/ folder
+  description: Generates one isolated AppProject per projects/<project>/ folder
   sourceRepos:
     - https://github.com/seren-wib/seren-infra
   destinations:
     - server: https://kubernetes.default.svc
-      namespace: "*"
-    # Platform namespaces are off limits for project Applications (DR-6).
-    - server: https://kubernetes.default.svc
-      namespace: "!argocd"
-    - server: https://kubernetes.default.svc
-      namespace: "!kube-system"
-    - server: https://kubernetes.default.svc
-      namespace: "!kube-public"
-    - server: https://kubernetes.default.svc
-      namespace: "!kube-node-lease"
-    - server: https://kubernetes.default.svc
-      namespace: "!default"
-    - server: https://kubernetes.default.svc
-      namespace: "!cilium-secrets"
-  # The namespace template creates the Namespace. Nothing else at cluster scope.
-  clusterResourceWhitelist:
-    - group: ""
-      kind: Namespace
-  # No Role or RoleBinding from a project (NFR-23).
-  namespaceResourceBlacklist:
-    - group: rbac.authorization.k8s.io
-      kind: Role
-    - group: rbac.authorization.k8s.io
-      kind: RoleBinding
+      namespace: argocd
+  namespaceResourceWhitelist:
+    - group: argoproj.io
+      kind: AppProject
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
