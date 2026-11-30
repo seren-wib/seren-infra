@@ -91,14 +91,19 @@ describe("projects/kibotos-blog workload", () => {
     expect(container.envFrom).toBeUndefined();
   });
 
-  it("FR-35 the blog workload stays out of the Application until an image tag exists", () => {
+  it("FR-35 the blog workload is applied with the image tag and the encrypted route", () => {
     const kustomization = doc(`${base}/manifests/kustomization.yaml`);
-    expect(kustomization.resources).toEqual([]);
-    expect(kustomization.images).toBeUndefined();
+    expect(kustomization.resources).toEqual(["deployment.yaml", "service.yaml", "pdb.yaml"]);
+    expect(kustomization.generators).toEqual(["ksops.yaml"]);
+    expect(kustomization.images).toEqual([{ name: "ghcr.io/seren-wib/kibotos-blog", newTag: "d1d9f2e-6387da4" }]);
+
+    const generator = doc(`${base}/manifests/ksops.yaml`);
+    expect(generator.kind).toBe("ksops");
+    expect(generator.files).toEqual(["../route-hostnames.sops.yaml"]);
 
     const names = readdirSync(join(repoRoot, base, "manifests")).sort();
     expect(names).toEqual(
-      expect.arrayContaining(["deployment.yaml", "kustomization.yaml", "pdb.yaml", "service.yaml"]),
+      expect.arrayContaining(["deployment.yaml", "ksops.yaml", "kustomization.yaml", "pdb.yaml", "service.yaml"]),
     );
 
     const deployment = readRepoFile(`${base}/manifests/deployment.yaml`);
@@ -111,9 +116,23 @@ describe("projects/kibotos-blog workload", () => {
 
     const values = doc(`${base}/values.yaml`);
     expect(values.namespace).toBe("kibotos-blog");
-    expect(values.route).toBeUndefined();
+    expect(values.route).toEqual({
+      service: "blog",
+      port: 80,
+      hostnamesFile: "route-hostnames.sops.yaml",
+      accessLog: false,
+      l7Flow: false,
+    });
+    const route = doc(`${base}/${values.route.hostnamesFile}`);
+    expect(route.kind).toBe("HTTPRoute");
+    expect(route.metadata.namespace).toBe(values.namespace);
+    expect(route.spec.parentRefs).toEqual([{ name: "edge", namespace: "gateway" }]);
+    expect(route.spec.rules).toEqual([{ backendRefs: [{ name: "blog", port: 80 }] }]);
+    expect(route.spec.hostnames).toHaveLength(1);
+    expect(route.spec.hostnames[0]).toMatch(/^ENC\[/);
+    expect(route.sops).toBeDefined();
+    expect(values.uptimeCheck).toEqual({ path: "/healthz.txt" });
     expect(values.image).toBeUndefined();
-    expect(values.uptimeCheck).toBeUndefined();
     expect(values.backup).toBeUndefined();
   });
 });

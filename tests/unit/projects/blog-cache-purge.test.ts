@@ -78,7 +78,7 @@ describe("projects/kibotos-blog cache purge", () => {
     expect(text).not.toMatch(/\d{1,3}(\.\d{1,3}){3}/);
 
     const kustomization = parse(readRepoFile(kustomizationPath));
-    expect(kustomization.resources).toEqual([]);
-    expect(JSON.stringify(kustomization)).not.toContain("blog-cache-purge");
+    expect(kustomization.resources ?? []).not.toContain("blog-cache-purge.yaml");
+    expect(JSON.stringify(kustomization.generators ?? [])).not.toContain("blog-cache-purge");
   });
 });

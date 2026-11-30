@@ -46,8 +46,10 @@ describe("projects/kibotos-blog ghcr push secret", () => {
     const kustomizations = kustomizationFiles(projectRoot).map((path) => relative(repoRoot, path).replaceAll("\\", "/"));
     expect(kustomizations).toEqual([kustomizationPath]);
 
-    const kustomization = parse(readRepoFile(kustomizationPath)) as { resources?: string[]; generators?: unknown };
-    expect(kustomization.resources).toEqual([]);
-    expect(kustomization.generators).toBeUndefined();
+    const kustomization = parse(readRepoFile(kustomizationPath)) as { resources?: string[]; generators?: string[] };
+    expect(kustomization.resources ?? []).not.toContain("build/ghcr-push.sops.yaml");
+    expect(kustomization.resources ?? []).not.toContain("ghcr-push.sops.yaml");
+    const generator = parse(readRepoFile("projects/kibotos-blog/manifests/ksops.yaml")) as { files?: string[] };
+    expect(generator.files ?? []).not.toEqual(expect.arrayContaining([expect.stringContaining("ghcr-push")]));
   });
 });

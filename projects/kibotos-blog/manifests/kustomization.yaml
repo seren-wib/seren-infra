@@ -1,5 +1,13 @@
-# Blog workload manifests (kibotos-blog SDD 4.9). Empty until the blog image exists; the build Job
-# manifests go under build/ with namespace kibotos-blog-build.
+# Blog workload (kibotos-blog SDD 4.9). The image tag is set here. The build Job
+# manifests stay under build/ with namespace kibotos-blog-build.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-resources: []
+resources:
+  - deployment.yaml
+  - service.yaml
+  - pdb.yaml
+generators:
+  - ksops.yaml
+images:
+  - name: ghcr.io/seren-wib/kibotos-blog
+    newTag: d1d9f2e-6387da4
