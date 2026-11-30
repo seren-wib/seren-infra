@@ -1,5 +1,5 @@
-# Blog ImageUpdater (SDD 4.5.5, FR-31, FR-34). This file is not listed in
-# kustomization.yaml, so Argo CD does not apply it. No image tag exists yet.
+# Blog ImageUpdater (SDD 4.5.5, FR-31, FR-34). Listed in kustomization.yaml so
+# Argo CD syncs it and writes new GHCR tags back to projects/kibotos-blog/manifests/kustomization.yaml.
 apiVersion: argocd-image-updater.argoproj.io/v1alpha1
 kind: ImageUpdater
 metadata:

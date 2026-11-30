@@ -54,4 +54,15 @@ describe("Argo CD Image Updater", () => {
     expect(secret.stringData.sshPrivateKey).toMatch(/^ENC\[AES256_GCM,/);
     expect(secret.sops).toBeDefined();
   });
+
+  it("FR-31 FR-34 Image Updater kustomization includes the kibotos-blog ImageUpdater CR", () => {
+    const kustomization = parse(readRepoFile("platform/argocd/image-updater/kustomization.yaml"));
+    expect(kustomization.resources).toContain("kibotos-blog.yaml");
+
+    const cr = parse(readRepoFile("platform/argocd/image-updater/kibotos-blog.yaml"));
+    expect(cr.kind).toBe("ImageUpdater");
+    expect(cr.metadata).toMatchObject({ name: "kibotos-blog", namespace: "argocd" });
+    expect(cr.spec.writeBackConfig.method).toBe("git:secret:argocd/argocd-image-updater-git");
+    expect(cr.spec.writeBackConfig.gitConfig.writeBackTarget).toBe("kustomization");
+  });
 });
