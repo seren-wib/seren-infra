@@ -70,7 +70,7 @@ preview 환경은 두지 않는다. 프로젝트 레포의 preview는 그 프로
 | kubelet, kubeadm, kubectl | 모든 노드 | Kubernetes 공식 apt 저장소(`pkgs.k8s.io`). minor를 고정하고 `apt-mark hold`로 자동 갱신을 막는다. 올리는 것은 SMP 1. minor는 1.36(`setup.sh`의 `K8S_MINOR`), control plane 버전은 1.36.7(`init.yaml`의 `kubernetesVersion`) (2026-11-30) |
 | Tailscale | 모든 노드, 운영자 노트북 | Tailscale apt 저장소. 노드는 `tag:k8s-node`. control plane은 1.104.7 (2026-11-30) |
 | open-iscsi, NFS client | 모든 노드 | 배포판 패키지. 지금은 쓰지 않고 Longhorn을 들일 때 쓴다 (SPMP 8.1) |
-| ufw | 모든 노드 | 배포판 패키지. `tailscale0` 말고 들어오는 연결을 막는다 (SDD 4.1.3) |
+| ufw | 모든 노드 | 배포판 패키지. `tailscale0` 말고 들어오는 연결을 막고, Pod CIDR로 나가는 Tailscale UDP 41641을 막는다 (SDD 4.1.3, SDD 12.1) |
 | Cilium | cluster | Helm chart, `bootstrap/cilium/values.yaml`. 운영자가 한 번 넣는다. chart 1.20.5, Gateway API CRD v1.6.3 standard channel (2026-11-30) |
 | Argo CD, KSOPS, Argo CD Image Updater | cluster | Helm chart, `bootstrap/argocd/`. 그 뒤로는 Argo CD가 자기를 관리한다 (`platform/argocd/`). chart `argo/argo-cd` 10.20.0(Argo CD v3.6.3), KSOPS image `viaductoss/ksops:v4.5.1`(2026-11-30). Image Updater chart 1.5.0(v1.5.0), `platform/argocd/image-updater.yaml` |
 | local-path-provisioner | cluster | `platform/storage/` (Argo CD) |

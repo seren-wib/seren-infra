@@ -147,6 +147,9 @@ configure_ufw() {
   ufw allow from "$pod_cidr"
   ufw route allow from "$pod_cidr"
   ufw route allow to "$pod_cidr"
+  # tailscaled learns the peer CiliumInternalIP (inside the pod CIDR) as an endpoint. The Cilium
+  # tunnel runs over Tailscale, so using it breaks the node path for seconds (SDD 12.1, 2026-12-02).
+  ufw deny out proto udp to "$pod_cidr" port 41641
   ufw --force enable
 }
 
