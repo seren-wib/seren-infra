@@ -19,7 +19,9 @@ spec:
   failedJobsHistoryLimit: 2016
   jobTemplate:
     spec:
-      backoffLimit: 0
+      # A short DNS or API outage on the node fails one pod. Two pod retries keep the Job
+      # from staying failed (and alerting) for the 7-day ttl. Pushing the same tag again is safe.
+      backoffLimit: 2
       ttlSecondsAfterFinished: 604800
       template:
         metadata:
