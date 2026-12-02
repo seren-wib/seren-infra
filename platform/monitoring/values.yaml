@@ -23,6 +23,8 @@ defaultRules:
   disabled:
     # platform/monitoring/rules/ has the same condition with the shorter time of SDD 4.6.3.
     KubeNodeNotReady: true
+    # JobFailed in platform/monitoring/rules/ already mails every failed Job (FR-46).
+    KubeJobFailed: true
 
 prometheusOperator:
   nodeSelector: { provider: homelab }

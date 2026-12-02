@@ -87,7 +87,7 @@ describe("projects/kibotos-blog build manifests", () => {
     for (const job of [build, poll]) {
       expect(job.metadata?.namespace).toBe("kibotos-blog-build");
       expect(job.spec.concurrencyPolicy).toBe("Forbid");
-      expect(job.spec.jobTemplate.spec.backoffLimit).toBe(0);
+      expect(job.spec.jobTemplate.spec.backoffLimit).toBe(job === poll ? 2 : 0);
       expect(job.spec.jobTemplate.spec.ttlSecondsAfterFinished).toBe(604800);
       // A 5-minute poll over 7 days, so the history limit does not delete logs before the ttl.
       expect(job.spec.successfulJobsHistoryLimit).toBe(2016);
