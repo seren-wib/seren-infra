@@ -131,6 +131,33 @@ describe("bootstrap/node/setup.sh", () => {
     ]);
   });
 
+  it("NFR-2 the node setup script drops Tailscale UDP to the pod CIDR before the ESTABLISHED accept", () => {
+    const bin = join(tempDir(), "bin");
+    stub(bin, "ufw");
+    const root = tempDir();
+    mkdirSync(join(root, "etc/ufw"), { recursive: true });
+    const before = join(root, "etc/ufw/before.rules");
+    writeFileSync(
+      before,
+      [
+        "*filter",
+        ":ufw-before-output - [0:0]",
+        "-A ufw-before-output -o lo -j ACCEPT",
+        "-A ufw-before-output -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT",
+        "COMMIT",
+        "",
+      ].join("\n"),
+    );
+    for (let i = 0; i < 2; i++) {
+      const result = runSetupFunction("configure_ufw", ["10.32.0.0/12"], { binDir: bin, root });
+      expect(result.status).toBe(0);
+    }
+    const lines = readFileSync(before, "utf8").split("\n");
+    const drop = "-A ufw-before-output -p udp -d 10.32.0.0/12 --dport 41641 -j DROP";
+    expect(lines.filter((l) => l === drop)).toHaveLength(1);
+    expect(lines.indexOf(drop)).toBeLessThan(lines.findIndex((l) => l.includes("ESTABLISHED")));
+  });
+
   it("NFR-13 the node setup script uses the pod CIDR of the kubeadm config", () => {
     const script = readRepoFile("bootstrap/node/setup.sh");
     const docs = parseAllDocuments(readRepoFile("bootstrap/kubeadm/init.yaml")).map((d) => d.toJS());
