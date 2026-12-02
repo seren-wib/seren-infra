@@ -129,6 +129,9 @@ describe("bootstrap/node/setup.sh", () => {
       "route allow from 10.32.0.0/12",
       "route allow to 10.32.0.0/12",
     ]);
+    // tailscaled must not use a peer endpoint inside the pod CIDR (the Cilium tunnel runs over Tailscale).
+    expect(calls).toContain("deny out proto udp to 10.32.0.0/12 port 41641");
+    expect(calls.indexOf("deny out proto udp to 10.32.0.0/12 port 41641")).toBeLessThan(calls.length - 1);
   });
 
   it("NFR-13 the node setup script uses the pod CIDR of the kubeadm config", () => {
