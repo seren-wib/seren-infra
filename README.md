@@ -2,10 +2,10 @@
 
 **[Why](#why)** | **[Status](#status)** | **[How it works](#how-it-works)** | **[Repository layout](#repository-layout)** | **[Documents](#documents)** | **[Contribution](#contribution)**
 
-seren-infra is **one Kubernetes cluster for the seren-wib projects** (the blog kibotos-blog, and Stairno later). It runs **upstream Kubernetes built with kubeadm**. **One Google Cloud VM in Seoul is the control plane only**, and **homelab computers join as worker nodes over Tailscale**. Visitors come in through **Cloudflare Tunnel**, so no router port is opened. Everything after the bootstrap is applied by **Argo CD** from this repository, and secrets are encrypted with **SOPS + age**. The repository is in the documentation stage: the six stage documents are merged and implementation has not started.
+seren-infra is **one Kubernetes cluster for the seren-wib projects** (the blog kibotos-blog, and Stairno later). It runs **upstream Kubernetes built with kubeadm**. **One Google Cloud VM in Seoul is the control plane only**, and **homelab computers join as worker nodes over Tailscale**. Visitors come in through **Cloudflare Tunnel**, so no router port is opened. Everything after the bootstrap is applied by **Argo CD** from this repository, and secrets are encrypted with **SOPS + age**. Implementation orders 1 through 5 are live, serving `kibotos.dev` with automated GitOps deployments.
 
 [![docs-sync](https://github.com/seren-wib/seren-infra/actions/workflows/docs-sync.yml/badge.svg)](https://github.com/seren-wib/seren-infra/actions/workflows/docs-sync.yml)
-![status](https://img.shields.io/badge/status-pre--implementation-lightgrey)
+![status](https://img.shields.io/badge/status-live-brightgreen)
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-kubeadm-326CE5?logo=kubernetes&logoColor=white)
 ![Cilium](https://img.shields.io/badge/CNI-Cilium-F8C517?logo=cilium&logoColor=black)
 ![Argo CD](https://img.shields.io/badge/GitOps-Argo%20CD-EF7B4D?logo=argo&logoColor=white)
@@ -16,6 +16,8 @@ seren-infra is **one Kubernetes cluster for the seren-wib projects** (the blog k
 
 ## Updates
 
+- [2026/12/01] **Automated blog deployments live.** Code pushes to `kibotos-blog` `main` trigger the 5-minute `blog-build-poll` job, push to GHCR, write back through Argo CD Image Updater, and sync via Argo CD (measured end-to-end: 10m 01s and 13m 25s).
+- [2026/11/30] **Implementation orders 1 through 5 live.** Bootstrapped the control plane VM and homelab worker node with Cilium, deployed Argo CD + KSOPS + Image Updater, configured Cloudflare Tunnel + Cilium Gateway + shared maintenance Worker, enabled monitoring + Velero + rclone content backup (808/808 files matched), and switched `kibotos.dev` DNS to the cluster.
 - [2026/11/30] **External preparation started.** The control plane VM exists in Seoul and has joined the tailnet. The tailnet policy ([#20](https://github.com/seren-wib/seren-infra/pull/20)) and the endpoint DNS record ([#27](https://github.com/seren-wib/seren-infra/pull/27)) are in place. The spike leftovers on the homelab laptop are removed ([#26](https://github.com/seren-wib/seren-infra/pull/26)). The Cloudflare spike resources are still there.
 - [2026/11/30] **Maintenance page requirements moved in from kibotos-blog.** The page is now shared by every project ([#22](https://github.com/seren-wib/seren-infra/pull/22)).
 - [2026/11/30] **All six stage documents merged.** The SDD and STP ([#12](https://github.com/seren-wib/seren-infra/pull/12), [#14](https://github.com/seren-wib/seren-infra/pull/14)) and the SIP and SMP ([#18](https://github.com/seren-wib/seren-infra/pull/18)) went in.
@@ -40,18 +42,18 @@ seren-infra is **one Kubernetes cluster for the seren-wib projects** (the blog k
 
 ## Status
 
-Implementation has not started. No cluster configuration is committed yet: the repository holds only documents, root files and `.github/`.
+Implementation orders 1 through 5 are live as of 2026-12-02, serving `kibotos.dev`.
 
 | Step (SPMP 3) | Contents | State |
 | --- | --- | --- |
 | Stage documents | SPMP, SRS, SDD, STP, SIP, SMP | Merged |
-| External preparation (SIP 3) | Google Cloud project and control plane VM, tailnet policy, endpoint DNS record, homelab spike cleanup | Partly done: the Cloudflare spike resources, the external IPv4 decision and the SDD 3 spikes remain. See the status column of [SIP 3](docs/specs/sip/3-installation.md) |
-| Implementation order 1 | control plane VM, `kubeadm init`, homelab worker join, Cilium | Not started |
-| 2 | Argo CD, SOPS + age, namespace template | Not started |
-| 3 | `cloudflared`, Gateway, maintenance Worker, zone settings | Not started |
-| 4 | monitoring, Velero, content backup | Not started |
-| 5 | move kibotos-blog onto the cluster | Not started |
-| 6 | Stairno, Google Cloud and AWS worker nodes | Not started |
+| External preparation (SIP 3) | Google Cloud project and control plane VM, tailnet policy, endpoint DNS record, homelab spike cleanup | Done (Cloudflare spike cleanup remaining) |
+| Implementation order 1 | control plane VM, `kubeadm init`, homelab worker join, Cilium | Done |
+| 2 | Argo CD, SOPS + age, namespace template | Done |
+| 3 | `cloudflared`, Gateway, maintenance Worker, zone settings | Done |
+| 4 | monitoring, Velero, content backup | Done |
+| 5 | move kibotos-blog onto the cluster | Done |
+| 6 | Stairno, Google Cloud and AWS worker nodes | Planned |
 
 > [!IMPORTANT]
 > This is a public repository. Hostnames, IP addresses, tailnet addresses, tunnel IDs, account IDs and secrets never go into it, not even in documents. Operator-only values are kept outside the repository.
@@ -84,7 +86,7 @@ Design details are in the [SDD](docs/specs/sdd/README.md).
 
 ## Repository layout
 
-This is the planned layout from [SDD 2](docs/specs/sdd/2-directories.md), abridged (SDD 2 also lists `spikes/`, `.sops.yaml`, `package.json` and the planned workflows). Only `docs/` and `.github/` exist today.
+This is the repository layout from [SDD 2](docs/specs/sdd/2-directories.md), abridged (SDD 2 also lists `.sops.yaml`, `package.json` and the workflows).
 
 ```
 bootstrap/    applied once by hand before Argo CD: kubeadm, node setup, Cilium, Argo CD
