@@ -15,5 +15,5 @@ generators:
   - ksops.yaml
 images:
   - name: ghcr.io/seren-wib/kibotos-blog
-    newTag: 7e7473b-20ea29d
+    newTag: 7e7473b-cbe1031
     newName: ghcr.io/seren-wib/kibotos-blog
