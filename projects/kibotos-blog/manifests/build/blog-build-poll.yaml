@@ -15,7 +15,9 @@ metadata:
 spec:
   schedule: "*/5 * * * *"
   concurrencyPolicy: Forbid
-  successfulJobsHistoryLimit: 2016
+  # Succeeded polls are mostly skips. 2016 of them kept about 2000 Pods, which OOMKilled the
+  # Velero backup and grew kube-apiserver memory (#125). Failed Jobs stay for the 7-day ttl.
+  successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 2016
   jobTemplate:
     spec:
