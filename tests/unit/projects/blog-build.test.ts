@@ -89,10 +89,13 @@ describe("projects/kibotos-blog build manifests", () => {
       expect(job.spec.concurrencyPolicy).toBe("Forbid");
       expect(job.spec.jobTemplate.spec.backoffLimit).toBe(job === poll ? 2 : 0);
       expect(job.spec.jobTemplate.spec.ttlSecondsAfterFinished).toBe(604800);
-      // A 5-minute poll over 7 days, so the history limit does not delete logs before the ttl.
-      expect(job.spec.successfulJobsHistoryLimit).toBe(2016);
+      // A 5-minute poll over 7 days, so the history limit does not delete failed Job logs before the ttl.
       expect(job.spec.failedJobsHistoryLimit).toBe(2016);
     }
+    // 2016 succeeded poll Jobs kept about 2000 Pods, which OOMKilled the Velero backup and
+    // grew kube-apiserver memory (#125). Succeeded polls are mostly skips, so keep only 3.
+    expect(poll.spec.successfulJobsHistoryLimit).toBe(3);
+    expect(build.spec.successfulJobsHistoryLimit).toBe(2016);
     expect(build.spec.suspend).toBe(true);
     expect(build.spec.schedule).toBe("0 0 31 2 *");
     expect(poll.spec.suspend).not.toBe(true);
