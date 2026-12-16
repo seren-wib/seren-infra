@@ -17,6 +17,12 @@ describe("platform/velero", () => {
     expect(schedule.spec.template.defaultVolumesToFsBackup).toBe(false);
   });
 
+  it("FR-43 keeps past failed Backups out of the Application health through the Schedule annotation", () => {
+    const [schedule] = docs("platform/velero/schedule.yaml");
+    // Velero copies Schedule annotations to each Backup. The value must be the string "true".
+    expect(schedule.metadata.annotations["argocd.argoproj.io/ignore-healthcheck"]).toBe("true");
+  });
+
   it("FR-43 DR-2 the bucket name and the key stay encrypted and KSOPS decrypts both files", () => {
     const gcs = docs("platform/velero/gcs.sops.yaml");
     const secret = gcs.find((d) => d.kind === "Secret");

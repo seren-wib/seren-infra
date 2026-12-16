@@ -27,6 +27,7 @@
 - 처리: Velero가 모든 resource를 tar로 묶어 bucket에 올리고, annotation이 달린 PV는 node-agent(DaemonSet)가 Kopia로 올린다.
 - 응답: `velero backup get`에 `Completed`. Velero metric `velero_backup_last_successful_timestamp`에 alert를 건다(26시간, monitoring의 `LastSuccessTooOld`와 같은 방식).
 - 오류: `PartiallyFailed`도 alert 대상이다. 마지막 성공 시각이 갱신되지 않아 `VeleroBackupTooOld`가 된다 (2026-11-30, 12.1).
+- Argo CD health: Schedule에 `argocd.argoproj.io/ignore-healthcheck: "true"`를 달아 Schedule과 거기서 나온 Backup을 Application `velero`의 health 집계에서 뺀다. backup 실패는 `VeleroBackupTooOld`만 알린다 (2026-12-16, 12.1).
 
 #### 4.7.3 다른 cluster에 되살리기 (FR-44)
 
