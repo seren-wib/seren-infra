@@ -7,6 +7,9 @@ metadata:
   annotations:
     # The CRD comes from Application velero-chart, which may sync after this one.
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    # Velero copies these annotations, tracking-id included, to every Backup, so Argo CD counts Backups in
+    # this Application. Without this, one Failed Backup keeps it Degraded until its ttl ends (SDD 12.1).
+    argocd.argoproj.io/ignore-healthcheck: "true"
 spec:
   schedule: "0 18 * * *" # UTC, 03:00 KST
   template:
